@@ -52,6 +52,19 @@ just init        # first time: dependencies, a local Postgres, migrations, .env
 just pipeline    # collect what is new, process it, extract votes, into the database
 ```
 
+On Windows, install [Git for Windows](https://git-scm.com/download/win):
+the recipes run in its bash, from PowerShell or Git Bash. Plain `bash` in
+PowerShell is WSL's launcher, so the justfiles name
+`C:/Program Files/Git/bin/bash.exe` instead. If Git is installed elsewhere,
+pass your bash to just, e.g. with a function in your PowerShell profile
+(`notepad $PROFILE`):
+
+```powershell
+function vjust { just --shell "D:/Tools/Git/bin/bash.exe" --shell-arg -euo --shell-arg pipefail --shell-arg -c @args }
+```
+
+`just pipeline` is the exception: it is one bash script, so run it from Git Bash.
+
 `just pipeline` is the one command that brings the database up to date. It
 collects every meeting of every enabled source that is not stored yet,
 extracts the text, splits it into agenda items, flags possible votes, sends
@@ -156,7 +169,7 @@ just smoke run varha-aluevaltuusto      # one council, with the error in full
 just collect counties                   # then collect every council that passed
 ```
 
-Without just (e.g. on Windows), the same thing is
+Without just, the same thing is
 `uv sync` then `uv run vahti-backfill pirha-aluevaltuusto [--limit 1]`;
 in PowerShell set the contact with `$env:VAHTI_CONTACT="you@example.org"`.
 
