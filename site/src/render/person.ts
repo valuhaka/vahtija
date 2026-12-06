@@ -245,7 +245,7 @@ function votesSection(ballots: readonly PersonBallot[], locale: Locale, title: s
 <td class="meta">${bodyName(b, locale)}</td>
 <td class="vote-name"><a href="${meetingPath(locale, b.meeting_id)}">${b.section_no ? `§ ${b.section_no} ` : ''}${b.question}</a>${
       b.status === 'needs_review' && html` <span class="muted">(${p.inReview})</span>`
-    } <a href="${b.source_url}" rel="external">${t.votes.source}</a></td>
+    } <a href="${b.source_url}" target="_blank" rel="external">${t.votes.source}</a></td>
 <td data-label="${p.choice}"><strong>${choiceLabel(b.choice, locale)}</strong></td>
 <td data-label="${p.partyMajority}">${b.party_majority ? choiceLabel(b.party_majority, locale) : ''}</td>
 <td data-label="${p.outcome}">${b.outcome ? choiceLabel(b.outcome, locale) : ''}</td>
@@ -451,7 +451,7 @@ ${data.logo && shownParty && html`<a class="person-party-logo" href="${partyPath
 <dl class="contact" aria-label="${p.contact}">
 ${[...contact, ...sites].map(
   (l) =>
-    html`<div><dt>${linkLabel(l, locale)}</dt><dd><a href="${currentUrl(l.url)}"${l.kind === 'email' || l.kind === 'phone' ? '' : html` rel="external"`}>${linkText(l)}</a></dd></div>\n`,
+    html`<div><dt>${linkLabel(l, locale)}</dt><dd><a href="${currentUrl(l.url)}"${l.kind === 'email' || l.kind === 'phone' ? '' : html` target="_blank" rel="external"`}>${linkText(l)}</a></dd></div>\n`,
 )}${identityRows(person, locale)}</dl>
 </div>
 </section>

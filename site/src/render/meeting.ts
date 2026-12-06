@@ -39,14 +39,14 @@ function itemRow(item: AgendaItem, votes: readonly VoteSummary[], locale: Locale
   const candidate = item.vote_candidate === 1 || votes.length > 0;
   const links: SafeHtml[] = [];
   if (item.source === 'item_page') {
-    links.push(html`<a href="${item.source_url}" rel="external">${t.itemPage}</a>`);
+    links.push(html`<a href="${item.source_url}" target="_blank" rel="external">${t.itemPage}</a>`);
   }
   if (item.minutes_url && item.minutes_page) {
     links.push(
-      html`<a href="${pdfPageUrl(item.minutes_url, item.minutes_page)}" rel="external">${t.minutesPage} ${item.minutes_page}</a>`,
+      html`<a href="${pdfPageUrl(item.minutes_url, item.minutes_page)}" target="_blank" rel="external">${t.minutesPage} ${item.minutes_page}</a>`,
     );
   } else if (item.source === 'minutes_pdf') {
-    links.push(html`<a href="${item.source_url}" rel="external">${t.fromMinutes}</a>`);
+    links.push(html`<a href="${item.source_url}" target="_blank" rel="external">${t.fromMinutes}</a>`);
   }
   return html`<tr id="s${item.section_no}" data-candidate="${candidate ? '1' : '0'}">
 <td class="num" data-sort="${Number.parseFloat(item.section_no ?? '') || 0}">${item.section_no}</td>
@@ -117,7 +117,7 @@ ${items.map((item) => itemRow(item, votes.filter((v) => v.agenda_item_id === ite
   const body = html`<section class="page-head" aria-labelledby="meeting-heading">
 <div class="page-head-text">
 <h1 id="meeting-heading">${title}</h1>
-<p><a href="${meeting.source_url}" rel="external">${t.source}</a></p>
+<p><a href="${meeting.source_url}" target="_blank" rel="external">${t.source}</a></p>
 ${
   (meeting.missing_files ?? 0) > 0 &&
   html`<p class="muted">${

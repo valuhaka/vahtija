@@ -145,7 +145,7 @@ describe('sources', () => {
     assert.match(page, /<td><a href="\/a\/">A:n hyvinvointialue<\/a><\/td>\n<td>Aluehallitus<\/td>/);
     assert.match(page, /<td class="num" data-sort="23">23<\/td>/);
     assert.match(renderAbout('en', { counties, meetings, regions: new Set(['a']) }), /<td>Regional board<\/td>/);
-    assert.match(page, /<a href="https:\/\/b\.tweb\.fi:8443" rel="external">b\.tweb\.fi:8443<\/a>/);
+    assert.match(page, /<a href="https:\/\/b\.tweb\.fi:8443" target="_blank" rel="external">b\.tweb\.fi:8443<\/a>/);
     assert.match(page, /<td class="num" data-sort="7">7<\/td>/);
     assert.match(page, /Sivusto kieltää haun \(robots\.txt\)/);
     assert.match(page, /Järjestelmää ei vielä tueta/);

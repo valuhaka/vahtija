@@ -666,7 +666,7 @@ describe('representative page', () => {
     assert.match(page, /<p>Eduskunta, Pirkanmaan vaalipiiri<\/p>/);
     assert.match(page, /<dt>Koko nimi<\/dt><dd>Maria Aino Esimerkki<\/dd>/);
     assert.match(page, /<dt>Sähköposti<\/dt><dd><a href="mailto:aino@example.org">aino@example.org<\/a>/);
-    assert.match(page, /<dt>Profiili<\/dt><dd><a href="https:\/\/www.eduskunta.fi\/kansanedustajat-ja-toimielimet\/kansanedustajat\/9001" rel="external">https:\/\/www\.eduskunta\.fi\/kansanedustajat-ja-toimielimet\/kansanedustajat\/9001<\/a>/);
+    assert.match(page, /<dt>Profiili<\/dt><dd><a href="https:\/\/www.eduskunta.fi\/kansanedustajat-ja-toimielimet\/kansanedustajat\/9001" target="_blank" rel="external">https:\/\/www\.eduskunta\.fi\/kansanedustajat-ja-toimielimet\/kansanedustajat\/9001<\/a>/);
     assert.match(page, /<td><a href="\/eduskunta\/">Eduskunta: Valtiovarainvaliokunta<\/a><\/td>\n<td>Varapuheenjohtaja<\/td>/);
     assert.match(page, /<td>Valtioneuvosto<\/td>\n<td>Liikenne- ja viestintäministeri \(Esimerkin hallitus\)<\/td>/);
     assert.match(page, /<td>Sinisten eduskuntaryhmä<\/td>/);
@@ -1010,7 +1010,7 @@ describe('About contents', () => {
     ]);
     assert.match(page, /<section id="author"/);
     assert.match(page, /luka \[at\] havain \[dot\] org/);
-    assert.match(page, /<a href="https:\/\/luka\.ainias\.net" rel="external">Vahdin tekee Luka Ainias\.<\/a>/);
+    assert.match(page, /<a href="https:\/\/luka\.ainias\.net" target="_blank" rel="external">Vahdin tekee Luka Ainias\.<\/a>/);
     assert.doesNotMatch(page, /class="breadcrumbs"/);
   });
 });

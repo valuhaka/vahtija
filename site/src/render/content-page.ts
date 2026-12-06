@@ -43,7 +43,7 @@ ${shareBox(locale, share)}
 <a class="page-end-button report-button" href="${reportHref(locale, path)}" rel="nofollow" title="${getDictionary(locale).report.link}">${FLAG_ICON}<span>${getDictionary(locale).report.link}</span></a>
 ${links.map(
   (l) =>
-    html`<a class="page-end-button" href="${l.href}"${l.external ? html` rel="external"` : ''}>${l.icon}<span>${l.label}</span></a>
+    html`<a class="page-end-button" href="${l.href}"${l.external ? html` target="_blank" rel="external"` : ''}>${l.icon}<span>${l.label}</span></a>
 `,
 )}</div>`;
 }

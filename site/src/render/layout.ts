@@ -596,7 +596,7 @@ ${body}
 <div class="container">
 <p>${t.footer.openData} <a href="${aboutPath(locale)}">${t.footer.readMore}</a> <a href="${reportFormPath(locale)}" rel="nofollow">${t.report.footer}</a></p>
 <div class="footer-end">
-<a class="repo-link" href="${REPOSITORY}" rel="external" aria-label="${t.footer.repository}: valuhaka/vahti">valuhaka/vahti ${GITHUB_MARK}</a>
+<a class="repo-link" href="${REPOSITORY}" target="_blank" rel="external" aria-label="${t.footer.repository}: valuhaka/vahti">valuhaka/vahti ${GITHUB_MARK}</a>
 ${VERSION && html`<span class="site-version" title="${t.footer.version} ${VERSION}">v${VERSION}</span>`}
 </div>
 </div>
