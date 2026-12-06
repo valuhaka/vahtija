@@ -402,7 +402,7 @@ ${sides.no && html`<dt>${dict.votes.no}</dt><dd>${withTerms(sides.no, locale, se
 ${vote.source_quote && html`<dt>${t.quote}</dt><dd><blockquote>${vote.source_quote}</blockquote></dd>`}
 </dl>
 ${siblings}
-<p class="vote-sources"><a href="${meetingPath(locale, meeting.id)}#v${vote.id}">${t.meetingLink}</a> · <a href="${vote.source_url}" rel="external">${
+<p class="vote-sources"><a href="${meetingPath(locale, meeting.id)}#v${vote.id}">${t.meetingLink}</a> · <a href="${vote.source_url}" target="_blank" rel="external">${
     vote.extracted_by === 'source' ? t.sourceVote : t.sourceMinutes
   }</a></p>
 <p class="muted provenance">${vote.extracted_by === 'source' ? dict.votes.fromSource : dict.votes.extracted}.</p>

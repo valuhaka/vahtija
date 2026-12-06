@@ -50,7 +50,7 @@ ${files.map(
 )}</ul>
 <p class="muted">${before}<a href="/data/index.json"><code>index.json</code></a>${after ?? ''}</p>
 <p>${a.api}</p>
-<p class="muted">${licBefore}<a href="https://creativecommons.org/licenses/by/4.0/" rel="license external">CC BY 4.0</a>${licAfter ?? ''}</p>
+<p class="muted">${licBefore}<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="license external">CC BY 4.0</a>${licAfter ?? ''}</p>
 </section>
 `;
 }
@@ -96,7 +96,7 @@ ${counties.map((c) => {
 <td>${data.regions.has(c.org) ? html`<a href="${regionPath(locale, c.org)}">${name}</a>` : name}</td>
 <td>${localisedName({ name_fi: c.body_fi, name_sv: c.body_sv }, locale)}</td>
 <td>${PLATFORM_NAMES[c.platform] ?? c.platform}</td>
-<td><a href="${c.url}" rel="external">${host(c.url)}</a></td>
+<td><a href="${c.url}" target="_blank" rel="external">${host(c.url)}</a></td>
 <td data-sort="${c.since ?? ''}">${c.since ? formatDate(c.since, locale) : ''}</td>
 ${data.meetings && html`<td class="num" data-sort="${count}">${formatNumber(count, locale)}</td>\n`}<td>${statusText(c.status, locale)}</td>
 </tr>
@@ -138,7 +138,7 @@ ${list(entries)}
 export function renderAbout(locale: Locale, data: AboutData): string {
   const t = getDictionary(locale);
   const a = t.about;
-  const fileLink = html`<a href="${REPOSITORY}/blob/master/${SOURCES_FILE}" rel="external"><code>${SOURCES_FILE}</code></a>`;
+  const fileLink = html`<a href="${REPOSITORY}/blob/master/${SOURCES_FILE}" target="_blank" rel="external"><code>${SOURCES_FILE}</code></a>`;
   const [before, after] = a.tableNote.split('{file}');
   const [introBefore, introAfter] = a.intro.split('{link}');
   const entries: TocEntry[] = [
@@ -177,13 +177,13 @@ export function renderAbout(locale: Locale, data: AboutData): string {
 ${toc(entries, a.contents)}
 <article class="about-body">
 <h1>${a.title}</h1>
-<p class="lead">${introBefore}<a href="https://howtheyvote.eu" rel="external">HowTheyVote.eu</a>${introAfter ?? ''}</p>
+<p class="lead">${introBefore}<a href="https://howtheyvote.eu" target="_blank" rel="external">HowTheyVote.eu</a>${introAfter ?? ''}</p>
 <section id="author" class="prose" aria-labelledby="author-heading">
 <h2 id="author-heading">${a.authorHeading}</h2>
 <div class="author">
-<a href="${AUTHOR_SITE}" rel="external"><img class="author-photo" src="${data.authorPhoto ?? AUTHOR_PHOTO}" alt="Luka Ainias" width="120" height="120" loading="lazy"></a>
+<a href="${AUTHOR_SITE}" target="_blank" rel="external"><img class="author-photo" src="${data.authorPhoto ?? AUTHOR_PHOTO}" alt="Luka Ainias" width="120" height="120" loading="lazy"></a>
 <div>
-<p><a href="${AUTHOR_SITE}" rel="external">${a.author}</a></p>
+<p><a href="${AUTHOR_SITE}" target="_blank" rel="external">${a.author}</a></p>
 <p>${a.contact}</p>
 </div>
 </div>
@@ -218,7 +218,7 @@ ${sourcesTable(data, data.counties, locale)}
 `
 }<div class="prose">
 <h3 id="code">${a.codeHeading}</h3>
-<p>${a.code} <a href="${REPOSITORY}" rel="external">github.com/valuhaka/vahti</a></p>
+<p>${a.code} <a href="${REPOSITORY}" target="_blank" rel="external">github.com/valuhaka/vahti</a></p>
 </div>
 </section>
 ${data.dumps && dataSection(data.dumps, locale)}
