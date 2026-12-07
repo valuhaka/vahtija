@@ -36,7 +36,7 @@ const LOGO = readFileSync(join(__dirname, '..', 'static', 'logo.svg'), 'utf8');
 
 /**
  * The frame: Vahti's mascot and name, and the three figures scattered around
- * it as tilted cards: the hall above, the county map below it, the municipalities right.
+ * it, each tilted a little: the hall above, the county map below it, the municipalities right.
  */
 const frame = (figures) => `<!doctype html>
 <html lang="fi"><head><meta charset="utf-8"><style>${STYLE}</style><style>
@@ -44,17 +44,16 @@ html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
 body { position: relative; background: transparent; }
 .brand { position: absolute; left: 70px; top: 150px; flex-direction: column; gap: 14px; }
 .brand svg { width: 200px; height: 200px; display: block; }
-.brand-name { font-size: 76px; color: var(--text); -webkit-text-stroke: 8px #fff; paint-order: stroke fill; }
-.card { position: absolute; background: #fff; border-radius: 18px; padding: 18px;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 10px 30px rgb(30 45 60 / 0.16); }
+.brand-name { font-size: 76px; }
+.card { position: absolute; }
 .card .seat-figure { margin: 0 !important; padding: 0 !important; width: auto !important; max-width: none !important; }
 .card svg { display: block; margin: 0 !important; max-width: none !important; }
-.card.hall { left: 300px; top: 150px; transform: rotate(-4deg); }
-.card.hall svg { width: 330px !important; height: auto !important; }
-.card.counties { left: 680px; top: 262px; transform: rotate(5deg); }
-.card.municipalities { left: 935px; top: 40px; transform: rotate(-5deg); }
-.card.counties svg { width: auto !important; height: 290px !important; }
-.card.municipalities svg { width: auto !important; height: 340px !important; }
+.card.hall { left: 290px; top: 140px; transform: rotate(-4deg); }
+.card.hall svg { width: 380px !important; height: auto !important; }
+.card.counties { left: 700px; top: 225px; transform: rotate(5deg); }
+.card.municipalities { left: 925px; top: 25px; transform: rotate(-5deg); }
+.card.counties svg { width: auto !important; height: 370px !important; }
+.card.municipalities svg { width: auto !important; height: 420px !important; }
 </style></head>
 <body>
 <div class="brand">${LOGO}<span class="brand-name">Vahti</span></div>
