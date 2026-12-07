@@ -9,7 +9,7 @@ export const fi = {
     name: 'Vahti',
     tagline: 'Miten päättäjät äänestävät eduskunnassa, hyvinvointialueilla ja kunnissa',
     /** Alt text of the link preview image (static/og/), a screenshot of the front page. */
-    previewAlt: 'Vahdin etusivu: Miten päättäjäsi äänestävät? Eduskunta, hyvinvointialueet, kunnat, puolueet ja edustajat.',
+    previewAlt: 'Eduskunnan istuimet puolueittain, hyvinvointialueiden valtuustot ja kuntien suurimmat puolueet kartalla.',
   },
   seo: {
     website: 'Vahti kokoaa eduskunnan, hyvinvointialueiden ja kuntien pöytäkirjoista äänestykset ja sen, kuka äänesti mitä.',
