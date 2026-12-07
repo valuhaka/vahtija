@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { DATA_LOCALES, hasData } from '../src/i18n/index.ts';
 import { localePath, pausedRedirectOf } from '../src/render/layout.ts';
-import { personRedirects, redirectOf, redirectRules } from '../src/render/layout.ts';
+import { personRedirects, redirectOf, redirectRules, redirectsFile } from '../src/render/layout.ts';
 import { describe, it } from 'node:test';
 import type { MeetingSummary } from '../src/db/index.ts';
 import type { MeetingData } from '../src/render/meeting.ts';
@@ -161,6 +161,20 @@ describe('pages rendered on request', () => {
     assert.ok(rules.includes('/en/parliament/* /en/eduskunta/ 301'));
     // Cloudflare takes at most 100 rules with a splat.
     assert.ok(rules.filter((r) => r.includes('*')).length <= 100);
+  });
+
+  it('writes static rules before dynamic ones, so hundreds of people fit', () => {
+    const people = Array.from({ length: 400 }, (_, n) => ({
+      slug: `person-${n}`,
+      identifiers: [{ scheme: 'slug', value: `person-${n}-0b716388` }],
+    }));
+    const lines = redirectsFile([...redirectRules(), ...personRedirects(people)]).trimEnd().split('\n');
+    const isDynamic = (l: string) => /[*:]/.test(l.split(' ')[0] ?? '');
+    const first = lines.findIndex(isDynamic);
+    // Cloudflare counts every line from the first dynamic one as dynamic.
+    assert.ok(lines.length - first <= 100, `${lines.length - first} dynamic`);
+    assert.ok(lines.length - first > 0 && lines.slice(first).every(isDynamic));
+    assert.ok(lines.length <= 2100);
   });
 
   it('sends a merged person\'s old address to the page that stays', () => {

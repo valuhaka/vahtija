@@ -137,6 +137,20 @@ export function personRedirects(people: { slug: string; identifiers: { scheme: s
   return [...lines];
 }
 
+/**
+ * The whole dist/_redirects file: static rules first, then those with a
+ * splat or a placeholder. Cloudflare takes 2,000 static rules but only 100
+ * dynamic ones, and counts every rule after the first dynamic one as
+ * dynamic too (a static rule there cannot be matched ahead of it), so the
+ * order decides whether the file deploys. The two kinds never match the
+ * same address here, so the order does not change where anything goes.
+ */
+export function redirectsFile(lines: readonly string[]): string {
+  const dynamic = (line: string) => /[*:]/.test(line.split(/\s+/)[0] ?? '');
+  const ordered = [...lines.filter((l) => !dynamic(l)), ...lines.filter(dynamic)];
+  return `${ordered.join('\n')}\n`;
+}
+
 /** Where the representatives index (slug null) or a representative's page goes, relative to dist/. */
 export function personFile(locale: Locale, slug: string | null): string {
   return `${locale === 'fi' ? '' : `${locale}/`}${SEGMENT.people}/${slug === null ? '' : `${slug}/`}index.html`;
