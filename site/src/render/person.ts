@@ -6,6 +6,7 @@ import { levelOf, LEVELS } from '../levels.ts';
 import type { Choice, Party, PartySpan, Person, PersonBallot, PersonLink, PersonSeat } from '../db/index.ts';
 import { html, raw, type SafeHtml } from './html.ts';
 import { peek } from './card-table.ts';
+import { personCharts } from './person-charts.ts';
 import { recordedTip } from './recorded.ts';
 import { columns, contentPage, tablePanel } from './content-page.ts';
 import { absolute, layout, meetingPath, partyPath, peoplePath, personPath, regionPath } from './layout.ts';
@@ -438,7 +439,7 @@ ${[...contact, ...sites].map(
 </section>
 ${columns(
   votesSection(ballots, locale, `${person.display_name}: ${p.votesHeading}`),
-  html`${seatsSection(person, ballots, locale)}${partiesSection(person, locale)}`,
+  html`${personCharts(ballots, locale)}${seatsSection(person, ballots, locale)}${partiesSection(person, locale)}`,
 )}`;
 
   const shownParty = personParty(person);

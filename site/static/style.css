@@ -35,6 +35,11 @@
  * of a page are separated by space and thin rules.
  */
 :root {
+  /* How a representative voted (src/render/person-charts.ts). */
+  --vote-yes: #2f8a4c;
+  --vote-no: #c4473a;
+  --vote-blank: #8b9499;
+  --vote-absent: #d7dbde;
   --text: #1f2326;
   --muted: #5f686d;
   --link: #2a6ebb;
@@ -55,6 +60,10 @@
 }
 
 html.night-mode {
+  --vote-yes: #5cbf7a;
+  --vote-no: #e8776b;
+  --vote-blank: #8f989d;
+  --vote-absent: #3d4449;
   --text: #e8ebed;
   --muted: #a3abb0;
   --link: #8ab8ee;
@@ -4103,3 +4112,32 @@ main.content-page > .search-page-top:nth-child(2) { margin-top: 32px; }
   html.js body.filters-open .search-filters { grid-template-columns: 1fr 1fr; }
   .search-years { grid-column: 1 / -1; }
 }
+
+/* A representative's rings (src/render/person-charts.ts): how they voted, and how often with their party. */
+.person-charts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 40px;
+  margin-bottom: 40px;
+}
+.person-charts figure {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+}
+.ring { flex: none; overflow: visible; }
+.ring circle { fill: none; stroke-width: 6; }
+.ring .arc-track { stroke: var(--rule); }
+.ring .arc-yes, .swatch-yes { stroke: var(--vote-yes); background: var(--vote-yes); }
+.ring .arc-no, .swatch-no { stroke: var(--vote-no); background: var(--vote-no); }
+.ring .arc-blank, .swatch-blank { stroke: var(--vote-blank); background: var(--vote-blank); }
+.ring .arc-absent, .swatch-absent { stroke: var(--vote-absent); background: var(--vote-absent); }
+.ring .arc-same { stroke: var(--link); }
+.ring .arc-other { stroke: var(--vote-absent); }
+.ring-centre { fill: var(--text); font-size: 8px; font-weight: 600; }
+.person-charts figcaption { color: var(--muted); font-size: 15px; }
+.ring-legend { margin: 6px 0 0; padding: 0; list-style: none; color: var(--text); }
+.ring-legend li { display: flex; align-items: center; gap: 6px; line-height: 1.6; }
+.ring-legend b { margin-left: auto; padding-left: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
