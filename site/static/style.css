@@ -47,6 +47,7 @@
   --page: #ffffff;
   --rule: #e2e5e7;
   --rule-strong: #c8cdd0;
+  --stripe: #f3f5f6;
   --control-border: #a5acb0;
   --focus: #1a99c7;
   --warn: #b3541e;
@@ -71,6 +72,7 @@ html.night-mode {
   --page: #141618;
   --rule: #2b3034;
   --rule-strong: #3d4449;
+  --stripe: #1c1f22;
   --control-border: #5c656b;
   --focus: #4cc0eb;
   --warn: #e98a4a;
@@ -1370,6 +1372,7 @@ table {
   --table-size: 17px;
   --cell-y: 10px;
   --cell-gap: 16px;
+  --cell-pad: 8px;
   width: 100%;
   border-collapse: collapse;
   font-size: var(--table-size);
@@ -1394,18 +1397,27 @@ caption {
 th,
 td {
   padding: var(--cell-y) var(--cell-gap) var(--cell-y) 0;
-  border-bottom: 1px solid var(--rule);
   text-align: left;
   vertical-align: top;
 }
 
+th:first-child,
+td:first-child {
+  padding-left: var(--cell-pad);
+}
+
 th:last-child,
 td:last-child {
-  padding-right: 0;
+  padding-right: var(--cell-pad);
+}
+
+/* Every other shown row shaded, counting past rows a filter or a page hides. */
+tbody tr:nth-child(even of :not([hidden], .off-page)) {
+  background: var(--stripe);
 }
 
 thead th {
-  border-bottom-color: var(--rule-strong);
+  border-bottom: 1px solid var(--rule-strong);
   color: var(--muted);
   font-size: 15px;
   font-weight: 400;
@@ -2209,8 +2221,7 @@ main > .hero {
 
   .search-results-table tr {
     display: block;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--rule);
+    padding: 10px var(--cell-pad);
   }
 
   .search-results-table td {
@@ -2355,7 +2366,7 @@ details.more section {
     display: flex;
     flex-wrap: wrap;
     gap: 2px 14px;
-    padding-bottom: 6px;
+    padding: 0 var(--cell-pad) 6px;
     border-bottom: 1px solid var(--rule-strong);
   }
 
@@ -2371,8 +2382,7 @@ details.more section {
     display: grid;
     align-items: baseline;
     gap: 2px 16px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--rule);
+    padding: 10px var(--cell-pad);
   }
 
   table.stack tbody tr[hidden],
@@ -3728,7 +3738,7 @@ main.content-page > :first-child {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 14px;
-  padding-bottom: 6px;
+  padding: 0 var(--cell-pad) 6px;
   border-bottom: 1px solid var(--rule-strong);
 }
 .content-side thead th {
@@ -3743,8 +3753,7 @@ main.content-page > :first-child {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--rule);
+  padding: 10px var(--cell-pad);
 }
 .content-side tbody tr[hidden],
 .content-side tbody tr.off-page {
