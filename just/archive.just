@@ -16,3 +16,7 @@ run *args: _contact
 # What the archive holds, per kind of organisation
 status:
     uv run vahti-archive status
+
+# MPs' official portraits from eduskunta.fi (personIds, or every MP; --refresh)
+portraits *args: _contact
+    uv run vahti-archive portraits "$@"

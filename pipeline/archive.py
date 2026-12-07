@@ -9,6 +9,7 @@ run in GitHub Actions carry on from each other. A lock in the bucket
 (``index/lock``) keeps two of them from running at once.
 
     vahti-archive run [source ids] [--jobs 8] [--limit N]
+    vahti-archive portraits [personId ...] [--refresh]
     vahti-archive status
 """
 
@@ -201,6 +202,23 @@ def status(args) -> int:
     return 0
 
 
+def portraits_cmd(args) -> int:
+    from . import portraits
+    from .console import setup_logging
+    from .http import PoliteClient
+
+    setup_logging(False)
+    contact = os.environ.get("VAHTI_CONTACT", "")
+    s3, bucket = r2_client()
+    with PoliteClient(contact) as client:
+        stats = portraits.collect(client, s3, bucket, args.ids or None, refresh=args.refresh)
+    print(
+        f"portraits: {stats['new']} new, {stats['held']} already held,"
+        f" {stats['none']} without a photo, {stats['failed']} failed"
+    )
+    return 1 if stats["failed"] else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         prog="vahti-archive",
@@ -220,9 +238,14 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--limit", type=int, help="at most N meetings per source")
     r.add_argument("--force", action="store_true", help="run even if the bucket says one is")
     sub.add_parser("status", help="what the archive holds")
+    pp = sub.add_parser("portraits", help="MPs' official portraits from eduskunta.fi")
+    pp.add_argument("ids", nargs="*", help="personIds (default: every MP in the open data)")
+    pp.add_argument("--refresh", action="store_true", help="fetch again those already held")
     args, extra = p.parse_known_args(argv)
     if args.command == "run":
         return run(args, extra)
+    if args.command == "portraits" and not extra:
+        return portraits_cmd(args)
     if extra:
         p.error(f"unrecognized arguments: {' '.join(extra)}")
     return status(args)

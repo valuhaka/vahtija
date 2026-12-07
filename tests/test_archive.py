@@ -27,7 +27,7 @@ class FakeS3:
         self.objects: dict[str, bytes] = {}
         self.calls: list[str] = []
 
-    def put_object(self, Bucket, Key, Body):
+    def put_object(self, Bucket, Key, Body, ContentType=None):
         self.calls.append(f"put {Key}")
         self.objects[Key] = bytes(Body)
 

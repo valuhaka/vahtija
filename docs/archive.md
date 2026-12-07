@@ -82,6 +82,30 @@ next night carries on, so the first run could also be done this way, in
 about seven nights, at about 2,000 Actions minutes (the private repository's
 free month).
 
+## Portraits
+
+`just archive portraits` keeps every MP's official portrait from
+eduskunta.fi in the same bucket, so the site can show its own copy instead
+of linking to eduskunta.fi. Each MP in the open data's `MemberOfParliament`
+table (about 2,700 since 1907) is looked up on their eduskunta.fi page,
+and the photo that page shows is stored as it is published:
+
+- `portraits/eduskunta/{personId}.jpg`, where `personId` is Eduskunta's
+  HenkiloNro, the votes' `EdustajaHenkiloNumero` and our
+  `person_external_id` for MPs.
+- `portraits/eduskunta/manifest.json` lists who has one, with each file's
+  key, sha256, width, height, size, source URL and fetch time, and the
+  credit line to show (`credit`). Anyone without an entry has no photo.
+  Pages without one are looked at again after 90 days.
+
+The first run is about 5,000 requests (a page and a photo for each MP, one
+a second), about an hour and a half. The nightly archive run then fetches
+only new MPs' photos.
+
+The credit, "Kuva: Eduskunta", is still to be checked against eduskunta.fi's
+terms for the photos: the site was down for maintenance on 7 December 2026,
+when this was written.
+
 ## What it does not cover
 
 - The 86 municipalities on Tweb and the 16 on their own sites are not in

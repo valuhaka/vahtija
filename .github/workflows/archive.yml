@@ -61,6 +61,11 @@ jobs:
         # the bucket and the lock removed; the next night carries on.
         run: timeout --signal=INT --kill-after=15m 5h uv run vahti-archive run $SOURCES || [ $? -eq 124 ]
 
+      - name: MPs' portraits
+        # New MPs' photos; those held are not fetched again (docs/archive.md).
+        continue-on-error: true
+        run: uv run vahti-archive portraits
+
       - name: Summary
         if: always()
         run: |
