@@ -459,6 +459,13 @@ ${languages.map(({ locale: l, path, available }) => {
 }
 
 /**
+ * The pages every language has, by their first path segment ('' the front
+ * page): a Finnish data page read by a Swedish or English visitor points its
+ * links to these at the visitor's language (src/client/language-note.ts).
+ */
+const OWN_PAGES: readonly string[] = ['', SEGMENT.about, SEGMENT.search, REPORT_SEGMENT];
+
+/**
  * The banners under the header about languages without data pages: shown
  * on such a language's front page, and on a Finnish data page hidden, one
  * per language, for src/client/language-note.ts to show to a visitor who
@@ -472,7 +479,7 @@ function pageNotes(locale: Locale, self: string, languages: readonly PageLanguag
     .filter((l) => !l.available)
     .map(
       ({ locale: l }) =>
-        html`<div class="lang-banner" lang="${l}" data-lang-note="${l}" hidden><div class="container"><p>${PAGE_IN_FINNISH[l].text} <a href="${localePath(l)}">${PAGE_IN_FINNISH[l].back}</a></p></div></div>\n`,
+        html`<div class="lang-banner" lang="${l}" data-lang-note="${l}" data-lang-pages="${OWN_PAGES.join(' ')}" hidden><div class="container"><p>${PAGE_IN_FINNISH[l].text} <a href="${localePath(l)}">${PAGE_IN_FINNISH[l].back}</a></p></div></div>\n`,
     )}`;
 }
 
