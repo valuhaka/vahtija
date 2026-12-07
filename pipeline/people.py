@@ -1379,9 +1379,8 @@ def save_member(db: Connection, m: Member, parties: PartyBook, today: str | None
             g.ends_on,
         )
 
-    links = [
-        (f"{EDUSKUNTA_WEB}/kansanedustajat-ja-toimielimet/kansanedustajat/{m.number}", "official", "eduskunta.fi")
-    ]
+    profile = f"{EDUSKUNTA_WEB}/kansanedustajat-ja-toimielimet/kansanedustajat/{m.number}"
+    links = [(profile, "official", "eduskunta.fi")]
     links += [(f"mailto:{e}", "email", e) for e in m.emails]
     links += [(u, link_kind(u), re.sub(r"^https?://(www\.)?", "", u).rstrip("/")) for u in m.urls]
     for url, kind, label in links:
