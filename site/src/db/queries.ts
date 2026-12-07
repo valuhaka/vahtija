@@ -4,6 +4,7 @@
  */
 import { inflateSync } from 'node:zlib';
 import { majorityOf } from './majority.ts';
+import { voteUuid } from './vote-uuid.ts';
 import type { SqlClient } from './client.ts';
 import type {
   AgendaItem,
@@ -314,11 +315,17 @@ export async function listVotes(db: SqlClient): Promise<VoteSummary[]> {
   }
   // `problems` arrived after the first vote tables; older files lack it.
   const problems = (await db.hasColumn('vote', 'problems')) ? 'v.problems' : 'NULL';
-  // `uuid` arrived with the votes' own pages; without it votes link to their meeting.
+  // `uuid` arrived with the votes' own pages. A vote stored without one (a
+  // database the pipeline has not opened since, or one without the column)
+  // gets the uuid the pipeline would give it, so it still has its own page
+  // and links to it do not fall back to the meeting page.
   const uuid = (await db.hasColumn('vote', 'uuid')) ? 'v.uuid' : 'NULL';
-  const rows = await db.all<VoteRow>(
+  const externalId = (await db.hasColumn('vote', 'external_id')) ? 'v.external_id' : 'NULL';
+  const rows = await db.all<VoteRow & { external_id: string | null; meeting_url: string }>(
     `SELECT v.id,
             ${uuid} AS uuid,
+            ${externalId} AS external_id,
+            m.source_url AS meeting_url,
             m.id AS meeting_id,
             ai.id AS agenda_item_id,
             m.held_on,
@@ -368,7 +375,11 @@ export async function listVotes(db: SqlClient): Promise<VoteSummary[]> {
       ORDER BY m.held_on DESC, m.id DESC, ai.id, v.seq`,
   );
   const collator = new Intl.Collator('fi', { numeric: true });
-  return rows.map(toVote).sort(
+  return rows
+    .map(({ external_id, meeting_url, ...row }) =>
+      toVote(row.uuid ? row : { ...row, uuid: voteUuid(external_id, meeting_url, row.section_no, Number(row.seq)) }),
+    )
+    .sort(
     (a, b) =>
       b.held_on.localeCompare(a.held_on) ||
       b.meeting_id - a.meeting_id ||
