@@ -323,7 +323,8 @@ function identitySection(person: Person, locale: Locale): SafeHtml {
     return true;
   });
   const eduskunta = person.identifiers.find((i) => i.scheme === 'eduskunta');
-  const others = person.identifiers.filter((i) => i.scheme !== 'eduskunta');
+  // A 'slug' is an old address of a merged person (it redirects here), not an id.
+  const others = person.identifiers.filter((i) => i.scheme !== 'eduskunta' && i.scheme !== 'slug');
   return html`<section aria-labelledby="identity-heading">
 <h2 id="identity-heading">${p.identityHeading}</h2>
 <dl class="facts">

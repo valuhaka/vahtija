@@ -112,6 +112,22 @@ export function personPath(locale: Locale, slug: string): string {
   return `${peoplePath(locale)}${slug}/`;
 }
 
+/**
+ * dist/_redirects lines from the addresses of people merged into others: a
+ * merge (pipeline/people.py merge_people) keeps the page that stays and
+ * records each address that went away as a 'slug' identifier.
+ */
+export function personRedirects(people: { slug: string; identifiers: { scheme: string; value: string }[] }[]): string[] {
+  const lines = new Set<string>();
+  for (const person of people) {
+    for (const id of person.identifiers) {
+      if (id.scheme !== 'slug' || id.value === person.slug) continue;
+      for (const locale of LOCALES) lines.add(`${personPath(locale, id.value)} ${personPath(locale, person.slug)} 301`);
+    }
+  }
+  return [...lines];
+}
+
 /** Where the representatives index (slug null) or a representative's page goes, relative to dist/. */
 export function personFile(locale: Locale, slug: string | null): string {
   return `${locale === 'fi' ? '' : `${locale}/`}${SEGMENT.people}/${slug === null ? '' : `${slug}/`}index.html`;

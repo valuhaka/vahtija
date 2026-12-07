@@ -293,7 +293,12 @@ def person_uuid(identity: str) -> str:
 
 def _free_slug(db: Connection, base: str, uid: str) -> str:
     slug = slugify(base)
-    if not db.execute("SELECT 1 FROM person WHERE slug = ?", (slug,)).fetchone():
+    taken = db.execute(
+        "SELECT 1 FROM person WHERE slug = ? UNION ALL"
+        " SELECT 1 FROM person_identifier WHERE scheme = 'slug' AND value = ?",
+        (slug, slug),
+    ).fetchone()
+    if not taken:
         return slug
     return f"{slug}-{uid[:8]}"
 
@@ -825,6 +830,14 @@ def merge_people(db: Connection, keep: int, drop: int) -> None:
     # "matti-virtanen-0b716388"), so the page keeps the address people know.
     if slugs[1] and slugs[0].startswith(slugs[1] + "-"):
         db.execute("UPDATE person SET slug = ? WHERE id = ?", (slugs[1], keep))
+    # The address that went away redirects to the page that stays (site build: _redirects).
+    for old in slugs:
+        add_identifier(db, keep, "slug", old)
+    db.execute(
+        "DELETE FROM person_identifier WHERE scheme = 'slug' AND person_id = ?"
+        " AND value = (SELECT slug FROM person WHERE id = ?)",
+        (keep, keep),
+    )
 
 
 def _identity(text: str) -> tuple[str, str]:
