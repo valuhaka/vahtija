@@ -9,6 +9,9 @@
 #   VAHTI_SITE_DATABASE_URL  read-only connection string (`just db site-role`)
 #   CLOUDFLARE_API_TOKEN     token with "Workers Scripts: Edit"
 #   CLOUDFLARE_ACCOUNT_ID    the Cloudflare account id
+# Optional, for the "Report an error" form (docs/error-reports.md):
+#   REPORTS_URL              the Supabase project URL, https://<ref>.supabase.co
+#   REPORTS_KEY              its publishable (anon) key, never the secret one
 # Until they are set, the job skips the build with a notice instead of failing.
 name: deploy
 on:
@@ -101,3 +104,27 @@ jobs:
         # the site's address from [tool.vahti] site for their links
         # (site/src/origin.ts); --domain makes that host the custom domain.
         run: npx --yes wrangler@4.163.0 deploy --define "$DEFINE" --define "$SITE_DEFINE" --domain "$DOMAIN"
+
+      # The error report form's Supabase address and key, handed to the
+      # Worker as its secrets on every deploy when they are set here, so
+      # they live with the other deploy secrets instead of only in
+      # Cloudflare. Unset: the step does nothing, and secrets set by hand
+      # with `wrangler secret put` stay as they are.
+      - name: Give the Worker the error report secrets
+        if: steps.ready.outputs.ok == 'true'
+        working-directory: site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+          REPORTS_URL: ${{ secrets.REPORTS_URL }}
+          REPORTS_KEY: ${{ secrets.REPORTS_KEY }}
+        run: |
+          if [ -z "$REPORTS_URL" ] || [ -z "$REPORTS_KEY" ]; then
+            echo "::notice::Error reports: REPORTS_URL and REPORTS_KEY are not set here; the Worker keeps whatever it has (docs/error-reports.md)."
+            exit 0
+          fi
+          f="$RUNNER_TEMP/report-secrets.json"
+          node -e 'process.stdout.write(JSON.stringify({ REPORTS_URL: process.env.REPORTS_URL.trim(), REPORTS_KEY: process.env.REPORTS_KEY.trim() }))' > "$f"
+          npx --yes wrangler@4.163.0 secret bulk "$f"
+          rm -f "$f"
