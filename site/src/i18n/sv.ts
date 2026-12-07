@@ -210,6 +210,17 @@ export const sv: Dictionary = {
     unsupported: 'Systemet stöds inte ännu',
     disabled: 'Samlas inte in',
     tableNote: 'Tabellen skapas ur Vahtis källinställningar ({file}) varje gång webbplatsen byggs.',
+    imagesHeading: 'Bilder',
+    images: {
+      columns: ['Bild', 'Källa'],
+      rows: [
+        ['Riksdagsledamöternas bilder', 'Riksdagen, eduskunta.fi'],
+        ['Riksdagens placering', 'Riksdagens öppna data'],
+        ['Kartor över välfärdsområden och kommuner', 'Statistikcentralen, områdes- och kommungränser (CC BY 4.0)'],
+        ['Fullmäktiges platser', 'Justitieministeriet, välfärdsområdes- och kommunalvalen 2025'],
+        ['Partiernas logotyper', 'Partierna'],
+      ] as [string, string][],
+    },
     codeHeading: 'Källkod',
     code: 'Vahtis källkod är öppen och finns på GitHub:',
     openDataHeading: 'Öppna data',

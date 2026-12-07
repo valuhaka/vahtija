@@ -211,6 +211,17 @@ export const en: Dictionary = {
     unsupported: 'System not supported yet',
     disabled: 'Not collected',
     tableNote: 'This table is generated from Vahti\'s source settings ({file}) every time the site is built.',
+    imagesHeading: 'Images',
+    images: {
+      columns: ['Image', 'Source'],
+      rows: [
+        ['Portraits of MPs', 'Parliament of Finland, eduskunta.fi'],
+        ['Seating in Parliament', 'Parliament of Finland open data'],
+        ['Maps of counties and municipalities', 'Statistics Finland, county and municipal borders (CC BY 4.0)'],
+        ['Council seats', 'Ministry of Justice, county and municipal elections 2025'],
+        ['Party logos', 'The parties'],
+      ] as [string, string][],
+    },
     codeHeading: 'Source code',
     code: 'Vahti\'s source code is open and on GitHub:',
     openDataHeading: 'Open data',

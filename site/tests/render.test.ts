@@ -641,7 +641,8 @@ describe('representative page', () => {
     assert.doesNotMatch(without, /<img src="\/assets\/portraits/);
     const portrait = { src: '/assets/portraits/eduskunta/9001.jpg', width: 400, height: 520, credit: 'Kuva: Eduskunta' };
     const page = renderPerson('fi', { person: aino, ballots: [], portrait });
-    assert.match(page, /<figure class="portrait"><img src="\/assets\/portraits\/eduskunta\/9001.jpg" width="400" height="520" alt="Aino Esimerkki" decoding="async"><figcaption>Kuva: Eduskunta<\/figcaption><\/figure>/);
+    assert.match(page, /<figure class="portrait"><img src="\/assets\/portraits\/eduskunta\/9001.jpg" width="400" height="520" alt="Aino Esimerkki" decoding="async"><\/figure>/);
+    assert.doesNotMatch(page, /<figcaption>/);
     assert.match(page, /data-share-open/);
     assert.match(page, /value="https:\/\/havain.org\/edustajat\/aino-esimerkki\/" data-copy-source="link"/);
     assert.doesNotMatch(page, /role="tablist"|data-open-tab="1"/);
@@ -654,7 +655,7 @@ describe('representative page', () => {
     assert.match(page, /<p>Eduskunta, Pirkanmaan vaalipiiri<\/p>/);
     assert.match(page, /<dt>Koko nimi<\/dt><dd>Maria Aino Esimerkki<\/dd>/);
     assert.match(page, /<dt>Sähköposti<\/dt><dd><a href="mailto:aino@example.org">aino@example.org<\/a>/);
-    assert.match(page, /<dt>Profiili<\/dt><dd><a href="https:\/\/www.eduskunta.fi\/FI\/kansanedustajat\/Sivut\/9001.aspx" rel="external">/);
+    assert.match(page, /<dt>Profiili<\/dt><dd><a href="https:\/\/www.eduskunta.fi\/kansanedustajat-ja-toimielimet\/kansanedustajat\/9001" rel="external">/);
     assert.match(page, /<td><a href="\/eduskunta\/">Eduskunta: Valtiovarainvaliokunta<\/a><\/td>\n<td>Varapuheenjohtaja<\/td>/);
     assert.match(page, /<td>Valtioneuvosto<\/td>\n<td>Liikenne- ja viestintäministeri \(Esimerkin hallitus\)<\/td>/);
     assert.match(page, /<td>Sinisten eduskuntaryhmä<\/td>/);
@@ -982,6 +983,7 @@ describe('About contents', () => {
       'data-collection',
       'code',
       'ranking',
+      'images',
     ]);
     assert.match(page, /<section id="author"/);
     assert.match(page, /luka \[at\] havain \[dot\] org/);

@@ -187,6 +187,15 @@ function percent(part: number, whole: number, locale: Locale): string {
   return whole === 0 ? '' : `${formatNumber(Math.round((100 * part) / whole), locale)} %`;
 }
 
+/**
+ * Eduskunta's old profile addresses (/FI/kansanedustajat/Sivut/414.aspx)
+ * no longer reach the member's page since the site was renewed; the
+ * pipeline now stores the new form, this covers rows stored before.
+ */
+export function currentUrl(url: string): string {
+  return url.replace(/^https:\/\/www\.eduskunta\.fi\/FI\/kansanedustajat\/Sivut\/(\d+)\.aspx$/, 'https://www.eduskunta.fi/kansanedustajat-ja-toimielimet/kansanedustajat/$1');
+}
+
 function linkLabel(link: PersonLink, locale: Locale): string {
   const p = getDictionary(locale).person;
   const kinds: Record<PersonLink['kind'], string> = {
@@ -401,9 +410,7 @@ export function renderPerson(locale: Locale, data: PersonData): string {
 <section class="hero person-hero" aria-labelledby="person-heading">
 ${
   data.portrait
-    ? html`<figure class="portrait"><img src="${data.portrait.src}" width="${data.portrait.width}" height="${data.portrait.height}" alt="${person.display_name}" decoding="async">${
-        data.portrait.credit && html`<figcaption>${data.portrait.credit}</figcaption>`
-      }</figure>`
+    ? html`<figure class="portrait"><img src="${data.portrait.src}" width="${data.portrait.width}" height="${data.portrait.height}" alt="${person.display_name}" decoding="async"></figure>`
     : html`<figure class="portrait portrait-none">${PORTRAIT_PLACEHOLDER}</figure>`
 }
 <div class="hero-text">
@@ -415,7 +422,7 @@ ${(contact.length > 0 || sites.length > 0) &&
   html`<dl class="contact" aria-label="${p.contact}">
 ${[...contact, ...sites].map(
   (l) =>
-    html`<div><dt>${linkLabel(l, locale)}</dt><dd><a href="${l.url}"${l.kind === 'email' || l.kind === 'phone' ? '' : html` rel="external"`}>${l.label ?? l.url}</a></dd></div>\n`,
+    html`<div><dt>${linkLabel(l, locale)}</dt><dd><a href="${currentUrl(l.url)}"${l.kind === 'email' || l.kind === 'phone' ? '' : html` rel="external"`}>${l.label ?? l.url}</a></dd></div>\n`,
 )}</dl>`}
 </section>
 ${votesSection(ballots, locale, `${person.display_name}: ${p.votesHeading}`)}

@@ -329,7 +329,6 @@ ${seatLegend(councillors, locale)}
 ${missing && html`<p class="muted seat-sources">${t.countyEmpty}</p>`}
 </section>`
 }
-<p class="muted seat-sources">${t.sources}</p>
 </div>
 `;
 }

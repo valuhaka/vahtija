@@ -214,6 +214,17 @@ export const fi = {
     unsupported: 'Järjestelmää ei vielä tueta',
     disabled: 'Ei kerätä',
     tableNote: 'Taulukko luodaan Vahdin lähdeasetuksista ({file}) aina, kun sivusto rakennetaan.',
+    imagesHeading: 'Kuvat',
+    images: {
+      columns: ['Kuva', 'Lähde'],
+      rows: [
+        ['Kansanedustajien kuvat', 'Eduskunta, eduskunta.fi'],
+        ['Eduskunnan istumajärjestys', 'Eduskunnan avoin data'],
+        ['Hyvinvointialueiden ja kuntien kartat', 'Tilastokeskus, alue- ja kuntarajat (CC BY 4.0)'],
+        ['Valtuustojen paikat', 'Oikeusministeriö, alue- ja kuntavaalit 2025'],
+        ['Puolueiden logot', 'Puolueet'],
+      ] as [string, string][],
+    },
     codeHeading: 'Lähdekoodi',
     code: 'Vahdin lähdekoodi on avoin ja luettavissa GitHubissa:',
     openDataHeading: 'Avoin data',
