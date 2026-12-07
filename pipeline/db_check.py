@@ -202,8 +202,8 @@ CHECKS: list[Check] = [
     Check(
         "person-name-suspect",
         "warn",
-        "people whose name looks misread: one word, all capitals, initials, digits or"
-        " punctuation, a role or a party in it (likely: same family name in the same place)",
+        "people made from minutes whose name looks misread: one word, all capitals, initials,"
+        " digits or punctuation, a role or a party (likely: same family name in the same place)",
         rf"""WITH {_PERSON_ORGS},
               odd AS (
                 SELECT p.id, p.slug, p.source, p.display_name, p.family_name,
@@ -214,7 +214,10 @@ CHECKS: list[Check] = [
                                  || '|jäsen|varajäsen|sihteeri|esittelijä|kok|sd|sdp|ps|kesk'
                                  || '|vihr|vas|rkp|kd|liik)\M') THEN 'role or party'
                             WHEN p.display_name ~ '(^|\s)\w\.?(\s|$)' THEN 'initial' END AS why
-                  FROM person p)
+                  FROM person p
+                 -- Names from the election files and the Eduskunta roster are
+                 -- official ('Antti J. Mäkelä', 'Petri (Pete) Suhonen').
+                 WHERE p.source = 'ballot')
            SELECT o.why, o.slug, o.source,
                   (SELECT count(*) FROM roster_member rm WHERE rm.person_id = o.id) AS ballots,
                   (SELECT string_agg(DISTINCT org, ' ') FROM po WHERE po.person_id = o.id) AS orgs,
