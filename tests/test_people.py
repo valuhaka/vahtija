@@ -358,7 +358,10 @@ def test_roster_import_takes_over_ballot_identity(tmp_path, eduskunta):  # noqa:
         for r in db.execute("SELECT kind, url FROM person_link WHERE person_id = ?", (p["id"],))
     }
     assert links == {
-        ("official", "https://www.eduskunta.fi/kansanedustajat-ja-toimielimet/kansanedustajat/9001"),
+        (
+            "official",
+            "https://www.eduskunta.fi/kansanedustajat-ja-toimielimet/kansanedustajat/9001",
+        ),
         ("email", "mailto:aino.esimerkki@example.org"),
         ("website", "https://aino.example.org/"),
         ("social", "https://www.facebook.com/aino.esimerkki.example"),
