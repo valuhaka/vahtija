@@ -4,11 +4,17 @@ import { fold } from '../client/fold.ts';
 import { formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import { levelOf, LEVELS } from '../levels.ts';
 import type { Choice, Party, PartySpan, Person, PersonBallot, PersonLink, PersonSeat } from '../db/index.ts';
-import { html, type SafeHtml } from './html.ts';
+import { html, raw, type SafeHtml } from './html.ts';
 import { peek } from './card-table.ts';
+import { recordedTip } from './recorded.ts';
 import { shareBox } from './share.ts';
 import { absolute, layout, meetingPath, partyPath, peoplePath, personPath, regionPath } from './layout.ts';
 import { formerParties } from '../parties.ts';
+
+/** The frame without a photo: a plain silhouette, in the photos' 10:13 shape. */
+const PORTRAIT_PLACEHOLDER = raw(
+  '<svg viewBox="0 0 100 130" width="100" height="130" aria-hidden="true"><circle cx="50" cy="50" r="22"/><path d="M12 130c0-28 17-48 38-48s38 20 38 48z"/></svg>',
+);
 
 export interface PersonData {
   person: Person;
@@ -223,7 +229,7 @@ function votesSection(ballots: readonly PersonBallot[], locale: Locale, title: s
   );
 
   return html`<section id="votes" aria-labelledby="votes-heading">
-<h2 id="votes-heading">${p.votesHeading}</h2>
+<h2 id="votes-heading">${p.votesHeading}${recordedTip(locale)}</h2>
 ${peek(
   html`<form class="vote-filters" aria-label="${p.filter}" hidden data-person-filter>
 <input type="search" name="q" placeholder="${p.search}" aria-label="${p.search}">
@@ -258,9 +264,42 @@ ${rows.length > 0 ? rows : html`<tr class="empty"><td colspan="6" class="muted">
 </section>`;
 }
 
-function seatsSection(person: Person, locale: Locale): SafeHtml | false {
+/**
+ * The ballots cast in a seat: same organisation and body (an MP's
+ * Eduskunta seat takes the plenary votes), within the seat's dates. Null
+ * where Vahti records no votes at all (ministers, Eduskunta committees,
+ * organisations it does not collect), so the table leaves those cells empty
+ * rather than showing a zero.
+ */
+export function seatBallots(seat: PersonSeat, ballots: readonly PersonBallot[]): PersonBallot[] | null {
+  if (!seat.organisation_slug || seat.organisation_kind === 'government') return null;
+  const parliament = seat.organisation_kind === 'parliament';
+  if (parliament && seat.body_fi !== 'Eduskunta' && seat.body_fi !== 'Täysistunto') return null;
+  return ballots.filter(
+    (b) =>
+      b.organisation_slug === seat.organisation_slug &&
+      (parliament ? b.body_kind === 'plenary' : b.body_fi === seat.body_fi) &&
+      (!seat.starts_on || b.held_on >= seat.starts_on) &&
+      (!seat.ends_on || b.held_on <= seat.ends_on),
+  );
+}
+
+/** Recorded votes, attendance and votes with the party majority, for one seat. */
+function seatFigures(cast: readonly PersonBallot[] | null, locale: Locale): [string, string, string] {
+  if (!cast) return ['', '', ''];
+  const present = cast.filter((b) => b.choice !== 'absent');
+  const withParty = present.filter((b) => b.party_majority !== null);
+  return [
+    formatNumber(cast.length, locale),
+    percent(present.length, cast.length, locale),
+    percent(withParty.filter((b) => b.choice === b.party_majority).length, withParty.length, locale),
+  ];
+}
+
+function seatsSection(person: Person, ballots: readonly PersonBallot[], locale: Locale): SafeHtml | false {
   const p = getDictionary(locale).person;
   if (person.seats.length === 0) return false;
+  const figureLabels = [p.voteCount, p.attendance, p.partyLine];
   const row = (s: PersonSeat) => {
     const org = organisationName(s, locale);
     const body = bodyName(s, locale);
@@ -272,6 +311,7 @@ function seatsSection(person: Person, locale: Locale): SafeHtml | false {
 <td>${constituency(s, locale) ?? ''}</td>
 <td>${s.party ? html`<a href="${partyPath(locale, s.party.slug)}">${partyAbbreviation(s.party, locale)}</a>` : ''}</td>
 <td${s.source === 'ballots' ? html` title="${p.ballotDates}"` : ''}>${period(s, locale)}</td>
+${seatFigures(seatBallots(s, ballots), locale).map((v, i) => html`<td class="num" data-label="${figureLabels[i]}">${v}</td>`)}
 </tr>
 `;
   };
@@ -280,7 +320,7 @@ function seatsSection(person: Person, locale: Locale): SafeHtml | false {
 <div class="scroll">
 <table class="person-seats">
 <thead>
-<tr><th scope="col">${p.body}</th><th scope="col">${p.role}</th><th scope="col">${p.constituency}</th><th scope="col">${p.party}</th><th scope="col">${p.period}</th></tr>
+<tr><th scope="col">${p.body}</th><th scope="col">${p.role}</th><th scope="col">${p.constituency}</th><th scope="col">${p.party}</th><th scope="col">${p.period}</th><th scope="col" class="num">${p.voteCount}${recordedTip(locale, 'table')}</th><th scope="col" class="num">${p.attendance}</th><th scope="col" class="num">${p.partyLine}</th></tr>
 </thead>
 <tbody>
 ${person.seats.map(row)}</tbody>
@@ -342,13 +382,6 @@ export function renderPerson(locale: Locale, data: PersonData): string {
   const t = getDictionary(locale);
   const p = t.person;
   const { person, ballots } = data;
-  const present = ballots.filter((b) => b.choice !== 'absent');
-  const withParty = present.filter((b) => b.party_majority !== null);
-  const figures: [string, string][] = [
-    [p.voteCount, formatNumber(ballots.length, locale)],
-    [p.attendance, percent(present.length, ballots.length, locale)],
-    [p.partyLine, percent(withParty.filter((b) => b.choice === b.party_majority).length, withParty.length, locale)],
-  ];
   const fullName = person.given_names ? `${person.given_names} ${person.family_name}` : null;
   const party = partyLabel(personParty(person), locale);
   const former = formerParties(person);
@@ -365,9 +398,13 @@ export function renderPerson(locale: Locale, data: PersonData): string {
 
   const body = html`${person.source === 'ballot' && html`<p class="mock-note">${p.fromMinutesNote}</p>`}
 <section class="hero person-hero" aria-labelledby="person-heading">
-${data.portrait && html`<figure class="portrait"><img src="${data.portrait.src}" width="${data.portrait.width}" height="${data.portrait.height}" alt="${person.display_name}" decoding="async">${
-  data.portrait.credit && html`<figcaption>${data.portrait.credit}</figcaption>`
-}</figure>`}
+${
+  data.portrait
+    ? html`<figure class="portrait"><img src="${data.portrait.src}" width="${data.portrait.width}" height="${data.portrait.height}" alt="${person.display_name}" decoding="async">${
+        data.portrait.credit && html`<figcaption>${data.portrait.credit}</figcaption>`
+      }</figure>`
+    : html`<figure class="portrait portrait-none">${PORTRAIT_PLACEHOLDER}</figure>`
+}
 <div class="hero-text">
 <h1 id="person-heading">${person.display_name}</h1>
 ${party && html`<p>${party}</p>`}
@@ -379,11 +416,9 @@ ${[...contact, ...sites].map(
   (l) =>
     html`<div><dt>${linkLabel(l, locale)}</dt><dd><a href="${l.url}"${l.kind === 'email' || l.kind === 'phone' ? '' : html` rel="external"`}>${l.label ?? l.url}</a></dd></div>\n`,
 )}</dl>`}
-<dl class="hero-figures" aria-label="${p.figures}">
-${figures.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>\n`)}</dl>
 </section>
 ${votesSection(ballots, locale, `${person.display_name}: ${p.votesHeading}`)}
-${seatsSection(person, locale)}
+${seatsSection(person, ballots, locale)}
 <details class="more">
 <summary>${p.aboutHeading}</summary>
 ${about.length > 0 && html`<dl class="facts">
@@ -539,7 +574,7 @@ ${byName(districts, (d) => d).map(([value, d]) => html`<option value="${value}">
 <th scope="col" data-type="text">${p.name}</th>
 <th scope="col" data-type="text">${p.party}</th>
 <th scope="col" data-type="text">${p.where}</th>
-<th scope="col" data-type="number">${p.voteCount}</th>
+<th scope="col" data-type="number">${p.voteCount}${recordedTip(locale, 'table')}</th>
 </tr>
 </thead>
 <tbody>

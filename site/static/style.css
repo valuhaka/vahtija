@@ -1886,6 +1886,7 @@ main > .hero {
   gap: 8px;
 }
 
+
 /*
  * The front page's search (src/render/search.ts, src/client/search.ts): one
  * big bar in the middle of the window, and the card it opens over the page.
@@ -3547,6 +3548,14 @@ body.embed {
   border-radius: 2px;
   background: var(--rule);
 }
+.portrait-none svg {
+  display: block;
+  width: 132px;
+  height: auto;
+  border-radius: 2px;
+  background: var(--rule);
+  fill: var(--rule-strong);
+}
 .portrait figcaption {
   margin-top: 4px;
   color: var(--muted);
@@ -3556,7 +3565,8 @@ body.embed {
   .portrait {
     margin-right: -32px;
   }
-  .portrait img {
+  .portrait img,
+  .portrait-none svg {
     width: 88px;
   }
   .portrait + .hero-text {
@@ -3565,5 +3575,138 @@ body.embed {
   }
   .portrait + .hero-text h1 {
     font-size: 1.5rem;
+  }
+}
+
+/* A phone: the search on its own line, the dropdowns side by side, cut short if need be. */
+@media (max-width: 720px) {
+  .vote-filters input[type='search'] {
+    flex: 1 1 100%;
+  }
+  .vote-filters select,
+  .vote-filters .combo {
+    flex: 1 1 0;
+    min-width: 0;
+    text-overflow: ellipsis;
+  }
+  .vote-filters .combo .combo-input {
+    width: 100%;
+  }
+  .vote-filters label,
+  .vote-filters output {
+    flex-basis: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/*
+ * The raised "?" after a count of votes (src/render/recorded.ts): one line on
+ * hover or focus, and a link to the About page's coverage section.
+ */
+.recorded-tip {
+  position: relative;
+  margin-left: 2px;
+  font-size: 0.6em;
+  font-weight: 400;
+  line-height: 0;
+}
+.recorded-tip a {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 0.2em;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: var(--muted);
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+}
+.recorded-tip a:hover,
+.recorded-tip a:focus-visible {
+  color: var(--link);
+}
+.recorded-tip a[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 10px);
+  left: 50%;
+  width: min(300px, 80vw);
+  padding: 6px 10px;
+  transform: translateX(-50%);
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  background: var(--page);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  text-wrap: wrap;
+  white-space: normal;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.12s;
+  pointer-events: none;
+}
+.recorded-tip a:hover::after,
+.recorded-tip a:focus-visible::after {
+  visibility: visible;
+  opacity: 1;
+}
+
+/*
+ * A phone: each seat of a person's Tehtävät table is a small block, the
+ * body on top, then role, constituency, party and dates in grey, then the
+ * figures with their names.
+ */
+@media (max-width: 720px) {
+  .person-seats,
+  .person-seats tbody {
+    display: block;
+  }
+  .person-seats thead {
+    display: none;
+  }
+  .person-seats tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .person-seats tbody tr::before {
+    content: '';
+    flex-basis: 100%;
+    order: 2;
+  }
+  .person-seats td {
+    order: 1;
+    padding: 0;
+    border: 0;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .person-seats td:first-child {
+    flex-basis: 100%;
+    order: 0;
+    color: var(--text);
+    font-size: 1rem;
+  }
+  .person-seats td:empty {
+    display: none;
+  }
+  .person-seats td.num {
+    order: 3;
+    color: var(--text);
+    text-align: left;
+  }
+  .person-seats td.num[data-label]::before {
+    content: attr(data-label) ' ';
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 300;
   }
 }

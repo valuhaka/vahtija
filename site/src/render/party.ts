@@ -7,6 +7,7 @@ import type { Choice } from '../db/index.ts';
 import { formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import { cohesion, isParliamentaryGroup, seatCount, type PartyData, type PartyGroup } from '../parties.ts';
 import { LEVELS, levelOf } from '../levels.ts';
+import { recordedTip } from './recorded.ts';
 import { html, type SafeHtml } from './html.ts';
 import { peek } from './card-table.ts';
 import { layout, levelPath, meetingPath, partiesPath, partyPath, personPath, regionPath, voteHref } from './layout.ts';
@@ -75,7 +76,7 @@ function membersSection(data: PartyData, locale: Locale): SafeHtml {
 <th scope="col" data-type="text">${p.name}</th>
 <th scope="col" data-type="number">${q.level}</th>
 <th scope="col" data-type="text">${q.region}</th>
-<th scope="col" class="num" data-type="number">${q.votes}</th>
+<th scope="col" class="num" data-type="number">${q.votes}${recordedTip(locale, 'table')}</th>
 <th scope="col" class="num" data-type="number">${p.attendance}</th>
 <th scope="col" class="num" data-type="number">${q.withMajority}</th>
 </tr></thead>
@@ -150,7 +151,7 @@ ${CHOICES.map((c) => html`<td class="num count" data-label="${t.votes[c]}" data-
 `;
   });
   return html`<section id="votes" aria-labelledby="votes-heading">
-<h2 id="votes-heading">${q.votesHeading}</h2>
+<h2 id="votes-heading">${q.votesHeading}${recordedTip(locale)}</h2>
 ${
   data.votes.length === 0
     ? html`<p class="muted">${q.votesEmpty}</p>`
@@ -213,7 +214,7 @@ ${isParliamentaryGroup(data.party) && html`<p class="muted">${q.groupNote}</p>`}
 </div>
 ${logo && html`<img class="party-logo" src="${logo}" alt="${q.logo}: ${name}">`}
 <dl class="hero-figures" aria-label="${q.figures}">
-${figures.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>\n`)}</dl>
+${figures.map(([label, value]) => html`<div><dt>${label}${label === q.votes && recordedTip(locale)}</dt><dd>${value}</dd></div>\n`)}</dl>
 </section>
 ${membersSection(data, locale)}
 ${formerSection(data, locale)}
