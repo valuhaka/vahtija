@@ -203,6 +203,12 @@ export function currentUrl(url: string): string {
   return url.replace(/^https:\/\/www\.eduskunta\.fi\/FI\/kansanedustajat\/Sivut\/(\d+)\.aspx$/, 'https://www.eduskunta.fi/kansanedustajat-ja-toimielimet/kansanedustajat/$1');
 }
 
+/** A link's text: an Eduskunta profile in full, at its current address; others by their label. */
+function linkText(link: PersonLink): string {
+  const url = currentUrl(link.url);
+  return url.startsWith('https://www.eduskunta.fi/') ? url : (link.label ?? link.url);
+}
+
 function linkLabel(link: PersonLink, locale: Locale): string {
   const p = getDictionary(locale).person;
   const kinds: Record<PersonLink['kind'], string> = {
@@ -427,7 +433,7 @@ ${about.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></di
 <dl class="contact" aria-label="${p.contact}">
 ${[...contact, ...sites].map(
   (l) =>
-    html`<div><dt>${linkLabel(l, locale)}</dt><dd><a href="${currentUrl(l.url)}"${l.kind === 'email' || l.kind === 'phone' ? '' : html` rel="external"`}>${l.label ?? l.url}</a></dd></div>\n`,
+    html`<div><dt>${linkLabel(l, locale)}</dt><dd><a href="${currentUrl(l.url)}"${l.kind === 'email' || l.kind === 'phone' ? '' : html` rel="external"`}>${linkText(l)}</a></dd></div>\n`,
 )}${identityRows(person, locale)}</dl>
 </section>
 ${columns(
