@@ -22,6 +22,8 @@ export interface PersonData {
   ballots: readonly PersonBallot[];
   /** Their photo, when we have one (src/portraits.ts). */
   portrait?: Portrait | null;
+  /** Their current party's logo, when the site has one (scripts/build.ts partyLogo). */
+  logo?: string | null;
 }
 
 /**
@@ -415,7 +417,8 @@ export function renderPerson(locale: Locale, data: PersonData): string {
   const p = t.person;
   const { person, ballots } = data;
   const fullName = person.given_names ? `${person.given_names} ${person.family_name}` : null;
-  const party = partyLabel(personParty(person), locale);
+  const shownParty = personParty(person);
+  const party = partyLabel(shownParty, locale);
   const former = formerParties(person);
   const contact = person.links.filter((l) => l.kind === 'email' || l.kind === 'phone');
   const sites = person.links.filter((l) => l.kind !== 'email' && l.kind !== 'phone');
@@ -443,18 +446,20 @@ ${headlineSeats(person).map((s) => html`<p>${seatSummary(s, locale)}</p>\n`)}${
   about.length > 0 && html`<dl class="facts">
 ${about.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>\n`)}</dl>`
 }</div>
+<div class="hero-side">
+${data.logo && shownParty && html`<a class="person-party-logo" href="${partyPath(locale, shownParty.slug)}"><img src="${data.logo}" alt="${t.party.logo}: ${partyName(shownParty, locale)}"></a>`}
 <dl class="contact" aria-label="${p.contact}">
 ${[...contact, ...sites].map(
   (l) =>
     html`<div><dt>${linkLabel(l, locale)}</dt><dd><a href="${currentUrl(l.url)}"${l.kind === 'email' || l.kind === 'phone' ? '' : html` rel="external"`}>${linkText(l)}</a></dd></div>\n`,
 )}${identityRows(person, locale)}</dl>
+</div>
 </section>
 ${columns(
   votesSection(ballots, locale, `${person.display_name}: ${p.votesHeading}`),
   html`${personCharts(ballots, locale)}${seatsSection(person, ballots, locale)}${partiesSection(person, locale)}`,
 )}`;
 
-  const shownParty = personParty(person);
   const seo = getDictionary(locale).seo;
   return contentPage({
     share: { url: absolute(personPath(locale, person.slug)), title: person.display_name },

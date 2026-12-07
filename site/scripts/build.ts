@@ -80,7 +80,7 @@ import { renderParties, renderParty, type SeatFigures } from '../src/render/part
 import { boardOutsiders, councilSeats, loadFigureData, parliamentSeats } from '../src/seat-figures.ts';
 
 /** The front page's Edustajat picture, written by the build from data/eduskunta-seating.json. */
-import { renderPeople, renderPerson, type PersonData } from '../src/render/person.ts';
+import { personParty, renderPeople, renderPerson, type PersonData } from '../src/render/person.ts';
 import { SEARCH_DIR, partySplits, searchRecords, writeSearchIndex } from '../src/search.ts';
 import {
   MAX_ASSET_BYTES,
@@ -354,7 +354,13 @@ export async function build(): Promise<void> {
       await sharp(found.file).resize({ width: found.width }).jpeg({ quality: 82, mozjpeg: true }).toFile(join(DIST, found.out));
       portraitCount++;
     }
-    const input: PersonData = { person, ballots: ballotsOf.get(person.id) ?? [], portrait: found && publicPortrait(found) };
+    const party = personParty(person);
+    const input: PersonData = {
+      person,
+      ballots: ballotsOf.get(person.id) ?? [],
+      portrait: found && publicPortrait(found),
+      logo: party && partyLogo(party.slug),
+    };
     if (personRows(input) > STATIC_ROWS) staticPeople.push(input);
     else shards.addPerson(input);
   }
