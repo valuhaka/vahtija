@@ -336,7 +336,7 @@ export const HSTS = 'max-age=31536000';
 
 /**
  * The link preview image: 1200×630, the three levels' figures side by side
- * (Eduskunta's hall, the county councils, the municipalities). They carry no
+ * with the mascot (Eduskunta's hall, the county councils, the municipalities). They carry no
  * words, so every language shares it. Kept small (well under WhatsApp's
  * ~300 KB) in static/og/; see the site README for how to make it again.
  */
