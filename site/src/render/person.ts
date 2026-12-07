@@ -319,10 +319,22 @@ function seatFigures(cast: readonly PersonBallot[] | null, locale: Locale): [str
   ];
 }
 
-function seatsSection(person: Person, ballots: readonly PersonBallot[], locale: Locale): SafeHtml | false {
+/**
+ * Days in the seat: from its start to its end, or to `today` while it is
+ * open; empty when the start is not known. Person pages are rendered on
+ * request (src/pages.ts), so an open seat's count is the day's.
+ */
+export function seatDays(seat: Pick<PersonSeat, 'starts_on' | 'ends_on'>, today: string, locale: Locale): string {
+  if (!seat.starts_on) return '';
+  const end = seat.ends_on ?? today;
+  const days = Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${seat.starts_on}T00:00:00Z`)) / 86_400_000);
+  return Number.isFinite(days) && days >= 0 ? formatNumber(days, locale) : '';
+}
+
+function seatsSection(person: Person, ballots: readonly PersonBallot[], locale: Locale, today = new Date().toISOString().slice(0, 10)): SafeHtml | false {
   const p = getDictionary(locale).person;
   if (person.seats.length === 0) return false;
-  const figureLabels = [p.voteCount, p.attendance, p.partyLine];
+  const figureLabels = [p.voteCount, p.attendance, p.partyLine, p.days];
   const row = (s: PersonSeat) => {
     const org = organisationName(s, locale);
     const body = bodyName(s, locale);
@@ -334,7 +346,7 @@ function seatsSection(person: Person, ballots: readonly PersonBallot[], locale: 
 <td>${constituency(s, locale) ?? ''}</td>
 <td>${s.party ? html`<a href="${partyPath(locale, s.party.slug)}">${partyAbbreviation(s.party, locale)}</a>` : ''}</td>
 <td${s.source === 'ballots' ? html` title="${p.ballotDates}"` : ''}>${period(s, locale)}</td>
-${seatFigures(seatBallots(s, ballots), locale).map((v, i) => html`<td class="num" data-label="${figureLabels[i]}">${v}</td>`)}
+${[...seatFigures(seatBallots(s, ballots), locale), seatDays(s, today, locale)].map((v, i) => html`<td class="num" data-label="${figureLabels[i]}">${v}</td>`)}
 </tr>
 `;
   };
@@ -343,7 +355,7 @@ ${seatFigures(seatBallots(s, ballots), locale).map((v, i) => html`<td class="num
 <div class="scroll">
 <table class="person-seats">
 <thead>
-<tr><th scope="col">${p.body}</th><th scope="col">${p.role}</th><th scope="col">${p.constituency}</th><th scope="col">${p.party}</th><th scope="col">${p.period}</th><th scope="col" class="num">${p.voteCount}${recordedTip(locale, 'table')}</th><th scope="col" class="num">${p.attendance}</th><th scope="col" class="num">${p.partyLine}</th></tr>
+<tr><th scope="col">${p.body}</th><th scope="col">${p.role}</th><th scope="col">${p.constituency}</th><th scope="col">${p.party}</th><th scope="col">${p.period}</th><th scope="col" class="num">${p.voteCount}${recordedTip(locale, 'table')}</th><th scope="col" class="num">${p.attendance}</th><th scope="col" class="num">${p.partyLine}</th><th scope="col" class="num">${p.days}</th></tr>
 </thead>
 <tbody>
 ${person.seats.map(row)}</tbody>

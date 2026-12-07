@@ -336,6 +336,7 @@ export const en: Dictionary = {
     voteCount: 'Recorded votes',
     attendance: 'Attendance',
     partyLine: 'With party majority',
+    days: 'Days in office',
     votesHeading: 'Recorded votes',
     votesIntro:
       'Every vote held while this person had a seat, and how they voted. Each row links to the minutes.',

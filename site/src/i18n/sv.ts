@@ -335,6 +335,7 @@ export const sv: Dictionary = {
     voteCount: 'Registrerade omröstningar',
     attendance: 'Närvaro',
     partyLine: 'I linje med partiet',
+    days: 'Dagar i uppdraget',
     votesHeading: 'Registrerade omröstningar',
     votesIntro:
       'Varje omröstning där personen var ledamot, och hur hen röstade. Varje rad länkar till protokollet.',

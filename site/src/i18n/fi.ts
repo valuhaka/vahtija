@@ -339,6 +339,7 @@ export const fi = {
     voteCount: 'Kirjatut äänestykset',
     attendance: 'Läsnäolo',
     partyLine: 'Puolueen linjassa',
+    days: 'Päiviä tehtävässä',
     votesHeading: 'Kirjatut äänestykset',
     votesIntro:
       'Jokainen äänestys, jossa edustaja oli jäsenenä, ja miten hän äänesti. Kukin rivi linkittyy pöytäkirjaan.',

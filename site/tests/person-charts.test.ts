@@ -22,3 +22,12 @@ describe('person charts', () => {
     assert.doesNotMatch(html, /<img/);
   });
 });
+
+describe('days in a seat', () => {
+  it('counts to the end, or to today while open, and nothing without a start', async () => {
+    const { seatDays } = await import('../src/render/person.ts');
+    assert.equal(seatDays({ starts_on: '2025-06-01', ends_on: null }, '2025-06-11', 'fi'), '10');
+    assert.equal(seatDays({ starts_on: '2019-04-17', ends_on: '2023-04-04' }, '2026-12-07', 'en'), '1,448');
+    assert.equal(seatDays({ starts_on: null, ends_on: '2023-04-04' }, '2026-12-07', 'fi'), '');
+  });
+});
