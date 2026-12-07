@@ -7,13 +7,13 @@ DATA_DIR := env("DATA_DIR", "data")
 BACKEND := env("BACKEND", "codex")
 MODEL := env("MODEL", "")
 
-BACKFILL := 'uv run vahti-backfill --data-dir "' + DATA_DIR + '"'
-PROCESS := 'uv run vahti-process --data-dir "' + DATA_DIR + '"'
-VOTES := 'uv run vahti-votes --data-dir "' + DATA_DIR + '"'
-GYM := 'uv run vahti-gym --data-dir "' + DATA_DIR + '"'
-PEOPLE := 'uv run vahti-people --data-dir "' + DATA_DIR + '"'
-DBCLI := 'uv run vahti-db'
-SMOKE := 'uv run vahti-smoke'
+BACKFILL := 'uv run vahtija-backfill --data-dir "' + DATA_DIR + '"'
+PROCESS := 'uv run vahtija-process --data-dir "' + DATA_DIR + '"'
+VOTES := 'uv run vahtija-votes --data-dir "' + DATA_DIR + '"'
+GYM := 'uv run vahtija-gym --data-dir "' + DATA_DIR + '"'
+PEOPLE := 'uv run vahtija-people --data-dir "' + DATA_DIR + '"'
+DBCLI := 'uv run vahtija-db'
+SMOKE := 'uv run vahtija-smoke'
 # A --backend or --model given after the command wins over these.
 VOTE_BACKEND := '--backend ' + BACKEND + if MODEL != "" { ' --model ' + MODEL } else { '' }
 

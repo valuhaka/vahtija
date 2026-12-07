@@ -1,4 +1,4 @@
-# Vahti implementation plan
+# Vahtija implementation plan
 
 The build order from [docs/stack.md](stack.md), kept up to date as
 steps land. The stack doc describes the target design; this file says what is
@@ -22,7 +22,7 @@ Last updated: 16 November 2026 (county councils).
 | 4 | Go/no-go on vote density and accuracy | |
 | 5 | Schema, roster import, loading | |
 | 6 | Site pages, corrections channel | |
-| – | Hosting: site on Cloudflare (Workers static assets), data on Supabase, deploy from GitHub Actions | In review; going live at havain.org ([docs/deploy.md](deploy.md)) |
+| – | Hosting: site on Cloudflare (Workers static assets), data on Supabase, deploy from GitHub Actions | In review; going live at vahtija.fi ([docs/deploy.md](deploy.md)) |
 | 7 | Add remaining MVP bodies via config | Started: all 21 county councils in the registry, 19 with an adapter (this PR); needs `just smoke counties` on a real machine |
 | – | Make commands grouped (`just site dev`), `just doctor`, `just init` and `just pipeline` (collect, process and extract votes in one idempotent run) | In review |
 
@@ -89,7 +89,7 @@ These differ from, or narrow down, the target design in the stack doc.
   Per-item provenance (input hash, model, prompt version, cache key) stays in
   `vote_extraction`. The first version of step 3 had its own
   `extracted_vote`/`extracted_ballot` tables; opening such a database with
-  any `vahti-votes` command (`just votes`) moves those rows over and drops
+  any `vahtija-votes` command (`just votes`) moves those rows over and drops
   the old tables.
 - **pymupdf is pinned below 2.0.** Version 2 pulls in onnxruntime and numpy
   for layout analysis we don't need.
@@ -97,7 +97,7 @@ These differ from, or narrow down, the target design in the stack doc.
 ## Database: Postgres for Supabase (in review)
 
 - **Schema**: `supabase/migrations/<timestamp>_<name>.sql`, the Supabase CLI
-  layout. `just db migrate` (`vahti-db migrate`, `pipeline/db.py`) applies
+  layout. `just db migrate` (`vahtija-db migrate`, `pipeline/db.py`) applies
   the files not yet run and records them in
   `supabase_migrations.schema_migrations`, the table the CLI uses, so
   `supabase db push` and `just db migrate` agree. Every pipeline command
@@ -129,7 +129,7 @@ These differ from, or narrow down, the target design in the stack doc.
   and says `colima start` when it is down. `just db up-native` needs no
   Docker: it runs a cluster in `data/postgres` from Homebrew's
   `postgresql@17` on the same port and URL.
-- **Import**: `vahti-db import` copies `data/vahti.sqlite` into an empty
+- **Import**: `vahtija-db import` copies `data/vahti.sqlite` into an empty
   database, keeping ids, and moves the identity sequences past them
   (`--replace` empties the tables first). The uploaded file
   of 16 November (12 meetings, 1,095 documents, 6,378 text pages, 200
@@ -145,7 +145,7 @@ These differ from, or narrow down, the target design in the stack doc.
 To connect the Supabase project: in the dashboard, Connect, copy the
 session pooler connection string (port 5432; IPv4), then
 `export VAHTI_DATABASE_URL='postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres'`,
-`just db migrate` and `vahti-db import`. The site build can use the same
+`just db migrate` and `vahtija-db import`. The site build can use the same
 URL, or a read-only role.
 
 ## Step 1: adapter and raw store (done)
@@ -279,7 +279,7 @@ Not done yet: Swedish vote titles are kept in the raw JSON but not in
 
 ## Step 3a: automated vote extraction (in review)
 
-`just votes extract` (`pipeline/extract_votes.py`, CLI `vahti-votes`) takes
+`just votes extract` (`pipeline/extract_votes.py`, CLI `vahtija-votes`) takes
 every item with `vote_candidate = 1`, joins the item text with the text of the
 attachments that matched the filter, and sends one prompt per item to a
 backend (`pipeline/llm_backends.py`).
@@ -361,7 +361,7 @@ about 200,000 prompt characters (about 50,000 tokens).
 
 ## Step 3b: labelling and benchmark (gym built; real cases next)
 
-The validation gym (`pipeline/gym.py`, CLI `vahti-gym`, `just gym`) is in
+The validation gym (`pipeline/gym.py`, CLI `vahtija-gym`, `just gym`) is in
 place; how to use it and how to label a case is in
 [eval/gym/README.md](../eval/gym/README.md).
 
@@ -411,7 +411,7 @@ pages in `site/src/render/person.ts`.
 | `person_name` | Every spelling seen, by an order- and diacritic-insensitive key; used to match names in minutes |
 | `person_identifier` | `eduskunta:<henkilönumero>`, `ballot:<org>:<name key>`, `wikidata:...` |
 | `party`, `party_membership` | Parties (`pipeline/config/parties.yaml`, with every alias sources use) and each person's party history with dates |
-| `membership` | Seats and roles: Eduskunta terms with constituency, committees, ministries, council seats; `organisation_id` when Vahti collects the organisation |
+| `membership` | Seats and roles: Eduskunta terms with constituency, committees, ministries, council seats; `organisation_id` when Vahtija collects the organisation |
 | `person_link` | Email, website, official profile, social, Wikipedia, each with its source and `checked_on` |
 | `ballot.person_id`, `ballot.match` | Linked person and how: `identifier`, `roster` (picked by step 3 from the body's members list, `people.reference_roster`), `exact`, `alias`, `family`, `new` |
 
@@ -468,7 +468,7 @@ Kainuu meeting list was seen directly.
 - **`enabled: false`** keeps a county in the registry without an adapter;
   `note` says what is missing. The backfill skips it and refuses it by
   name, and the smoke test reports it as TODO.
-- **Smoke test**: `just smoke counties` (`vahti-smoke`, `pipeline/smoke.py`)
+- **Smoke test**: `just smoke counties` (`vahtija-smoke`, `pipeline/smoke.py`)
   lists each council's meetings and fetches the newest meeting's page and
   three documents, writing nothing. It prints one row per county (OK,
   EMPTY, FAIL with the error, TODO) and exits 1 if any failed.
@@ -482,7 +482,7 @@ Things to check on the first run:
   minutes are on `lapha-julkaisu.tweb.fi`. The row uses the new host.
 - The Tweb adapter will likely need its patterns adjusted once real pages
   are saved into `tests/fixtures/tweb/`.
-- Whether these hosts' robots.txt allow Vahti's User-Agent. The research
+- Whether these hosts' robots.txt allow Vahtija's User-Agent. The research
   tool was refused on most of them, which may be its own policy rather than
   the sites'; `just smoke counties` shows `RobotsDisallowed` if a site
   disallows us.
@@ -502,7 +502,7 @@ from a Finnish home or office network (`just smoke counties`).
 
 Next: run the Tweb councils from a local machine and save real pages into
 `tests/fixtures/tweb/`. Etelä-Karjala's M-Files site disallows every crawler in
-robots.txt, so it waits until Ekhva allows VahtiBot.
+robots.txt, so it waits until Ekhva allows VahtijaBot.
 
 ### Regional boards (aluehallitus), 27 November 2026
 
@@ -550,7 +550,7 @@ has the findings and `just scout` remakes them. The 8,586 councillors and
 7,731 substitutes of the 2025 municipal elections have uuids (reusing the
 county councillors' and MPs'); 150 of the 292 mainland municipalities
 (47% of voters) publish on Dynasty or CloudNC with robots.txt allowing
-VahtiBot, and their council and board rows are drafted in
+VahtijaBot, and their council and board rows are drafted in
 `docs/municipalities/sources-draft.yaml`. Helsinki needs an Ahjo API
 importer; most of the rest is on Tweb.
 
@@ -576,21 +576,24 @@ The person's steps (accounts, keys, domain) are in [deploy.md](deploy.md).
   writing the empty state that local development wants.
 - **Read-only role**: migration `20261116210000_site_reader.sql` adds the
   `vahti_reader` role (no login) with SELECT and an RLS policy on the
-  published tables only. `just db site-role` (`vahti-db site-role`) creates
+  published tables only. `just db site-role` (`vahtija-db site-role`) creates
   the login `vahti_site` as its member with a generated password and
   prints the connection string, with the Supabase pooler's
   `vahti_site.<ref>` user name. A table added to the published set later
   needs the same grant and policy in its migration.
 - **Scheduled collection (optional)**: `.github/workflows/pipeline.yml`
-  runs `vahti-backfill` for every enabled source and `just process`
+  runs `vahtija-backfill` for every enabled source and `just process`
   against Supabase, daily once the repository variable
   `VAHTI_PIPELINE_SCHEDULE` is `on`, or by hand. Codex extraction stays
   local. Raw files persist only in the Actions cache; R2 is the lasting
   home when needed.
-- **Domain: havain.org** (19 November 2026), a Workers custom domain in
-  `site/wrangler.jsonc`; `www` redirects to it with a Cloudflare rule.
-- **Moving data to Supabase**: `vahti-db import` copies the SQLite file and
-  `just db push` the local Postgres (`vahti-db import <postgresql URL>`),
+- **Domain: vahtija.fi** (December 2026), a Workers custom domain from
+  `[tool.vahtija] site` in `pyproject.toml`; `www` redirects to it with a
+  Cloudflare rule. The site was at havain.org from 19 November 2026, when
+  the project was still called Vahti; havain.org now redirects to
+  vahtija.fi (docs/deploy.md).
+- **Moving data to Supabase**: `vahtija-db import` copies the SQLite file and
+  `just db push` the local Postgres (`vahtija-db import <postgresql URL>`),
   both into an empty database with ids kept.
 - **Not done**: no
   preview deploys for branches; no R2 for raw files.

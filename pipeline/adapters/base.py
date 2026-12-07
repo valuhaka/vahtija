@@ -16,7 +16,7 @@ from typing import Protocol
 
 from ..http import MissingDocument
 
-log = logging.getLogger("vahti.adapters")
+log = logging.getLogger("vahtija.adapters")
 
 _META_CHARSET = re.compile(rb"""<meta[^>]+charset\s*=\s*["']?([A-Za-z0-9_-]+)""", re.IGNORECASE)
 

@@ -1,13 +1,13 @@
 /**
  * Makes the link preview image, static/og/levels.png: a transparent 1200×630 picture of
- * Vahti's mascot with two of the site's own figures, each taken from its
+ * Vahtija's mascot with two of the site's own figures, each taken from its
  * level page: Eduskunta's hall, and the municipalities coloured by their
  * largest party.
  * The figures carry no words, so one image serves every language. Commit it.
  *
  *   NODE_PATH=$(npm root -g) node scripts/og-images.cjs [origin]
  *
- * The origin defaults to the live site, [tool.vahti] site in pyproject.toml;
+ * The origin defaults to the live site, [tool.vahtija] site in pyproject.toml;
  * `just site preview` serves a local build at http://localhost:4321.
  *
  * Needs Playwright with Chromium (not a dependency of the site; any global
@@ -20,8 +20,8 @@ const { join } = require('node:path');
 
 const ORIGIN =
   process.argv[2] ??
-  /^site\s*=\s*"([^"]+)"/m.exec(readFileSync(join(__dirname, '..', '..', 'pyproject.toml'), 'utf8').split('[tool.vahti]')[1] ?? '')?.[1];
-if (!ORIGIN) throw new Error('No origin given and no [tool.vahti] site in pyproject.toml');
+  /^site\s*=\s*"([^"]+)"/m.exec(readFileSync(join(__dirname, '..', '..', 'pyproject.toml'), 'utf8').split('[tool.vahtija]')[1] ?? '')?.[1];
+if (!ORIGIN) throw new Error('No origin given and no [tool.vahtija] site in pyproject.toml');
 const OUT = join(__dirname, '..', 'static', 'og', 'levels.png');
 const STYLE = readFileSync(join(__dirname, '..', 'static', 'style.css'), 'utf8');
 
@@ -34,7 +34,7 @@ const LEVELS = [
 const LOGO = readFileSync(join(__dirname, '..', 'static', 'logo.svg'), 'utf8');
 
 /**
- * The frame: Vahti's mascot and name, then the two figures, each tilted a
+ * The frame: Vahtija's mascot and name, then the two figures, each tilted a
  * little: the hall in the middle, the municipalities on the right.
  */
 const frame = (figures) => `<!doctype html>
@@ -54,7 +54,7 @@ body { position: relative; background: transparent; }
 .card.municipalities svg { width: auto !important; height: 540px !important; }
 </style></head>
 <body>
-<div class="brand">${LOGO}<span class="brand-name">Vahti</span></div>
+<div class="brand">${LOGO}<span class="brand-name">Vahtija</span></div>
 ${figures.map((f, i) => `<div class="card ${['hall', 'municipalities'][i]}">${f}</div>`).join('\n')}
 </body></html>`;
 

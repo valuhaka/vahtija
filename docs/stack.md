@@ -1,4 +1,4 @@
-# Vahti (working title): stack and implementation
+# Vahtija: stack and implementation
 
 This is the target design. For progress and the current, local-first setup see
 [docs/plan.md](plan.md).

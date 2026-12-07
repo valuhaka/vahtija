@@ -2,7 +2,7 @@
 
 A one-off survey for docs/municipalities/. For every municipality that
 docs/municipalities/sources-survey.csv puts on Dynasty or CloudNC (the
-platforms Vahti has adapters for) it reads the platform's list of bodies,
+platforms Vahtija has adapters for) it reads the platform's list of bodies,
 the same page the adapters read to find a body by name (Dynasty
 ``DREQUEST.PHP?page=meeting_handlers``, CloudNC ``/fi-FI/Toimielimet``), and
 sorts each body into a kind: council, board, committee, section, and so on.
@@ -176,7 +176,7 @@ def main() -> int:
         w.writeheader()
         w.writerows(body_rows)
     header = (
-        "# Draft sources.yaml rows for municipal councils and boards on platforms Vahti\n"
+        "# Draft sources.yaml rows for municipal councils and boards on platforms Vahtija\n"
         "# has adapters for, made by scripts/scout_municipal_bodies.py from each\n"
         "# platform's list of bodies. Not read by the pipeline: copy rows into\n"
         "# pipeline/config/sources.yaml to collect them. All are enabled: false.\n\n"

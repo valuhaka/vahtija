@@ -1,4 +1,4 @@
-# Vahti developer commands. Run `just` for the list.
+# Vahtija developer commands. Run `just` for the list.
 #
 # Start with `just doctor` (what is missing), `just init` (first-time setup)
 # and `just pipeline` (collect what is new and process it into the database).

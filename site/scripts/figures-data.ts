@@ -10,7 +10,7 @@
  *   data/kunnat.json   the municipalities as SVG paths, on the same scale as
  *       the counties: Statistics Finland, "Kunnat 1:4 500 000" (layer
  *       tilastointialueet:kunta4500k), CC BY 4.0, Tilastokeskus, from the
- *       same WFS or GitHub copy. Each gets its Vahti slug and wellbeing
+ *       same WFS or GitHub copy. Each gets its Vahtija slug and wellbeing
  *       county from ../docs/municipalities/councils-2025.csv; Åland's have
  *       neither.
  *
@@ -37,7 +37,7 @@ import { VERSION } from '../src/version.ts';
 const SITE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(SITE, 'data');
 const CONTACT = process.env.VAHTI_CONTACT ?? '';
-const HEADERS = { 'user-agent': `vahti-site/${VERSION}${CONTACT ? ` (${CONTACT})` : ''}` };
+const HEADERS = { 'user-agent': `vahtija-site/${VERSION}${CONTACT ? ` (${CONTACT})` : ''}` };
 
 const SEATING_URL = 'https://avoindata.eduskunta.fi/api/v1/tables/SeatingOfParliament/rows';
 const WFS_URL =
@@ -51,7 +51,7 @@ const COUNCILS_CSV = join(SITE, '..', 'docs', 'municipalities', 'councils-2025.c
 
 /**
  * County numbers in Statistics Finland's and the Ministry of Justice's files
- * -> Vahti organisation slug (pipeline/elections.py COUNTY_ORGS). 90 is
+ * -> Vahtija organisation slug (pipeline/elections.py COUNTY_ORGS). 90 is
  * Helsinki and 91 Åland: on the map, but neither has a county council.
  */
 const COUNTY_ORGS: Record<string, string> = {

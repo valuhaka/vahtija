@@ -317,7 +317,7 @@ CREATE TABLE IF NOT EXISTS party_membership (
 );
 CREATE INDEX IF NOT EXISTS party_membership_person ON party_membership(person_id);
 -- Seats and roles: parliament, councils, committees, government. Bodies
--- Vahti collects link to organisation; others (committees, ministries) are
+-- Vahtija collects link to organisation; others (committees, ministries) are
 -- named only.
 CREATE TABLE IF NOT EXISTS membership (
   id INTEGER PRIMARY KEY,

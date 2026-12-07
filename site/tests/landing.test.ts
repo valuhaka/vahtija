@@ -62,7 +62,7 @@ describe('footer', () => {
     assert.match(renderLanding('sv'), /<p>Vi använder öppna data\. <a href="\/sv\/tietoa\/">Läs mer\.<\/a> <a href="\/sv\/virheilmoitus\/" rel="nofollow">Rapportera ett fel\.<\/a><\/p>/);
     const en = renderLanding('en');
     assert.match(en, /<p>We use open data\. <a href="\/en\/tietoa\/">Read more\.<\/a> <a href="\/en\/virheilmoitus\/" rel="nofollow">Report an error\.<\/a><\/p>/);
-    assert.match(en, /<a class="repo-link" href="https:\/\/github\.com\/valuhaka\/vahti"[^>]*>valuhaka\/vahti <svg class="github-mark"/);
+    assert.match(en, /<a class="repo-link" href="https:\/\/github\.com\/valuhaka\/vahtija"[^>]*>valuhaka\/vahtija <svg class="github-mark"/);
   });
 });
 
@@ -155,7 +155,7 @@ describe('sources', () => {
   it('builds without the table when the file is missing', () => {
     const page = renderAbout('en', { counties: null, meetings: null, regions: new Set() });
     assert.doesNotMatch(page, /<table class="sortable/);
-    assert.match(page, /About Vahti/);
+    assert.match(page, /About Vahtija/);
     assert.match(page, /<section id="images"[\s\S]*<td>Portraits of MPs<\/td><td>Parliament of Finland, eduskunta.fi<\/td>/);
   });
 
@@ -183,18 +183,18 @@ describe('version', () => {
 });
 
 describe('site address', () => {
-  it('is read from [tool.vahti] site in pyproject.toml', () => {
+  it('is read from [tool.vahtija] site in pyproject.toml', () => {
     const pyproject = readFileSync(new URL('../../pyproject.toml', import.meta.url), 'utf8');
     assert.equal(SITE_ORIGIN, parseSite(pyproject));
     assert.equal(SITE_HOST, new URL(SITE_ORIGIN).host);
   });
 
   it('must be a bare https origin', () => {
-    assert.equal(parseSite('[project]\nversion = "1"\n\n[tool.vahti]\nsite = "https://vahti.fi"\n'), 'https://vahti.fi');
-    assert.throws(() => parseSite('[project]\nsite = "https://vahti.fi"\n'));
-    assert.throws(() => parseSite('[tool.vahti]\nsite = "https://vahti.fi/"\n'));
-    assert.throws(() => parseSite('[tool.vahti]\nsite = "http://vahti.fi"\n'));
-    assert.throws(() => parseSite('[tool.vahti]\nsite = "https://vahti.fi/fi"\n'));
+    assert.equal(parseSite('[project]\nversion = "1"\n\n[tool.vahtija]\nsite = "https://example.fi"\n'), 'https://example.fi');
+    assert.throws(() => parseSite('[project]\nsite = "https://example.fi"\n'));
+    assert.throws(() => parseSite('[tool.vahtija]\nsite = "https://example.fi/"\n'));
+    assert.throws(() => parseSite('[tool.vahtija]\nsite = "http://example.fi"\n'));
+    assert.throws(() => parseSite('[tool.vahtija]\nsite = "https://example.fi/fi"\n'));
   });
 
   it('is not written anywhere else in the site', () => {

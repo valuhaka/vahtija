@@ -1,16 +1,16 @@
-# Vahti
+# Vahtija
 
-How do your representatives vote? Vahti collects the votes of Eduskunta, the
+How do your representatives vote? Vahtija collects the votes of Eduskunta, the
 wellbeing-county councils and (later) the municipal councils, and publishes
-them at **[havain.org](https://havain.org)** in Finnish, Swedish and English:
+them at **[vahtija.fi](https://vahtija.fi)** in Finnish, Swedish and English:
 every vote with its counts and named ballots, linked to the source minutes,
 with pages per representative and per party, and a keyword search over
 every vote.
 
-<a href="https://havain.org/eduskunta/">
+<a href="https://vahtija.fi/eduskunta/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/parliament-dark.png">
-    <img alt="havain.org: the Eduskunta page, with the most interesting of its votes" src="docs/images/parliament.png">
+    <img alt="vahtija.fi: the Eduskunta page, with the most interesting of its votes" src="docs/images/parliament.png">
   </picture>
 </a>
 
@@ -46,7 +46,7 @@ installs Python 3.12 itself), [just](https://just.systems) 1.43 or newer
 step 3 Node with npm.
 
 ```sh
-git clone https://github.com/valuhaka/vahti && cd vahti
+git clone https://github.com/valuhaka/vahtija && cd vahtija
 just doctor      # what is installed, logged in and reachable; says what to fix
 just init        # first time: dependencies, a local Postgres, migrations, .env
 just pipeline    # collect what is new, process it, extract votes, into the database
@@ -170,7 +170,7 @@ just collect counties                   # then collect every council that passed
 ```
 
 Without just, the same thing is
-`uv sync` then `uv run vahti-backfill pirha-aluevaltuusto [--limit 1]`;
+`uv sync` then `uv run vahtija-backfill pirha-aluevaltuusto [--limit 1]`;
 in PowerShell set the contact with `$env:VAHTI_CONTACT="you@example.org"`.
 
 What it does: reads the council's meeting list, then for each meeting since
@@ -270,7 +270,7 @@ splits and filters the meetings with newly extracted text (`just process
 --all` redoes every meeting). A meeting whose text is not on this machine
 (collected and extracted elsewhere, as for GitHub Actions working on what you
 collected locally) is left as it is, never overwritten with empty text. Without just:
-`uv run vahti-process all` (or `extract`, `split`, `filter`, `candidates`).
+`uv run vahtija-process all` (or `extract`, `split`, `filter`, `candidates`).
 
 To browse the result, `just site setup` once, then `just site dev` and open
 http://localhost:4321: the front page lists the meetings, and each meeting has
@@ -351,7 +351,7 @@ The site shows these votes: `just site dev`, then the front page lists the
 latest votes and each meeting page shows its votes under their § with the
 counts and named ballots. A database from the first version of this step
 (tables `extracted_vote`/`extracted_ballot`) is moved into `vote` by
-any `vahti-votes` command, e.g. `just votes`.
+any `vahtija-votes` command, e.g. `just votes`.
 
 ## Database
 
@@ -371,7 +371,7 @@ just site dev
 For the Supabase project, put its session pooler connection string
 (dashboard, Connect) in `.env.supabase` and run `just prod db migrate` and,
 once, `just prod db push`. A database still in `data/vahti.sqlite` copies
-over with `uv run vahti-db import data/vahti.sqlite`. `just db psql` opens psql on the database. `just db down`
+over with `uv run vahtija-db import data/vahti.sqlite`. `just db psql` opens psql on the database. `just db down`
 stops the local one; its data stays in the `vahti-db` Docker volume (or in
 `data/postgres` for the native one).
 
@@ -410,30 +410,30 @@ pipeline/
   adapters/cloudnc.py   CloudNC adapter (e.g. Pirha)
   adapters/dynasty.py   Dynasty 10 "tietopalvelu" adapter (e.g. LUVN)
   adapters/tweb.py      Tweb (Triplan) adapter (e.g. Etelä-Pohjanmaa); unverified
-  smoke.py              vahti-smoke: live check of each source, no writes
+  smoke.py              vahtija-smoke: live check of each source, no writes
   doctor.py, status.py  just doctor (what is missing) and just status
   eduskunta.py          Eduskunta open data import (votes, no documents)
   votes.py              vote and ballot records shared by every source
   http.py               robots.txt, 1 request/second per host, User-Agent
   raw_store.py          sha256-keyed file store + the Index (database writes)
   db.py                 Postgres or SQLite connection, migrations, dialect helpers
-  db_cli.py             vahti-db: migrate, import, push, size, repack, site-role
+  db_cli.py             vahtija-db: migrate, import, push, size, repack, site-role
   backfill.py           command line entry point (step 1)
   extract_text.py       HTML/PDF/DOCX -> text per page (step 2)
   text_store.py         page text in data/text.sqlite, outside the database
   item_text.py          zlib-compressed agenda item text
   split_items.py        one agenda_item per § (step 2)
   filter_votes.py       keyword filter for votes (step 2)
-  process.py            vahti-process command for step 2
+  process.py            vahtija-process command for step 2
   extract_votes.py      prompt, queue, cache and storage for step 3
   llm_backends.py       codex / claude / command / rules backends (step 3)
   vote_schema.py        output contract checks: counts, names, verbatim quote
-  votes_cli.py          vahti-votes command for step 3
+  votes_cli.py          vahtija-votes command for step 3
   explain.py            just votes explain: everything stored for one item
   rosters.py            named ballots packed as a roster + 2 bits per voter
-  people.py, people_cli.py  vahti-people: one identity per representative
+  people.py, people_cli.py  vahtija-people: one identity per representative
   elections.py          county councillors' parties from the 2025 election
-  gym.py, gym_cli.py    vahti-gym: score extraction against eval/gym/cases
+  gym.py, gym_cli.py    vahtija-gym: score extraction against eval/gym/cases
   config/vote_output.schema.json  JSON schema the model must answer in
   config/sources.yaml   one row per body
 supabase/migrations/    Postgres schema (Supabase CLI layout)
@@ -454,10 +454,10 @@ out and the adapter finds the body by name on the site's list of bodies.
 
 ## License
 
-The code is under the [GNU AGPL 3.0 or later](LICENSE). The data Vahti
+The code is under the [GNU AGPL 3.0 or later](LICENSE). The data Vahtija
 publishes, including the open data files on
-[havain.org/data/](https://havain.org/data/), is under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): credit "Vahti
-(havain.org)". Party logos, the font and the author's photo keep their own
+[vahtija.fi/data/](https://vahtija.fi/data/), is under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): credit "Vahtija
+(vahtija.fi)". Party logos, the font and the author's photo keep their own
 terms. [NOTICE.md](NOTICE.md) has the details and the sources' licenses,
 and [CONTRIBUTING.md](CONTRIBUTING.md) the terms for contributions.

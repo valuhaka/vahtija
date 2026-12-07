@@ -115,7 +115,7 @@ export function parseCountySources(yamlText: string, hasAdapter: (platform: stri
 export function loadCountySources(repoRoot: string): CountySource[] | null {
   const file = join(repoRoot, SOURCES_FILE);
   if (!existsSync(file)) {
-    console.warn(`[vahti] ${file} not found; the About page is built without the sources table`);
+    console.warn(`[vahtija] ${file} not found; the About page is built without the sources table`);
     return null;
   }
   // Document platforms are adapters in pipeline/adapters/<platform>.py.

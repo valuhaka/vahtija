@@ -5,7 +5,7 @@ docs/municipalities/councils-2025.csv it finds the municipality's website,
 reads the front page and the pages about decision-making it links to
 (pöytäkirjat, esityslistat, päätöksenteko, protokoll ...), and records
 every link to a known meeting-document platform. Then it reads each platform
-host's robots.txt and says whether VahtiBot may fetch the meeting pages.
+host's robots.txt and says whether VahtijaBot may fetch the meeting pages.
 
 Politely, through pipeline.http.PoliteClient: robots.txt is respected for
 every page read here too, one request a second per host. Writes
@@ -42,12 +42,12 @@ from pipeline.http import (  # noqa: E402
 from pipeline.people import fold  # noqa: E402
 
 DIR = Path("docs/municipalities")
-# VahtiBot with VAHTI_CONTACT, as the collectors identify themselves; without
+# VahtijaBot with VAHTI_CONTACT, as the collectors identify themselves; without
 # it, the project's address.
 USER_AGENT = (
     USER_AGENT_TEMPLATE.format(contact=os.environ["VAHTI_CONTACT"])
     if os.environ.get("VAHTI_CONTACT")
-    else "VahtiBot/0.1 (+https://havain.org/)"
+    else "VahtijaBot/0.1 (+https://vahtija.fi/)"
 )
 
 # Words in a link's address or text that point to decision-making pages.
@@ -144,7 +144,7 @@ def domains(name_fi: str, name_sv: str, code: str = "") -> list[str]:
 
 def check_robots(platform: str, url: str) -> tuple[str, str]:
     """('allowed' | 'disallowed' | 'no robots.txt' | 'unreachable', blocking rule)
-    for VahtiBot on the platform's meeting pages at ``url``'s host."""
+    for VahtijaBot on the platform's meeting pages at ``url``'s host."""
     parts = urlsplit(url)
     origin = f"{parts.scheme or 'https'}://{parts.netloc}"
     text = None

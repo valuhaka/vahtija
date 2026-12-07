@@ -6,23 +6,23 @@
  */
 export const fi = {
   site: {
-    name: 'Vahti',
+    name: 'Vahtija',
     tagline: 'Miten päättäjät äänestävät eduskunnassa, hyvinvointialueilla ja kunnissa',
     /** Alt text of the link preview image (static/og/), a screenshot of the front page. */
     previewAlt: 'Eduskunnan istuimet puolueittain ja kuntien suurimmat puolueet kartalla.',
   },
   seo: {
-    website: 'Vahti kokoaa eduskunnan, hyvinvointialueiden ja kuntien pöytäkirjoista äänestykset ja sen, kuka äänesti mitä.',
+    website: 'Vahtija kokoaa eduskunnan, hyvinvointialueiden ja kuntien pöytäkirjoista äänestykset ja sen, kuka äänesti mitä.',
     level: '{name}: kokoukset, äänestykset ja kuka äänesti mitä, pöytäkirjoista koottuna.',
     region: '{name}: valtuuston ja hallituksen kokoukset, äänestykset ja valtuutetut puolueittain.',
     person: '{name}: paikat ja äänestykset pöytäkirjoista.',
     personParty: '{name} ({party}): paikat ja äänestykset pöytäkirjoista.',
     party: '{name}: edustajat ja miten puolue äänestää eduskunnassa, hyvinvointialueilla ja kunnissa.',
     parties: 'Puolueet: paikat eduskunnassa ja valtuustoissa sekä miten kukin puolue äänestää.',
-    people: 'Kaikki Vahdin päättäjät: kansanedustajat ja valtuutetut, haettavissa nimen, puolueen ja alueen mukaan.',
+    people: 'Kaikki Vahtijan päättäjät: kansanedustajat ja valtuutetut, haettavissa nimen, puolueen ja alueen mukaan.',
     meeting: '{name}: asialista, äänestykset ja nimetyt äänet.',
     vote: '{name}: tulos, miten puolueet äänestivät ja nimetyt äänet.',
-    about: 'Mikä Vahti on, mistä sen tiedot tulevat ja miten äänestykset luetaan pöytäkirjoista.',
+    about: 'Mikä Vahtija on, mistä sen tiedot tulevat ja miten äänestykset luetaan pöytäkirjoista.',
   },
   nav: {
     skipToContent: 'Siirry sisältöön',
@@ -81,10 +81,10 @@ export const fi = {
     getData: 'Lataa data',
   },
   about: {
-    title: 'Tietoa Vahdista',
+    title: 'Tietoa Vahtijasta',
     contents: 'Sisällys',
     authorHeading: 'Tekijä',
-    author: 'Vahdin tekee Luka Ainias.',
+    author: 'Vahtijan tekee Luka Ainias.',
     contact: 'Palaute, korjaukset ja ideat ovat tervetulleita: luka [at] havain [dot] org.',
     dataHeading: 'Data',
     rankingHeading: 'Kiinnostavuus',
@@ -100,12 +100,12 @@ export const fi = {
     rankingNote:
       'Kaava on tarkoituksella yksinkertainen ja voi muuttua. Taulukon voi järjestää myös minkä tahansa muun sarakkeen mukaan otsikkoa napsauttamalla.',
     intro:
-      'Vahti kokoaa eduskunnan, hyvinvointialueiden ja kuntien äänestykset julkisista lähteistä. Vastaavaa palvelua EU:n osalta tarjoaa {link}.',
+      'Vahtija kokoaa eduskunnan, hyvinvointialueiden ja kuntien äänestykset julkisista lähteistä. Vastaavaa palvelua EU:n osalta tarjoaa {link}.',
     sourcesHeading: 'Mistä tiedot tulevat',
     parliament:
       'Eduskunnan täysistuntojen äänestykset tuodaan eduskunnan avoimen datan rajapinnasta (avoindata.eduskunta.fi) sellaisinaan. Tulokset, nimetyt äänet ja kansanedustajien tiedot ovat eduskunnan julkaisemia.',
     councils:
-      'Aluevaltuustot ja aluehallitukset julkaisevat esityslistansa ja pöytäkirjansa omissa julkaisujärjestelmissään, kuten CloudNC:ssä, Dynastyssa ja Twebissä. Vahti hakee niistä uudet kokoukset ja pöytäkirjat joka yö. Aluevaltuusto päättää suurista linjoista ja kokoontuu muutaman kerran vuodessa, aluehallitus valmistelee ja panee täytäntöön valtuuston päätökset ja kokoontuu parin viikon välein. Jokaisessa äänestyksessä näkyy, kumpi toimielin äänesti.',
+      'Aluevaltuustot ja aluehallitukset julkaisevat esityslistansa ja pöytäkirjansa omissa julkaisujärjestelmissään, kuten CloudNC:ssä, Dynastyssa ja Twebissä. Vahtija hakee niistä uudet kokoukset ja pöytäkirjat joka yö. Aluevaltuusto päättää suurista linjoista ja kokoontuu muutaman kerran vuodessa, aluehallitus valmistelee ja panee täytäntöön valtuuston päätökset ja kokoontuu parin viikon välein. Jokaisessa äänestyksessä näkyy, kumpi toimielin äänesti.',
     elections:
       'Pöytäkirjoissa valtuutetun puoluetta ei yleensä mainita, joten aluevaltuutettujen puolueet tulevat oikeusministeriön julkaisemista vuoden 2025 aluevaalien tuloksista.',
     extractionHeading: 'Miten äänestykset poimitaan',
@@ -115,7 +115,7 @@ export const fi = {
       'Jokainen poiminta tarkistetaan automaattisesti: äänimäärien on täsmättävä nimettyihin ääniin, ja lainauksen on löydyttävä pöytäkirjasta sanasta sanaan. Äänestys, joka ei läpäise tarkistusta, näytetään merkittynä tarkistettavaksi.',
     politeHeading: 'Tiedonkeruu',
     polite:
-      'Vahti noudattaa sivustojen robots.txt-ohjeita ja kertoo jokaisessa pyynnössä, kuka hakee ja miten ylläpitäjän tavoittaa. Jos sivusto kieltää haun, sen tietoja ei kerätä.',
+      'Vahtija noudattaa sivustojen robots.txt-ohjeita ja kertoo jokaisessa pyynnössä, kuka hakee ja miten ylläpitäjän tavoittaa. Jos sivusto kieltää haun, sen tietoja ei kerätä.',
     coverageHeading: 'Kattavuus',
     coverageIntro: 'Laajennamme kattavuuttamme. Tilanne {date} on alla.',
     coverageNotYet: 'ei vielä',
@@ -191,7 +191,7 @@ export const fi = {
       measures: { meetings: 'Kokoukset', files: 'Tiedostot', items: 'Asiakohdat', votes: 'Äänestykset' },
       sizesHeading: 'Tiedostojen koko',
       sizesIntro:
-        'Lähdetiedostot ovat Vahdin keräämät alkuperäiset tiedostot. Sama tiedosto lasketaan kerran, vaikka siihen viitattaisiin useasta kokouksesta. Tietokanta on se, mistä sivusto rakennetaan, ja avoin data on ladattavat tiedostot.',
+        'Lähdetiedostot ovat Vahtijan keräämät alkuperäiset tiedostot. Sama tiedosto lasketaan kerran, vaikka siihen viitattaisiin useasta kokouksesta. Tietokanta on se, mistä sivusto rakennetaan, ja avoin data on ladattavat tiedostot.',
       byType: 'Lähdetiedostot muodon mukaan',
       byGroup: 'Lähdetiedostot toimielimittäin',
       published: 'Mitä julkaisemme',
@@ -214,7 +214,7 @@ export const fi = {
     robots: 'Sivusto kieltää haun (robots.txt)',
     unsupported: 'Järjestelmää ei vielä tueta',
     disabled: 'Ei kerätä',
-    tableNote: 'Taulukko luodaan Vahdin lähdeasetuksista ({file}) aina, kun sivusto rakennetaan.',
+    tableNote: 'Taulukko luodaan Vahtijan lähdeasetuksista ({file}) aina, kun sivusto rakennetaan.',
     imagesHeading: 'Kuvat',
     images: {
       columns: ['Kuva', 'Lähde'],
@@ -227,12 +227,12 @@ export const fi = {
       ] as [string, string][],
     },
     codeHeading: 'Lähdekoodi',
-    code: 'Vahdin lähdekoodi on avoin ja luettavissa GitHubissa:',
+    code: 'Vahtijan lähdekoodi on avoin ja luettavissa GitHubissa:',
     openDataHeading: 'Avoin data',
     data: 'Kaikki sivuston tiedot voi ladata kerralla: äänestykset, jokaisen edustajan ääni, kokoukset, asiakohdat tekstineen ja edustajat. Tiedostot luodaan uudelleen aina, kun sivusto päivittyy.',
     dataFormats: 'CSV-tiedostot ovat UTF-8-muotoisia ja gzip-pakattuja; SQLite-tiedostossa ovat kaikki taulut yhdessä. Sarakkeiden kuvaukset ovat tiedostossa {index}.',
     dataRows: 'riviä',
-    dataLicense: 'Aineisto julkaistaan {license} -lisenssillä: sitä saa käyttää vapaasti, kun lähteeksi mainitaan Vahti (havain.org).',
+    dataLicense: 'Aineisto julkaistaan {license} -lisenssillä: sitä saa käyttää vapaasti, kun lähteeksi mainitaan Vahtija (vahtija.fi).',
     api: 'Työn alla on myös julkinen rajapinta (API), jolla tietoja voi hakea suoraan omiin sovelluksiin.',
   },
   parliament: {
@@ -287,7 +287,7 @@ export const fi = {
   person: {
     indexTitle: 'Edustajat',
     indexIntro:
-      'Kansanedustajat ja valtuutetut, joiden äänestykset Vahti kokoaa. Hae nimellä tai rajaa puolueen, alueen ja vaalipiirin mukaan.',
+      'Kansanedustajat ja valtuutetut, joiden äänestykset Vahtija kokoaa. Hae nimellä tai rajaa puolueen, alueen ja vaalipiirin mukaan.',
     indexEmpty: 'Edustajia ei ole vielä tuotu.',
     searchName: 'Hae nimellä',
     allParties: 'Kaikki puolueet',
@@ -359,7 +359,7 @@ export const fi = {
   },
   /** Vote counts are only what we could read; the ? after them says so (src/render/recorded.ts). */
   recorded: {
-    tip: 'Vahti näkee vain äänestykset, jotka se on saanut luettua julkaistuista pöytäkirjoista, joten osa puuttuu.',
+    tip: 'Vahtija näkee vain äänestykset, jotka se on saanut luettua julkaistuista pöytäkirjoista, joten osa puuttuu.',
   },
   share: {
     share: 'Jaa',
@@ -389,7 +389,7 @@ export const fi = {
     available: 'Saatavilla',
     online: 'Internet',
     kind: 'Äänestys, {body}',
-    embedLink: 'Koko äänestys Vahdissa',
+    embedLink: 'Koko äänestys Vahtijassa',
   },
   votePage: {
     effect: {
@@ -430,7 +430,7 @@ export const fi = {
     siblings: 'Samassa asiassa äänestettiin {n} kertaa:',
     thisVote: 'tämä äänestys',
     sourcesHeading: 'Lähteet ja viittaus',
-    meetingLink: 'Koko kokous Vahdissa',
+    meetingLink: 'Koko kokous Vahtijassa',
     sourceVote: 'Äänestys eduskunnan sivuilla',
     sourceMinutes: 'Pöytäkirja julkaisijan sivulla',
     citeIntro: 'Viittaa tähän äänestykseen:',
@@ -596,7 +596,7 @@ export const fi = {
   },
   searchPage: {
     title: 'Haku',
-    description: 'Hae Vahdin äänestyksistä, puolueista ja edustajista.',
+    description: 'Hae Vahtijan äänestyksistä, puolueista ja edustajista.',
     filters: 'Suodattimet',
     allParties: 'Kaikki puolueet',
     anySide: 'Mikä tahansa kanta',

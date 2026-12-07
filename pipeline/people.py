@@ -41,7 +41,7 @@ party.
 
 Entry points: ``update(db)`` (offline: link ballots, derive seats, apply
 people.yaml) and ``import_eduskunta_members(client, db)`` (fetches the
-roster). ``vahti-people`` (pipeline/people_cli.py) runs them.
+roster). ``vahtija-people`` (pipeline/people_cli.py) runs them.
 """
 
 from __future__ import annotations
@@ -71,7 +71,8 @@ PARTIES_YAML = CONFIG / "parties.yaml"
 PEOPLE_YAML = CONFIG / "people.yaml"
 GIVEN_NAMES = CONFIG / "given_names.txt"
 
-# uuid5 namespace for person ids. Never change it: ids are public.
+# uuid5 namespace for person ids. Never change it: ids are public. It names
+# the repository as it was before the project became Vahtija, on purpose.
 NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "https://github.com/valuhaka/vahti/person")
 
 EDUSKUNTA_API = "https://avoindata.eduskunta.fi"
@@ -1140,7 +1141,7 @@ EMAIL = re.compile(r"^[\w.+-]+@[\w-]+(\.[\w-]+)+$")
 
 
 def parse_member_xml(xml: str) -> Member | None:
-    """The fields Vahti uses from a MemberOfParliament XmlDataFi document.
+    """The fields Vahtija uses from a MemberOfParliament XmlDataFi document.
 
     Read by element name wherever it sits, so a changed nesting does not
     break the import; a missing element leaves its field empty."""

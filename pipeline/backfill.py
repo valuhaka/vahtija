@@ -47,7 +47,7 @@ from .eduskunta import EduskuntaImporter
 from .http import SHARED_CLOUDS, Pacer, PoliteClient, RobotsDisallowed
 from .raw_store import Index, LocalRawStore, guess_ext
 
-log = logging.getLogger("vahti.backfill")
+log = logging.getLogger("vahtija.backfill")
 
 FINAL_STATUS = "minutes"
 
@@ -477,7 +477,7 @@ def main(argv: list[str] | None = None) -> int:
                         failed += 1
                         failed_sources.append(f"{sid} (robots.txt)")
                         log.warning(
-                            "%s: skipped, robots.txt on %s disallows VahtiBot%s",
+                            "%s: skipped, robots.txt on %s disallows VahtijaBot%s",
                             sid,
                             urlsplit(exc.url).netloc,
                             f" ({exc.rule})" if exc.rule else "",

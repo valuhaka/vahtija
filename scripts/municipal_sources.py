@@ -5,7 +5,7 @@ pipeline collects, from the scouting draft (docs/municipalities/).
 
 The draft (``sources-draft.yaml``, made by ``just scout bodies``) has a
 council and a board row for every municipality on a Dynasty or CloudNC site
-whose robots.txt lets VahtiBot in. Read against ``bodies.csv`` it has a few
+whose robots.txt lets VahtijaBot in. Read against ``bodies.csv`` it has a few
 rows that point at the wrong body; this script drops or corrects them
 (``DROP`` and ``FIX`` below say why), adds each municipality's Swedish name
 from ``councils-2025.csv`` and appends Helsinki, which has a platform of its

@@ -14,7 +14,7 @@ export function getDictionary(locale: string | undefined): Dictionary {
 }
 
 /**
- * English names of the bodies Vahti collects, by their Finnish name. The
+ * English names of the bodies Vahtija collects, by their Finnish name. The
  * schema has no English column; organisations and parties keep their
  * Finnish proper names in English (parties have `name_en`), but a body name
  * such as "Täysistunto" is a common noun and reads as untranslated.

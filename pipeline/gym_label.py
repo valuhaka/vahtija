@@ -234,7 +234,7 @@ def page() -> bytes:
 
 def make_handler(app: Labeller):
     class Handler(BaseHTTPRequestHandler):
-        server_version = "vahti-gym-label"
+        server_version = "vahtija-gym-label"
 
         def log_message(self, fmt, *args):  # quieter than the default
             log.info("%s %s", self.address_string(), fmt % args)

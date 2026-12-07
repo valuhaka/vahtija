@@ -270,7 +270,7 @@ export function* apiListFiles(lists: ApiLists, origin: string, meta: { version: 
       {
         api: API_VERSION,
         description:
-          'Vahti open data as JSON: read-only, regenerated on every publish. Lists hold summaries; a meeting or a person has the full record, named ballots included. Fields may be added within v1. Credit "Vahti (havain.org)" and, for Parliament\'s votes, Eduskunta.',
+          'Vahtija open data as JSON: read-only, regenerated on every publish. Lists hold summaries; a meeting or a person has the full record, named ballots included. Fields may be added within v1. Credit "Vahtija (vahtija.fi)" and, for Parliament\'s votes, Eduskunta.',
         site_version: meta.version,
         built: meta.built,
         license: 'CC-BY-4.0',

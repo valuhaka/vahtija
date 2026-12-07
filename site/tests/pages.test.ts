@@ -102,7 +102,7 @@ describe('pages rendered on request', () => {
     assert.equal(writer.pageCount, 1);
     const env = { ASSETS: assets(shardsOf(writer)) };
     const locale = DATA_LOCALES.at(-1)!;
-    const res = await handle(new Request(`https://havain.org${localePath(locale)}kokoukset/17/`), env);
+    const res = await handle(new Request(`https://vahtija.fi${localePath(locale)}kokoukset/17/`), env);
     assert.equal(res.status, 200);
     assert.match(res.headers.get('content-type') ?? '', /text\/html/);
     assert.match(res.headers.get('strict-transport-security') ?? '', /max-age=\d+/);
@@ -115,11 +115,11 @@ describe('pages rendered on request', () => {
   it('sends a data page of a language without data pages to the Finnish one', async (t) => {
     if (hasData('sv')) return t.skip('Swedish has data pages (DATA_LOCALES)');
     const env = { ASSETS: assets({}) };
-    const res = await handle(new Request('https://havain.org/sv/kokoukset/17/?x=1'), env);
+    const res = await handle(new Request('https://vahtija.fi/sv/kokoukset/17/?x=1'), env);
     assert.equal(res.status, 302);
-    assert.equal(res.headers.get('location'), 'https://havain.org/kokoukset/17/?lang=sv&x=1');
-    const region = await handle(new Request('https://havain.org/en/pirha/'), env);
-    assert.equal(region.headers.get('location'), 'https://havain.org/pirha/?lang=en');
+    assert.equal(res.headers.get('location'), 'https://vahtija.fi/kokoukset/17/?lang=sv&x=1');
+    const region = await handle(new Request('https://vahtija.fi/en/pirha/'), env);
+    assert.equal(region.headers.get('location'), 'https://vahtija.fi/pirha/?lang=en');
     for (const path of ['/sv/', '/en/tietoa/', '/sv/404.html']) {
       assert.equal(pausedRedirectOf(path), null, path);
     }
@@ -128,9 +128,9 @@ describe('pages rendered on request', () => {
   it('adds the trailing slash like the static pages', async () => {
     const writer = new ShardWriter();
     writer.addMeeting(input);
-    const res = await handle(new Request('https://havain.org/kokoukset/17?x=1'), { ASSETS: assets(shardsOf(writer)) });
+    const res = await handle(new Request('https://vahtija.fi/kokoukset/17?x=1'), { ASSETS: assets(shardsOf(writer)) });
     assert.equal(res.status, 307);
-    assert.equal(res.headers.get('location'), 'https://havain.org/kokoukset/17/?x=1');
+    assert.equal(res.headers.get('location'), 'https://vahtija.fi/kokoukset/17/?x=1');
   });
 
   it('leaves unknown pages to the static files', async () => {
@@ -139,15 +139,15 @@ describe('pages rendered on request', () => {
     const files = { ...shardsOf(writer) };
     assert.ok(files[meetingShardFile(Math.floor(17 / MEETINGS_PER_SHARD))]);
     for (const path of ['/kokoukset/18/', '/edustajat/nobody/', '/nothing/']) {
-      const res = await handle(new Request(`https://havain.org${path}`), { ASSETS: assets(files) });
+      const res = await handle(new Request(`https://vahtija.fi${path}`), { ASSETS: assets(files) });
       assert.equal(res.status, 404, path);
     }
   });
 
   it('sends the old English addresses to the Finnish ones, keeping the rest of the path', async () => {
-    const res = await handle(new Request('https://havain.org/meetings/2869/?x=1'), { ASSETS: assets({}) });
+    const res = await handle(new Request('https://vahtija.fi/meetings/2869/?x=1'), { ASSETS: assets({}) });
     assert.equal(res.status, 301);
-    assert.equal(res.headers.get('location'), 'https://havain.org/kokoukset/2869/?x=1');
+    assert.equal(res.headers.get('location'), 'https://vahtija.fi/kokoukset/2869/?x=1');
     assert.equal(redirectOf('/sv/person/anna-virtanen/'), '/sv/edustajat/anna-virtanen/');
     assert.equal(redirectOf('/en/party/kok/'), '/en/puolueet/kok/');
     assert.equal(redirectOf('/about/'), '/tietoa/');

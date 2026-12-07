@@ -1,6 +1,6 @@
 """Explain what the pipeline holds for one agenda item, to debug a missed vote.
 
-    vahti-votes explain <page URL, content id, or agenda_item id>
+    vahtija-votes explain <page URL, content id, or agenda_item id>
 
 CloudNC links an item both as ``.../Kokous_2332026/Otsikko(42836)`` and as
 ``/fi-FI/content/42836/<meeting>``; either form, or the bare number, finds the

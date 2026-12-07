@@ -23,7 +23,7 @@ from .db import Connection
 CHOICES = ("yes", "no", "blank", "absent")
 
 # uuid5 namespace for vote ids. Never change it: the ids are the votes' public
-# addresses (havain.org/aanestykset/<uuid>/), so they must outlive any change
+# addresses (vahtija.fi/aanestykset/<uuid>/), so they must outlive any change
 # to the site, the database or how a vote is extracted.
 NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "https://github.com/valuhaka/vahti/vote")
 # The same value, written out in supabase/migrations/20261204120000_vote_uuid_required.sql.

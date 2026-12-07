@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <title>Vahti</title>
-  <!-- Vahti's mascot: a beige bulldog sitting, in a deerstalker hat, with a pipe. Drawn for Vahti. -->
+  <title>Vahtija</title>
+  <!-- Vahtija's mascot: a beige bulldog sitting, in a deerstalker hat, with a pipe. Drawn for Vahtija. -->
   <g stroke="#4a3826" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
     <!-- body, sitting -->
     <path d="M15 61c-1-9 2-17 7-21h20c5 4 8 12 7 21Z" fill="#d8b98a"/>

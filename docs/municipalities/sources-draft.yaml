@@ -1,4 +1,4 @@
-# Draft sources.yaml rows for municipal councils and boards on platforms Vahti
+# Draft sources.yaml rows for municipal councils and boards on platforms Vahtija
 # has adapters for, made by scripts/scout_municipal_bodies.py from each
 # platform's list of bodies. Not read by the pipeline: copy rows into
 # pipeline/config/sources.yaml to collect them. All are enabled: false.

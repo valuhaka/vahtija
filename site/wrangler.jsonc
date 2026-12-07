@@ -27,7 +27,7 @@
     // /sv/... the Swedish one.
     "not_found_handling": "404-page"
   },
-  // No "routes" here: the custom domain is the host of [tool.vahti] site in
+  // No "routes" here: the custom domain is the host of [tool.vahtija] site in
   // the repository's pyproject.toml, passed as `wrangler deploy --domain`
   // by `just site deploy` and the deploy workflow (scripts/site.ts). Its
   // zone must be active in the same Cloudflare account (nameservers pointed

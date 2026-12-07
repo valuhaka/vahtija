@@ -218,7 +218,7 @@ ${sourcesTable(data, data.counties, locale)}
 `
 }<div class="prose">
 <h3 id="code">${a.codeHeading}</h3>
-<p>${a.code} <a href="${REPOSITORY}" rel="external">github.com/valuhaka/vahti</a></p>
+<p>${a.code} <a href="${REPOSITORY}" rel="external">github.com/valuhaka/vahtija</a></p>
 </div>
 </section>
 ${data.dumps && dataSection(data.dumps, locale)}

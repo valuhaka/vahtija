@@ -27,11 +27,16 @@ log = logging.getLogger(__name__)
 
 try:
     # The release number lives in pyproject.toml only (see site/src/version.ts).
-    VERSION = version("vahti-pipeline")
+    VERSION = version("vahtija-pipeline")
 except PackageNotFoundError:  # run from a checkout that was never installed
     VERSION = "0"
 
-USER_AGENT_TEMPLATE = f"VahtiBot/{VERSION} (+mailto:{{contact}})"
+USER_AGENT_TEMPLATE = f"VahtijaBot/{VERSION} (+mailto:{{contact}})"
+
+# The crawler's names before the project became Vahtija. A robots.txt group
+# written for one of them still applies to us, so a site that shut out
+# VahtiBot is not collected again under the new name.
+FORMER_AGENT_TOKENS = ("vahtibot",)
 
 
 # Requests a second for all the hosts of one shared cloud together.
@@ -83,7 +88,7 @@ class Pacer:
 
 
 class RobotsDisallowed(Exception):
-    """The site's robots.txt does not let VahtiBot fetch this URL."""
+    """The site's robots.txt does not let VahtijaBot fetch this URL."""
 
     def __init__(self, url: str, rule: str | None = None) -> None:
         self.url = url
@@ -132,8 +137,8 @@ class Robots:
                     rules.append((field == "allow", value))
         if agents:
             groups.append((agents, rules))
-        token = agent.split("/")[0].lower()
-        mine = [r for a, r in groups if any(x != "*" and x in token for x in a)]
+        tokens = (agent.split("/")[0].lower(), *FORMER_AGENT_TOKENS)
+        mine = [r for a, r in groups if any(x != "*" and any(x in t for t in tokens) for x in a)]
         if not mine:
             mine = [r for a, r in groups if "*" in a]
         self.rules = [rule for rs in mine for rule in rs]

@@ -1,4 +1,4 @@
-# Step 2: process (offline). Words after a command go to vahti-process.
+# Step 2: process (offline). Words after a command go to vahtija-process.
 
 set working-directory := ".."
 set positional-arguments

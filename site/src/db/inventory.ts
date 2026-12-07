@@ -109,7 +109,7 @@ async function databaseSize(db: SqlClient): Promise<InventoryRows['database']> {
     }
     return { bytes: num(total[0]?.bytes), tables };
   } catch (error) {
-    console.warn(`[vahti] database size not read: ${(error as Error).message}`);
+    console.warn(`[vahtija] database size not read: ${(error as Error).message}`);
     return null;
   }
 }

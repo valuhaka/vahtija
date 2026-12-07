@@ -89,7 +89,7 @@ jobs:
           SOURCES: ${{ inputs.sources }}
         # Six sites at once (the default), each still at one request a
         # second and each shared cloud at four (pipeline/http.py).
-        run: uv run vahti-backfill --data-dir data $SOURCES
+        run: uv run vahtija-backfill --data-dir data $SOURCES
 
       - name: Step 2 (extract, split, filter)
         run: just process

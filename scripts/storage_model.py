@@ -6,7 +6,7 @@ Creates the database named in the URL (dropping it first if it exists),
 applies the migrations from before the November 2026 slimming, fills them
 with generated rows at production's row counts (docs/storage.md: 830
 meetings, 24,555 agenda items, 4,815 votes, 718,000 ballots, ...), prints
-`vahti-db size`, then applies the packing migration and `repack` and prints
+`vahtija-db size`, then applies the packing migration and `repack` and prints
 it again. --scale multiplies every count, for projections.
 
 Values have realistic lengths. Text is drawn from a vocabulary with a long

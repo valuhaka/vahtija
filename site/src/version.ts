@@ -1,5 +1,5 @@
 /**
- * Vahti's release number, shown in the footer of every page.
+ * Vahtija's release number, shown in the footer of every page.
  *
  * The one place it is written is `version` in the repository's
  * pyproject.toml; bump it there (`just version 0.3.0` or `uv version

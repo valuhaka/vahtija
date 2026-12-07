@@ -1,4 +1,4 @@
-"""How big Vahti gets with Eduskunta, every wellbeing county and every
+"""How big Vahtija gets with Eduskunta, every wellbeing county and every
 municipal council from 2020 on, against each platform limit.
 
     uv run python scripts/scale_projection.py

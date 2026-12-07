@@ -1,8 +1,8 @@
-"""Command line for build step 3: vahti-votes {extract,list,check}.
+"""Command line for build step 3: vahtija-votes {extract,list,check}.
 
-    vahti-votes extract [--backend codex|claude|command|rules] [--dry-run] ...
-    vahti-votes list [--status needs_review]
-    vahti-votes check [--backend codex]
+    vahtija-votes extract [--backend codex|claude|command|rules] [--dry-run] ...
+    vahtija-votes list [--status needs_review]
+    vahtija-votes check [--backend codex]
 
 Reads and writes DATA_DIR/vahti.sqlite only; the backend is the one thing
 that may reach the network (through the agent CLI's own login).
@@ -93,7 +93,7 @@ def _list(index: Index, args) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="vahti-votes",
+        prog="vahtija-votes",
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

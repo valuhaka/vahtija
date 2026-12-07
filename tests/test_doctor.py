@@ -79,9 +79,9 @@ def _dry_run(*words: str) -> str:
 @pytest.mark.parametrize(
     ("words", "command"),
     [
-        (("collect",), 'vahti-backfill --data-dir "data" "$@"'),
-        (("smoke",), "vahti-smoke --kind all"),
-        (("smoke", "run", "varha-aluevaltuusto"), 'vahti-smoke  "$@"'),
+        (("collect",), 'vahtija-backfill --data-dir "data" "$@"'),
+        (("smoke",), "vahtija-smoke --kind all"),
+        (("smoke", "run", "varha-aluevaltuusto"), 'vahtija-smoke  "$@"'),
         (("votes", "extract", "--limit", "5"), 'extract --backend codex "$@"'),
         (("gym",), "run --backend rules"),
         (("db", "up-native"), "scripts/local-db.sh native-up"),

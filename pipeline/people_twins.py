@@ -25,8 +25,8 @@ MPs, two people tied to the same organisation (two councillors of one
 council can share a name: db check person-split), or two parties that
 disagree.
 
-    vahti-people twins            # list what would be merged
-    vahti-people twins --write    # add them to people.yaml (same_as) and merge
+    vahtija-people twins            # list what would be merged
+    vahtija-people twins --write    # add them to people.yaml (same_as) and merge
 """
 
 from __future__ import annotations

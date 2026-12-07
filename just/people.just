@@ -1,4 +1,4 @@
-# People (representatives). Words after a command go to vahti-people.
+# People (representatives). Words after a command go to vahtija-people.
 
 set working-directory := ".."
 set positional-arguments

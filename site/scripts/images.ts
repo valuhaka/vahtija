@@ -24,7 +24,7 @@ import { AUTHOR_PHOTO, AUTHOR_THUMBNAIL } from '../src/render/about.ts';
 const SITE = fileURLToPath(new URL('..', import.meta.url));
 const STATIC = join(SITE, 'static');
 // Wikimedia asks automated clients for a descriptive User-Agent.
-const HEADERS = { 'User-Agent': 'vahti-site-build (https://github.com/valuhaka/vahti)' };
+const HEADERS = { 'User-Agent': 'vahtija-site-build (https://github.com/valuhaka/vahtija)' };
 
 async function get(url: string): Promise<Buffer> {
   const res = await fetch(url, { headers: HEADERS });
@@ -95,7 +95,7 @@ async function partyLogos(): Promise<void> {
 async function authorThumbnail(): Promise<void> {
   const dir = join(STATIC, 'about');
   await mkdir(dir, { recursive: true });
-  const tmp = await mkdtemp(join(tmpdir(), 'vahti-images-'));
+  const tmp = await mkdtemp(join(tmpdir(), 'vahtija-images-'));
   const original = join(tmp, 'author');
   await writeFile(original, await get(AUTHOR_PHOTO));
   // 240 px: the photo shows at 120 px, so twice that for sharp screens.

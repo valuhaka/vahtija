@@ -9,7 +9,7 @@ compress only values over about 2 kB on its own, and with a weaker method.
 
 ``agenda_item.text`` is '' once ``text_z`` is set. Rows written before
 ``text_z`` keep their text there until ``compress_stored`` (run by
-``vahti-db repack``, and on open for SQLite files) moves it. Read with
+``vahtija-db repack``, and on open for SQLite files) moves it. Read with
 ``of(row)``, which takes either; write with ``columns(text)``.
 
 The site reads ``text_z`` with Node's zlib (site/src/db/queries.ts), and the

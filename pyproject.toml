@@ -1,7 +1,7 @@
 [project]
-name = "vahti-pipeline"
+name = "vahtija-pipeline"
 version = "0.3.1"
-description = "Vahti: collect municipal and wellbeing-county meeting documents"
+description = "Vahtija: collect municipal and wellbeing-county meeting documents"
 requires-python = ">=3.12"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE", "NOTICE.md"]
@@ -17,9 +17,9 @@ dependencies = [
 # The site's address. The one place it is written: the pages' canonical,
 # Open Graph and sitemap URLs, the Worker's custom domain and its http ->
 # https redirect all come from here (site/src/origin.ts). To move the site,
-# change this line and follow docs/deploy.md, "Moving to another domain".
-[tool.vahti]
-site = "https://havain.org"
+# change this line and follow docs/deploy.md, "Moving from havain.org to vahtija.fi".
+[tool.vahtija]
+site = "https://vahtija.fi"
 
 [dependency-groups]
 dev = [
@@ -28,13 +28,13 @@ dev = [
 ]
 
 [project.scripts]
-vahti-backfill = "pipeline.backfill:main"
-vahti-process = "pipeline.process:main"
-vahti-votes = "pipeline.votes_cli:main"
-vahti-db = "pipeline.db_cli:main"
-vahti-smoke = "pipeline.smoke:main"
-vahti-people = "pipeline.people_cli:main"
-vahti-gym = "pipeline.gym_cli:main"
+vahtija-backfill = "pipeline.backfill:main"
+vahtija-process = "pipeline.process:main"
+vahtija-votes = "pipeline.votes_cli:main"
+vahtija-db = "pipeline.db_cli:main"
+vahtija-smoke = "pipeline.smoke:main"
+vahtija-people = "pipeline.people_cli:main"
+vahtija-gym = "pipeline.gym_cli:main"
 
 [build-system]
 requires = ["setuptools>=77"]

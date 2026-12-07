@@ -217,7 +217,7 @@ def test_earlier_since_collects_only_the_older_meetings(tmp_path, source, caplog
         backfill_source("pirha-aluevaltuusto", source, CloudNCAdapter(client), store, index)
 
     older = replace(source, since=dt.date(2024, 1, 1))
-    caplog.set_level("INFO", logger="vahti.backfill")
+    caplog.set_level("INFO", logger="vahtija.backfill")
     with make_client(site) as client:
         stats = backfill_source("pirha-aluevaltuusto", older, CloudNCAdapter(client), store, index)
     assert stats["skipped"] == 3
@@ -433,16 +433,23 @@ def test_missing_document_is_an_http_status_error():
 
 def test_robots_wildcards_and_groups():
     text = (FIX / "robots.txt").read_text()
-    ours = Robots(text, "VahtiBot/0.1 (+mailto:bot@example.org)")
+    ours = Robots(text, "VahtijaBot/0.1 (+mailto:bot@example.org)")
     assert not ours.can_fetch("/fi-FI/rss/Aluevaltuusto")
     assert not ours.can_fetch("/WebResource.axd")
     assert ours.can_fetch("/fi-FI/Toimielimet/Aluevaltuusto")
     assert ours.can_fetch("/download/noname/{x}/71217")
     semrush = Robots(text, "SemrushBot/7")
     assert not semrush.can_fetch("/fi-FI")
-    r = Robots("User-agent: *\nDisallow: /a\nAllow: /a/ok$\n", "VahtiBot")
+    r = Robots("User-agent: *\nDisallow: /a\nAllow: /a/ok$\n", "VahtijaBot")
     assert r.can_fetch("/a/ok") and not r.can_fetch("/a/ok/more")
-    assert Robots("", "VahtiBot").can_fetch("/anything")
+    assert Robots("", "VahtijaBot").can_fetch("/anything")
+
+
+def test_robots_rules_for_the_former_name_still_apply():
+    old = Robots("User-agent: VahtiBot\nDisallow: /\n", "VahtijaBot/0.3 (+mailto:x@example.org)")
+    assert not old.can_fetch("/fi-FI")
+    new = Robots("User-agent: VahtijaBot\nDisallow: /p\n", "VahtijaBot/0.3")
+    assert not new.can_fetch("/p") and new.can_fetch("/q")
 
 
 def test_status_summary(tmp_path, source):
@@ -502,7 +509,7 @@ def test_robots_error_names_the_rule():
         client.get(BASE + "/fi-FI/rss/Aluevaltuusto")
     assert "robots.txt disallows" in str(err.value)
     assert err.value.rule == "Disallow: /fi-FI/rss/*"
-    r = Robots("User-agent: *\nDisallow: /ktwebbin/\n", "VahtiBot")
+    r = Robots("User-agent: *\nDisallow: /ktwebbin/\n", "VahtijaBot")
     assert r.blocking_rule("/ktwebbin/dbisa.dll/ktwebscr/pk_tek_tweb.htm") == "Disallow: /ktwebbin/"
     assert r.blocking_rule("/") is None
 
@@ -600,7 +607,7 @@ def test_a_site_that_keeps_failing_is_left_for_the_next_run(tmp_path, source, ca
         return down(request)
 
     site.handler = handler
-    caplog.set_level("INFO", logger="vahti.backfill")
+    caplog.set_level("INFO", logger="vahtija.backfill")
     clock = FakeClock()
     with make_client(site, clock) as client:
         stats = backfill_source(

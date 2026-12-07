@@ -261,7 +261,7 @@ const MAIN_BODIES = new Set(['Eduskunta', 'Täysistunto']);
 
 /**
  * Whether a body is the organisation's main one: Eduskunta's plenary or a
- * council (valtuusto), not a board (hallitus) or committee. A body Vahti does
+ * council (valtuusto), not a board (hallitus) or committee. A body Vahtija does
  * not collect (kind unknown) counts as main outside Eduskunta.
  */
 export function isMainBody(row: { body_fi: string; body_kind?: string | null }, organisationKind?: string): boolean {

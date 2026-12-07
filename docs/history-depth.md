@@ -1,7 +1,7 @@
 # How far back the records go online
 
 Surveyed 4 December 2026. The question: before anyone opens a paper archive,
-how much council and board history can Vahti collect online for Eduskunta, the
+how much council and board history can Vahtija collect online for Eduskunta, the
 21 welfare counties and the municipalities?
 
 ## Summary
@@ -31,7 +31,7 @@ how much council and board history can Vahti collect online for Eduskunta, the
   requires minutes to go online, and it requires them to be kept forever, but
   not online. Details below.
 
-What this means for Vahti: anything older than the online window has to come
+What this means for Vahtija: anything older than the online window has to come
 from the municipality's own archive (on request, under the Publicity Act) or be
 collected now before it drops off. A nightly collector that keeps what it reads
 is the only way to build history from here on.

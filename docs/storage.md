@@ -269,7 +269,7 @@ the site and step 3 need, and a collected meeting is skipped by its
 database row, so nothing is downloaded again. A complete archive of the
 raw files belongs on your own machine (or R2, below).
 
-`vahti-backfill` collects 6 sites at once by default (`--jobs N`,
+`vahtija-backfill` collects 6 sites at once by default (`--jobs N`,
 `VAHTI_JOBS`, or `just collect new --jobs 8` to change it), one thread
 per host, each host still at one request a second. Hosts on a vendor's
 shared cloud (`*.oncloudos.com` for Dynasty, `*.cloudnc.fi` for CloudNC)
@@ -313,7 +313,7 @@ extracted page text is out of the database, and agenda item text is
 compressed. Measured on the same kind of full-size model (now a script:
 `uv run python scripts/storage_model.py <postgres URL>`, which builds the
 old layout at production's row counts, applies the migration and
-`uv run vahti-db repack`, and prints `vahti-db size` before and after):
+`uv run vahtija-db repack`, and prints `vahtija-db size` before and after):
 
 | | Before | After |
 |---|---:|---:|
@@ -366,7 +366,7 @@ How each part works:
    ballots in SQL in one transaction (seconds at this size) and replaces the
    table with the view, so the site keeps building. Any pipeline command
    against production applies it too, as migrations always run on connect.
-3. `bash scripts/prod.sh uv run vahti-db repack` copies `document_text` from Supabase into your
+3. `bash scripts/prod.sh uv run vahtija-db repack` copies `document_text` from Supabase into your
    `data/text.sqlite` (about 160 MB to download), keeps the vote-list
    attachments in `vote_text`, drops `document_text`, compresses the item
    text, and runs `VACUUM FULL` so Supabase counts the space as free. Run it
@@ -376,14 +376,14 @@ How each part works:
    with the open data files.
 
 The local Postgres needs the same two steps without `prod` (`just db
-migrate`, `uv run vahti-db repack`); a local SQLite file is converted the first
+migrate`, `uv run vahtija-db repack`); a local SQLite file is converted the first
 time any command opens it. The first Actions pipeline run after step 3 has
 no cached text yet, so it extracts the text of every collected document
 again from the raw cache once (slower than usual, well inside the time
 limit).
 
 Pushing a rebuilt local database instead (`just prod db
-push-replace`) also works: run `just db migrate` and `uv run vahti-db repack`
+push-replace`) also works: run `just db migrate` and `uv run vahtija-db repack`
 locally first so both sides have the new tables. It empties production
 first, so the in-place steps above are the safer route.
 

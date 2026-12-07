@@ -1,6 +1,6 @@
 # Public JSON API
 
-Read-only JSON at `https://havain.org/api/v1/`, made by every site build from
+Read-only JSON at `https://vahtija.fi/api/v1/`, made by every site build from
 the same data as the pages. Code: `site/src/api.ts`, served by the Worker in
 `site/src/worker.ts`. Decided 3 December 2026: JSON from the existing shards,
 not a live database API.

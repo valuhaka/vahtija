@@ -1,5 +1,5 @@
 /**
- * Print Vahti's release number from pyproject.toml (src/version.ts), for
+ * Print Vahtija's release number from pyproject.toml (src/version.ts), for
  * `wrangler deploy --define VAHTI_VERSION:"…"` in `just site deploy` and
  * the deploy workflow.
  *

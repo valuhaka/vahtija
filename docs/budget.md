@@ -1,4 +1,4 @@
-# Vahti (working title): budget
+# Vahtija: budget
 
 All figures are estimates made before the prototype exists. Only the Supabase price was checked against current pricing ($25 a month, converted at roughly €23). Revise after build step 3, when real document volumes and model costs are known.
 

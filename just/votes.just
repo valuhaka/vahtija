@@ -1,5 +1,5 @@
 # Step 3: votes. BACKEND=codex by default (from the shell or .env); --backend rules
-# after a command needs no model. Words after a command go to vahti-votes.
+# after a command needs no model. Words after a command go to vahtija-votes.
 
 set working-directory := ".."
 set positional-arguments

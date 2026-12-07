@@ -1,4 +1,4 @@
-"""Command line for build step 2: vahti-process {extract,split,filter,sizes,all,candidates}.
+"""Command line for build step 2: vahtija-process {extract,split,filter,sizes,all,candidates}.
 
 Works only on files already in the raw store, so it needs no network.
 ``all`` and ``split`` touch only the meetings with newly extracted text;
@@ -83,7 +83,7 @@ def _candidates(index: Index, args) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="vahti-process", description=__doc__)
+    parser = argparse.ArgumentParser(prog="vahtija-process", description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     parser.add_argument("-v", "--verbose", action="store_true")
     sub = parser.add_subparsers(dest="cmd", required=True)

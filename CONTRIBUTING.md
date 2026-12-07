@@ -5,7 +5,7 @@ that CI runs; the site has its own `npm run check` and `npm test` in `site/`.
 
 ## Licensing of contributions
 
-Vahti's code is under the [GNU AGPL 3.0 or later](LICENSE) and its data under
+Vahtija's code is under the [GNU AGPL 3.0 or later](LICENSE) and its data under
 CC BY 4.0 (see [NOTICE.md](NOTICE.md)).
 
 By opening a pull request you agree that:
@@ -18,6 +18,6 @@ By opening a pull request you agree that:
    sublicense and relicense your contribution under other terms, including
    proprietary ones.
 
-Point 3 lets the maintainer change Vahti's license in the future without
+Point 3 lets the maintainer change Vahtija's license in the future without
 asking every contributor. You keep the copyright in your contribution, and
 any version already published under the AGPL stays available under it.

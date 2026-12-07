@@ -68,7 +68,7 @@ ELECTION_DAY = "2025-04-13"
 TERM_STARTS = "2025-10-01"
 
 # County numbers in the result files (the ministry's order, which
-# sources.yaml follows) -> Vahti organisation slug.
+# sources.yaml follows) -> Vahtija organisation slug.
 COUNTY_ORGS = {
     "01": "itauusimaa",
     "02": "keusote",

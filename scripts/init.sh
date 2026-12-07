@@ -46,7 +46,7 @@ step "Database"
 url=${VAHTI_DATABASE_URL:-}
 if [ -n "$url" ] && [ "$url" != "$LOCAL_DB_URL" ]; then
   echo "VAHTI_DATABASE_URL is set; applying migrations."
-  uv run vahti-db migrate
+  uv run vahtija-db migrate
 else
   started=""
   if VAHTI_DATABASE_URL=$LOCAL_DB_URL uv run --quiet python -c \
@@ -62,7 +62,7 @@ else
     fi
   fi
   if [ -n "$started" ]; then
-    VAHTI_DATABASE_URL=$LOCAL_DB_URL uv run vahti-db migrate
+    VAHTI_DATABASE_URL=$LOCAL_DB_URL uv run vahtija-db migrate
     if [ -z "$url" ]; then
       if in_env_file VAHTI_DATABASE_URL; then
         echo "$ENV_FILE already sets VAHTI_DATABASE_URL; left as it is."
@@ -71,7 +71,7 @@ else
       fi
     fi
     if [ -f "${DATA_DIR:-data}/vahti.sqlite" ]; then
-      echo "Found ${DATA_DIR:-data}/vahti.sqlite: copy it over once with 'uv run vahti-db import ${DATA_DIR:-data}/vahti.sqlite'."
+      echo "Found ${DATA_DIR:-data}/vahti.sqlite: copy it over once with 'uv run vahtija-db import ${DATA_DIR:-data}/vahti.sqlite'."
     fi
   elif [ -n "$url" ]; then
     echo "VAHTI_DATABASE_URL points at the local Postgres, but it could not be started."

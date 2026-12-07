@@ -1,5 +1,5 @@
 # Step 1: collect meetings (needs VAHTI_CONTACT). Words after a command are
-# sources and vahti-backfill flags: just collect new pirha-aluevaltuusto --limit 5
+# sources and vahtija-backfill flags: just collect new pirha-aluevaltuusto --limit 5
 
 set working-directory := ".."
 set positional-arguments

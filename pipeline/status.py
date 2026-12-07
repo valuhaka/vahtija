@@ -1,4 +1,4 @@
-"""Print a short summary of the Vahti database.
+"""Print a short summary of the Vahtija database.
 
 python -m pipeline.status data/vahti.sqlite   # a SQLite file
 VAHTI_DATABASE_URL=postgresql://... python -m pipeline.status   # Postgres

@@ -292,7 +292,7 @@ ${rows.length > 0 ? rows : html`<tr class="empty"><td colspan="6" class="muted">
 /**
  * The ballots cast in a seat: same organisation and body (an MP's
  * Eduskunta seat takes the plenary votes), within the seat's dates. Null
- * where Vahti records no votes at all (ministers, Eduskunta committees,
+ * where Vahtija records no votes at all (ministers, Eduskunta committees,
  * organisations it does not collect), so the table leaves those cells empty
  * rather than showing a zero.
  */
@@ -488,7 +488,7 @@ ${columns(
     ],
     pathFor: (l) => personPath(l, person.slug),
     // A name of one word ('Uusitalo') is a misread or an unresolved ballot,
-    // not a page to offer search engines (vahti-db check person-name-suspect).
+    // not a page to offer search engines (vahtija-db check person-name-suspect).
     noindex: !hasFullName(person),
   });
 }
@@ -501,7 +501,7 @@ export function hasFullName(person: Pick<Person, 'display_name'>): boolean {
 /** Area filter value for every seat at a level: "level-county". */
 const LEVEL_AREA_PREFIX = 'level-';
 
-/** Area filter value of a seat: the organisation's slug, or its folded name when Vahti does not collect it. */
+/** Area filter value of a seat: the organisation's slug, or its folded name when Vahtija does not collect it. */
 function areaOf(seat: PersonSeat): string {
   return seat.organisation_slug ?? `x-${foldName(seat.organisation_fi).replace(/ /g, '-')}`;
 }

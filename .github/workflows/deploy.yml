@@ -101,7 +101,7 @@ jobs:
         # quotes in --define VAHTI_VERSION:"0.2.0" and so broke the build.
         # The define gives the Worker the release number from pyproject.toml
         # for the footer of the pages it renders (site/src/version.ts), and
-        # the site's address from [tool.vahti] site for their links
+        # the site's address from [tool.vahtija] site for their links
         # (site/src/origin.ts); --domain makes that host the custom domain.
         run: npx --yes wrangler@4.163.0 deploy --define "$DEFINE" --define "$SITE_DEFINE" --domain "$DOMAIN"
 

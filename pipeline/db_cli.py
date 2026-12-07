@@ -1,4 +1,4 @@
-"""Database commands: ``vahti-db migrate``, ``import``, ``backup``,
+"""Database commands: ``vahtija-db migrate``, ``import``, ``backup``,
 ``site-role``, ``size`` and ``repack``.
 
 ``migrate`` applies ``supabase/migrations/`` to the Postgres database in
@@ -10,7 +10,7 @@ Postgres given by URL (the local one, to push it to Supabase), into that databas
 one time, keeping every id so the raw files and links stay valid. The SQLite
 file is first brought up to date (the vote tables of the first step 3
 version are moved into ``vote``). The target must be empty unless
-``--replace`` is given, which empties the Vahti tables first. Before it
+``--replace`` is given, which empties the Vahtija tables first. Before it
 does, ``--replace`` looks for rows the target has and the source lacks
 (matched by what they are, not by id: a meeting by its URL, a person by
 uuid, ...) and stops if it finds any, unless ``--force``; LLM replies the
@@ -127,7 +127,7 @@ KEPT = ("llm_cache",)
 def import_sqlite(
     source: Path, target: dbmod.PgConnection, *, replace: bool = False, force: bool = False
 ) -> dict:
-    """Copy every Vahti table from the SQLite file into ``target``."""
+    """Copy every Vahtija table from the SQLite file into ``target``."""
     index = Index(source)  # creates missing tables and adds new columns
     extract_votes.ensure_schema(index.db)  # moves extracted_vote rows into vote
     try:
@@ -139,7 +139,7 @@ def import_sqlite(
 def import_postgres(
     source_url: str, target: dbmod.PgConnection, *, replace: bool = False, force: bool = False
 ) -> dict:
-    """Copy every Vahti table from another Postgres (e.g. the local one from
+    """Copy every Vahtija table from another Postgres (e.g. the local one from
     ``just db up``) into ``target`` (e.g. the Supabase project)."""
     src = dbmod.connect_postgres(source_url)  # brings its schema up to date first
     try:
@@ -224,7 +224,7 @@ def compare_report(
 def copy_tables(
     src: dbmod.Connection, target: dbmod.PgConnection, *, replace: bool, force: bool = False
 ) -> dict:
-    """Copy the Vahti tables, keeping ids; the target must be empty unless
+    """Copy the Vahtija tables, keeping ids; the target must be empty unless
     ``replace``, and then must have nothing the source lacks unless ``force``."""
     kept: dict[str, tuple[list[str], list[tuple]]] = {}
     try:
@@ -292,7 +292,7 @@ def ensure_database(url: str) -> bool:
 
 
 def backup(source_url: str, dest_url: str) -> dict:
-    """Copy every Vahti table of ``source_url`` into ``dest_url``, creating
+    """Copy every Vahtija table of ``source_url`` into ``dest_url``, creating
     that database if needed and replacing what it had."""
     ensure_database(dest_url)
     dest = dbmod.connect_postgres(dest_url)
@@ -357,7 +357,7 @@ SELECT c.relname,
 """
 
 # Item text (agenda_item) by source, as stored on disk: text_z
-# (zlib-compressed) plus whatever is still in text before `vahti-db repack`.
+# (zlib-compressed) plus whatever is still in text before `vahtija-db repack`.
 # Then the packed ballots: the choices on vote and the roster members.
 SIZE_BY_KIND = """
 SELECT 'agenda_item', source, count(*),
@@ -389,7 +389,7 @@ def _mb(n: int | float | None) -> str:
 
 
 def size_report(db: dbmod.PgConnection) -> str:
-    """The storage split as plain-text tables (see ``vahti-db size``)."""
+    """The storage split as plain-text tables (see ``vahtija-db size``)."""
     tables = db.execute(SIZE_BY_TABLE).fetchall()
     total = sum(r[5] for r in tables) or 1
     lines = [
@@ -425,7 +425,7 @@ def size_report(db: dbmod.PgConnection) -> str:
     if "document_text" in names:
         lines += [
             "",
-            "document_text is still here: run `vahti-db repack` to move it to the text store.",
+            "document_text is still here: run `vahtija-db repack` to move it to the text store.",
         ]
     unpacked = (
         db.execute("SELECT count(*) FROM agenda_item WHERE text_z IS NULL").fetchone()[0]
@@ -433,7 +433,7 @@ def size_report(db: dbmod.PgConnection) -> str:
         else 0
     )
     if unpacked:
-        lines.append(f"{unpacked:,} agenda items have uncompressed text: run `vahti-db repack`.")
+        lines.append(f"{unpacked:,} agenda items have uncompressed text: run `vahtija-db repack`.")
     return "\n".join(lines)
 
 
@@ -466,7 +466,7 @@ def repack(db: dbmod.Connection, data_dir: Path, *, vacuum: bool = True) -> dict
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="vahti-db", description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(prog="vahtija-db", description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("migrate", help="apply supabase/migrations to VAHTI_DATABASE_URL")
     sub.add_parser("size", help="show how storage is split across tables and text kinds")

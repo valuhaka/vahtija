@@ -228,10 +228,10 @@ def test_backfill_logs_robots_disallow_as_a_short_warning(tmp_path, caplog):
             ["--contact", "bot@example.org", "--data-dir", str(tmp_path), "--config", str(cfg)]
         )
     assert code == 1
-    [rec] = [r for r in caplog.records if r.name == "vahti.backfill" and r.levelname != "INFO"]
+    [rec] = [r for r in caplog.records if r.name == "vahtija.backfill" and r.levelname != "INFO"]
     assert rec.levelname == "WARNING"
     assert rec.getMessage() == (
-        "blocked: skipped, robots.txt on tweb.example.org disallows VahtiBot (Disallow: /)"
+        "blocked: skipped, robots.txt on tweb.example.org disallows VahtijaBot (Disallow: /)"
     )
 
 

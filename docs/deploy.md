@@ -1,4 +1,4 @@
-# Deploying Vahti: Supabase and Cloudflare
+# Deploying Vahtija: Supabase and Cloudflare
 
 How the public site is hosted, and the steps only you can do (accounts,
 keys, DNS). Everything else is in the repository.
@@ -71,13 +71,13 @@ just site publish ─────────┘            │                 
    just prod db migrate     # supabase/migrations/ -> the project
    just prod db push        # one-off: your local Postgres (just db up) -> Supabase
    # or, if your data is still in the SQLite file:
-   bash scripts/prod.sh uv run vahti-db import data/vahti.sqlite
+   bash scripts/prod.sh uv run vahtija-db import data/vahti.sqlite
    just prod status         # reads Supabase
    ```
 
    `just db push` reads the local database at
    `postgresql://postgres:postgres@localhost:54322/postgres`, so start it
-   first (`just db up`). Both copy every Vahti table with its ids and
+   first (`just db up`). Both copy every Vahtija table with its ids and
    refuse a target that already has rows; `--replace` empties it
    first.
 
@@ -145,11 +145,11 @@ ever paused, restore it from the dashboard.
    account home page, right-hand side).
 3. **My Profile > API Tokens > Create Token**, template **Edit Cloudflare
    Workers**. Set Account Resources to your account and Zone Resources to
-   `havain.org`. Copy the token; it is shown once. If a deploy later fails
+   `vahtija.fi`. Copy the token; it is shown once. If a deploy later fails
    on the domain with a permissions error, edit the token and add
-   **Zone > DNS > Edit** for `havain.org`.
+   **Zone > DNS > Edit** for `vahtija.fi`.
 
-The first deploy creates the Worker `vahti`, served at `https://havain.org`
+The first deploy creates the Worker `vahti`, served at `https://vahtija.fi`
 and at `https://vahti.<your-subdomain>.workers.dev`.
 
 Do not connect the GitHub repository to the Worker in Cloudflare
@@ -158,34 +158,34 @@ Actions (`deploy.yml`), which has the database secret; Cloudflare's own
 Git builds would run without it and fail. If it is connected, use
 **Disconnect** there.
 
-### The domain: havain.org
+### The domain: vahtija.fi
 
-The site's address is written in one place, `site` in the `[tool.vahti]`
+The site's address is written in one place, `site` in the `[tool.vahtija]`
 table of the repository's `pyproject.toml`. The pages' canonical, Open
 Graph and sitemap URLs, the Worker's http to https redirect and the custom
 domain all come from it: `just site deploy` and the deploy workflow pass
 its host to `wrangler deploy --domain` (`site/scripts/site.ts`). To move
-the site, see [Moving to another domain](#moving-to-another-domain).
+the site, see [Moving from havain.org to vahtija.fi](#moving-from-havainorg-to-vahtijafi).
 
-The deploy makes `havain.org` the Worker's custom domain.
+The deploy makes `vahtija.fi` the Worker's custom domain.
 The deploy creates the DNS record and the certificate itself, but only if
 the domain is already an active zone in the same Cloudflare account, so
 before the first deploy:
 
-1. **Add a domain** in Cloudflare, `havain.org`, free plan. If the
+1. **Add a domain** in Cloudflare, `vahtija.fi`, free plan. If the
    registrar is not Cloudflare, change the domain's nameservers at the
    registrar to the two Cloudflare shows, and wait until Cloudflare says
    the domain is active (minutes to a few hours).
-2. Remove any existing `A`, `AAAA` or `CNAME` record for `havain.org`
+2. Remove any existing `A`, `AAAA` or `CNAME` record for `vahtija.fi`
    itself (the apex) in Cloudflare's DNS tab, for example one the import
    copied from the old host; a custom domain cannot be added over one.
    Mail records (`MX`, `TXT`) can stay.
-3. Optional: send `www.havain.org` to the site. In DNS add a proxied
-   `CNAME www -> havain.org`, then **Rules > Redirect Rules > Create**,
+3. Optional: send `www.vahtija.fi` to the site. In DNS add a proxied
+   `CNAME www -> vahtija.fi`, then **Rules > Redirect Rules > Create**,
    template "Redirect from WWW to root", status 301.
 
 4. Send plain http to https: **SSL/TLS > Edge Certificates > Always Use
-   HTTPS**, on. Cloudflare answers `http://havain.org/...` itself, so a
+   HTTPS**, on. Cloudflare answers `http://vahtija.fi/...` itself, so a
    visitor who types the address or follows an old http link lands on
    https. Static files never reach the Worker, so this setting is what
    redirects them; the Worker redirects only its own rendered pages. Every
@@ -194,65 +194,64 @@ before the first deploy:
    for https by itself after that. Leave **SSL/TLS > Overview** on Full or
    Full (strict); Flexible is for an http origin and the Worker has none.
 
-Once `https://havain.org` works, set `"workers_dev": false` in
+Once `https://vahtija.fi` works, set `"workers_dev": false` in
 `site/wrangler.jsonc` so the site has one address.
 
-### Moving to another domain
+### Moving from havain.org to vahtija.fi
 
-For example from `havain.org` to `vahti.fi`. The code needs one line
-changed; the rest is done in a registrar's and Cloudflare's dashboards.
-No hosting is bought: the site stays on the Cloudflare Worker.
+The site was at `havain.org` until December 2026, when the project was
+renamed Vahtija. The code side is one line, `site = "https://vahtija.fi"`
+in `pyproject.toml`; the rest is done in the registrar's and Cloudflare's
+dashboards, in this order. No hosting is bought: the site stays on the
+same Cloudflare Worker, which keeps its name `vahti` (renaming it would
+make a second Worker and leave the first one holding `havain.org`).
 
-1. **Buy the domain** from a registrar that sells `.fi` (Traficom keeps
-   the list of `.fi` registrars; Cloudflare's own registrar does not sell
-   `.fi`). Buy the domain only, no hosting or mail package, and compare
-   the renewal price, not the first year's. A `.fi` domain needs a holder
-   with a Finnish or EU connection; a private person can hold one.
-2. **Point its nameservers at Cloudflare.** In Cloudflare, **Add a
-   domain**, `vahti.fi`, free plan. Cloudflare shows two nameservers; set
-   them at the registrar in place of the registrar's own, and wait until
-   Cloudflare says the zone is active (minutes to a few hours). Remove
-   any `A`, `AAAA` or `CNAME` record for the apex the import copied, as
-   in step 2 above.
-3. **Let the deploy token reach the new zone.** **My Profile > API
+1. **Point vahtija.fi's nameservers at Cloudflare.** In Cloudflare, **Add
+   a domain**, `vahtija.fi`, free plan. Cloudflare shows two nameservers;
+   set them at the registrar in place of the registrar's own, and wait
+   until Cloudflare says the zone is active (minutes to a few hours).
+   Remove any `A`, `AAAA` or `CNAME` record for the apex the import
+   copied, as in step 2 above. Cloudflare's registrar does not sell `.fi`,
+   so the domain stays registered where it was bought.
+2. **Let the deploy token reach the new zone.** **My Profile > API
    Tokens**, edit the deploy token (section 2, step 3) and add
-   `vahti.fi` to its Zone Resources (Workers Routes edit and DNS edit),
+   `vahtija.fi` to its Zone Resources (Workers Routes edit and DNS edit),
    next to `havain.org`.
-4. **Change the address.** In `pyproject.toml`:
-
-   ```toml
-   [tool.vahti]
-   site = "https://vahti.fi"
-   ```
-
-   Merge to `master` and deploy (`just site publish`, or wait for the
-   daily run). The deploy adds `vahti.fi` as the Worker's custom domain,
-   with its DNS record and certificate, and every page now links to
-   `https://vahti.fi`. Turn on **Always Use HTTPS** for the new zone too,
-   and, optionally, the `www` redirect from step 3 above.
-5. **Redirect the old domain.** The deploy no longer lists `havain.org`,
+3. **Deploy.** Merge to `master` and deploy (`just site publish`, or wait
+   for the daily run). The deploy adds `vahtija.fi` as the Worker's
+   custom domain, with its DNS record and certificate, and every page now
+   links to `https://vahtija.fi`. Turn on **Always Use HTTPS** for the new
+   zone too, and, optionally, the `www` redirect from step 3 above.
+   Check: `curl -sI https://vahtija.fi/` answers 200.
+4. **Redirect the old domain.** The deploy no longer lists `havain.org`,
    so Cloudflare may detach it from the Worker; keep the `havain.org`
    zone and answer it with a redirect instead, so old links and search
-   results move over:
+   results move over. Redirect rules run before the Worker, so this works
+   whether or not `havain.org` is still attached:
    - In `havain.org`'s DNS, make sure the apex (and `www`, if used) has a
      **proxied** record. If the deploy removed the Worker's, add `AAAA @
      100::`, proxied (an address that goes nowhere; the proxy answers
      before it would be reached).
-   - **Rules > Redirect Rules > Create rule**, for all incoming requests
-     (or hostname is `havain.org` or `www.havain.org`): dynamic redirect
-     to `concat("https://vahti.fi", http.request.uri.path)`, status
+   - **Rules > Redirect Rules > Create rule** in the `havain.org` zone,
+     for all incoming requests: dynamic redirect to
+     `concat("https://vahtija.fi", http.request.uri.path)`, status
      **301**, preserve query string on.
    - Check: `curl -sI https://havain.org/en/people/?q=x` answers 301 with
-     `location: https://vahti.fi/en/people/?q=x`.
-6. **Tell the search engines.** If the site is in Google Search Console,
-   add `vahti.fi` as a property and use **Settings > Change of address**
+     `location: https://vahtija.fi/en/people/?q=x`.
+   - Then, under **Workers & Pages > vahti > Settings > Domains & Routes**,
+     remove `havain.org` if it is still listed.
+5. **Tell the search engines.** If the site is in Google Search Console,
+   add `vahtija.fi` as a property and use **Settings > Change of address**
    from `havain.org`. Keep `havain.org` registered and redirecting for at
    least a year.
-7. **Leftovers.** The README's links, the contact address on the About
-   page (`site/src/i18n/*.ts`, `luka [at] havain [dot] org`, which is
-   mail, not the site, so change it only if the mailbox moves) and the
-   link preview image (`site/static/og/`, remade with
-   `node scripts/og-images.cjs`, which now reads the new address).
+6. **Leftovers.** The contact address on the About page
+   (`site/src/i18n/*.ts`, `luka [at] havain [dot] org`) is mail, not the
+   site, so it stays until the mailbox moves. The link preview image
+   (`site/static/og/`) shows the front page: remake it once vahtija.fi is
+   live with `node scripts/og-images.cjs` in `site/`, which reads the new
+   address.
+
+To move again later, the same steps apply with the new names.
 
 ## 3. GitHub secrets
 
@@ -335,7 +334,7 @@ database until you run `just votes extract`.
 
 ## When the deploy fails at "Build from the database"
 
-The log line `[vahti] database unavailable (postgres): ...` names the error
+The log line `[vahtija] database unavailable (postgres): ...` names the error
 and the host it tried (never the password). The usual causes:
 
 | Error | Cause | Fix |

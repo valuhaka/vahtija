@@ -3,7 +3,7 @@
 ``docs/municipalities/councillors-2025.csv`` (made by ``just scout
 councillors``, pipeline/kuntavaalit.py) lists everyone elected to a
 municipal council on 13 April 2025 and every substitute (varavaltuutettu),
-with their party and the uuid Vahti gives them. ``import_councillors``
+with their party and the uuid Vahtija gives them. ``import_councillors``
 turns it into ``membership`` rows (source ``election``, organisation kind
 ``municipality``) for every municipality, as ``pipeline/elections.py`` does
 for the county councils. A municipality whose meetings are not collected
@@ -22,7 +22,7 @@ council, so the site can show its councillors:
   Eduskunta), as role ``deputy``, so the 7,700 substitutes who never sit do
   not each get a page.
 
-A row the scouting matched to someone on havain.org who is not in this
+A row the scouting matched to someone on vahtija.fi who is not in this
 database (a county councillor's or MP's ballots not collected here) gets a
 person made from the municipal identity, so their uuid differs from the
 CSV's. Import the county councillors first (``just people aluevaalit``) to
@@ -67,7 +67,7 @@ def read_csv(path: Path) -> list[dict[str, str]]:
 
 
 def municipality_slugs(path: Path = COUNCILS_CSV) -> dict[str, str]:
-    """Municipality code -> Vahti organisation slug."""
+    """Municipality code -> Vahtija organisation slug."""
     return {r["code"]: r["slug"] for r in read_csv(path)}
 
 

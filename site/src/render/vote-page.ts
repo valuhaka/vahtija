@@ -438,7 +438,7 @@ ${siblings}
 /**
  * A vote's embed page, /upota/aanestykset/<uuid>/?v=parties|result|ballots
  * (src/render/share.ts): the result as a small card for another site's
- * iframe, every link opening on Vahti. Kept out of search engines; its
+ * iframe, every link opening on Vahtija. Kept out of search engines; its
  * canonical address is the vote's own page.
  */
 export function renderVoteEmbed(locale: Locale, data: VoteData, view: string | null): string {

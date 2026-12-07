@@ -86,7 +86,7 @@ test('list files: votes by year, index naming every file', () => {
     { id: 3, held_on: '2025-09-01' },
   ] as VoteSummary[];
   const files = new Map(
-    apiListFiles({ regions: [], parties: [], people: [person], meetings: [meeting], votes }, 'https://havain.org', {
+    apiListFiles({ regions: [], parties: [], people: [person], meetings: [meeting], votes }, 'https://vahtija.fi', {
       version: '0.2',
       built: '2026-12-03T00:00:00Z',
     }),
@@ -96,7 +96,7 @@ test('list files: votes by year, index naming every file', () => {
     [2, 3],
   );
   const people = JSON.parse(files.get('api/v1/people.json')!) as { slug: string; url: string }[];
-  assert.equal(people[0]!.url, `https://havain.org${API_PREFIX}/people/${person.slug}.json`);
+  assert.equal(people[0]!.url, `https://vahtija.fi${API_PREFIX}/people/${person.slug}.json`);
   const index = JSON.parse(files.get('api/v1/index.json')!) as { lists: { votes: Record<string, string> } };
   assert.deepEqual(Object.keys(index.lists.votes), ['2024', '2025']);
   assert.equal([...files.keys()].at(-1), 'api/v1/index.json');
@@ -134,7 +134,7 @@ function session(id: number, votes: number, voters: number): MeetingData {
 }
 
 test('a ballot names its party by slug; the party rows come once per meeting', () => {
-  const body = JSON.parse(meetingJson(session(40, 2, 4), 'https://havain.org')) as {
+  const body = JSON.parse(meetingJson(session(40, 2, 4), 'https://vahtija.fi')) as {
     parties: Record<string, Party>;
     ballots: ReturnType<typeof apiBallot>[];
   };
@@ -145,14 +145,14 @@ test('a ballot names its party by slug; the party rows come once per meeting', (
 });
 
 test('a meeting under the size limit is one file', () => {
-  const files = meetingFiles(session(41, 3, 10), 'https://havain.org');
+  const files = meetingFiles(session(41, 3, 10), 'https://vahtija.fi');
   assert.deepEqual(files.map(([path]) => path), ['api/v1/meetings/41.json']);
 });
 
 test('a meeting over the size limit puts its ballots in parts of whole votes, each under the limit', () => {
   const data = session(42, 20, 199);
   const limit = 64 * 1024;
-  const files = meetingFiles(data, 'https://havain.org', limit);
+  const files = meetingFiles(data, 'https://vahtija.fi', limit);
   assert.ok(files.length > 2, `${files.length} files`);
   for (const [path, json] of files) assert.ok(new TextEncoder().encode(json).length <= limit, path);
 
@@ -163,7 +163,7 @@ test('a meeting over the size limit puts its ballots in parts of whole votes, ea
   assert.equal(head.votes.length, 20);
   assert.deepEqual(
     head.ballot_parts,
-    files.slice(1).map(([path]) => `https://havain.org/${path}`),
+    files.slice(1).map(([path]) => `https://vahtija.fi/${path}`),
   );
 
   const seen = new Map<number, number>();
@@ -184,13 +184,13 @@ test('a meeting over the size limit puts its ballots in parts of whole votes, ea
 });
 
 test('the largest Eduskunta session fits: 230 votes of 199 ballots in parts under 25 MiB', () => {
-  for (const [path, json] of meetingFiles(session(43, 230, 199), 'https://havain.org')) {
+  for (const [path, json] of meetingFiles(session(43, 230, 199), 'https://vahtija.fi')) {
     assert.ok(new TextEncoder().encode(json).length <= 25 * 1024 * 1024, path);
   }
 });
 
 test('a person record has the person, their ballots and the page address', () => {
-  const body = JSON.parse(personJson({ person, ballots: [] }, 'https://havain.org')) as {
+  const body = JSON.parse(personJson({ person, ballots: [] }, 'https://vahtija.fi')) as {
     api: string;
     page: string;
     person: { slug: string };
@@ -235,12 +235,12 @@ test('static API files get the same CORS header; no region can take the api segm
 test('index.json points at exactly the list files written', () => {
   const votes = [{ id: 1, held_on: '2023-01-01' }] as VoteSummary[];
   const files = new Map(
-    apiListFiles({ regions: [], parties: [kok], people: [], meetings: [], votes }, 'https://havain.org', { version: '0.2', built: 'x' }),
+    apiListFiles({ regions: [], parties: [kok], people: [], meetings: [], votes }, 'https://vahtija.fi', { version: '0.2', built: 'x' }),
   );
   const index = JSON.parse(files.get('api/v1/index.json')!) as { lists: Record<string, string | Record<string, string>> };
   const urls = Object.values(index.lists).flatMap((v) => (typeof v === 'string' ? [v] : Object.values(v)));
   assert.deepEqual(
-    urls.map((u) => u.replace('https://havain.org/', '')).sort(),
+    urls.map((u) => u.replace('https://vahtija.fi/', '')).sort(),
     [...files.keys()].filter((f) => f !== 'api/v1/index.json').sort(),
   );
 });
@@ -249,7 +249,7 @@ test('a meeting still too big without its ballots puts its agenda items in parts
   const data = session(44, 2, 10);
   data.items = Array.from({ length: 40 }, (_, i) => ({ id: i + 1, section_no: String(i + 1), text: 'x'.repeat(4000) }) as MeetingData['items'][number]);
   const limit = 32 * 1024;
-  const files = meetingFiles(data, 'https://havain.org', limit);
+  const files = meetingFiles(data, 'https://vahtija.fi', limit);
   for (const [path, json] of files) assert.ok(new TextEncoder().encode(json).length <= limit, path);
   const head = JSON.parse(files[0]![1]) as { items: unknown[]; item_parts: string[] };
   assert.deepEqual(head.items, []);

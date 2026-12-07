@@ -5,10 +5,10 @@ is an entry in people.yaml, so it is reviewed in a diff, has a history in
 git, and comes back when the database is rebuilt: ``just people update``
 applies the file after linking ballots (people.apply_overrides).
 
-    vahti-people same <who> <other>... [--note TEXT]   one human, two or more people
-    vahti-people alias <who> <name>... [--note TEXT]   another name, e.g. a maiden name
-    vahti-people twins --write                          the automatic pairs (people_twins)
-    vahti-people unlink <who>                           let this person's ballots link again
+    vahtija-people same <who> <other>... [--note TEXT]   one human, two or more people
+    vahtija-people alias <who> <name>... [--note TEXT]   another name, e.g. a maiden name
+    vahtija-people twins --write                          the automatic pairs (people_twins)
+    vahtija-people unlink <who>                           let this person's ballots link again
 
 Entries name people by identity (``eduskunta:1093``, ``kuntavaalit-2025:858:12``,
 ``ballot:keusote:maija mehilainen``), which a rebuild gives the same person;

@@ -342,9 +342,9 @@ try {
 </script>`);
 
 /** The source code, linked from the footer and the About page. */
-export const REPOSITORY = 'https://github.com/valuhaka/vahti';
+export const REPOSITORY = 'https://github.com/valuhaka/vahtija';
 
-/** Where the site is served: [tool.vahti] site in pyproject.toml (src/origin.ts). */
+/** Where the site is served: [tool.vahtija] site in pyproject.toml (src/origin.ts). */
 export { SITE_ORIGIN };
 
 /**
@@ -582,7 +582,7 @@ ${body}
 <div class="container">
 <p>${t.footer.openData} <a href="${aboutPath(locale)}">${t.footer.readMore}</a> <a href="${reportFormPath(locale)}" rel="nofollow">${t.report.footer}</a></p>
 <div class="footer-end">
-<a class="repo-link" href="${REPOSITORY}" rel="external" aria-label="${t.footer.repository}: valuhaka/vahti">valuhaka/vahti ${GITHUB_MARK}</a>
+<a class="repo-link" href="${REPOSITORY}" rel="external" aria-label="${t.footer.repository}: valuhaka/vahtija">valuhaka/vahtija ${GITHUB_MARK}</a>
 ${VERSION && html`<span class="site-version" title="${t.footer.version} ${VERSION}">v${VERSION}</span>`}
 </div>
 </div>

@@ -89,15 +89,15 @@ export function citations(parts: CiteParts, locale: Locale, accessed: string): R
   const retrieved = t.retrieved.split(/(\{date\}|\{url\})/).map((p) => (p === '{date}' ? day : p === '{url}' ? url : p));
   const key = `vahti-${parts.uuid.slice(0, 8)}`;
   return {
-    'APA 7': html`${org}. (${year}). <i>${name}</i> [${t.kind.replace('{body}', lower(parts.body, locale))} ${date}]. Vahti. ${retrieved}`,
-    Chicago: html`${org}. “${name}.” ${where}. Vahti. ${t.accessed} ${day}. ${url}.`,
-    'MLA 9': html`${org}. “${name}.” <i>Vahti</i>, ${date}, ${bare}. ${t.accessed} ${day}.`,
-    Harvard: html`${org} (${year}) <i>${name}</i>. ${where}. Vahti. ${t.available}: ${url} (${t.accessed}: ${day}).`,
-    Vancouver: html`${org}. ${name} [${t.online}]. ${where}. Vahti; ${year} [${lower(t.accessed, locale)} ${day}]. ${t.available}: ${url}`,
+    'APA 7': html`${org}. (${year}). <i>${name}</i> [${t.kind.replace('{body}', lower(parts.body, locale))} ${date}]. Vahtija. ${retrieved}`,
+    Chicago: html`${org}. “${name}.” ${where}. Vahtija. ${t.accessed} ${day}. ${url}.`,
+    'MLA 9': html`${org}. “${name}.” <i>Vahtija</i>, ${date}, ${bare}. ${t.accessed} ${day}.`,
+    Harvard: html`${org} (${year}) <i>${name}</i>. ${where}. Vahtija. ${t.available}: ${url} (${t.accessed}: ${day}).`,
+    Vancouver: html`${org}. ${name} [${t.online}]. ${where}. Vahtija; ${year} [${lower(t.accessed, locale)} ${day}]. ${t.available}: ${url}`,
     BibTeX: html`<pre>@misc{${key},
   author       = {{${bibEscape(org)}}},
   title        = {${bibEscape(name)}},
-  howpublished = {Vahti},
+  howpublished = {Vahtija},
   note         = {${bibEscape(where)}},
   year         = {${year}},
   url          = {${url}},
@@ -107,7 +107,7 @@ export function citations(parts: CiteParts, locale: Locale, accessed: string): R
 AU  - ${org}
 TI  - ${name}
 DA  - ${parts.date.replaceAll('-', '/')}
-PB  - Vahti
+PB  - Vahtija
 N1  - ${where}
 UR  - ${url}
 Y2  - ${iso}

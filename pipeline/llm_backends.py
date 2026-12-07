@@ -174,7 +174,7 @@ class CLIBackend:
         ]
 
     def complete(self, request: LLMRequest) -> LLMReply:
-        with tempfile.TemporaryDirectory(prefix="vahti-llm-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="vahtija-llm-") as tmp:
             tmpdir = Path(tmp)
             workdir = tmpdir / "work"
             workdir.mkdir()

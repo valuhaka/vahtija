@@ -37,7 +37,7 @@ scored unless ``--drafts`` is given. ``yes_means`` / ``no_means`` set to
 null in ``expected`` are not scored; ``question`` is never scored (it is
 free text).
 
-``vahti-gym export`` writes draft cases from the database, prefilled with
+``vahtija-gym export`` writes draft cases from the database, prefilled with
 what the pipeline extracted, for a person to check. See eval/gym/README.md.
 """
 

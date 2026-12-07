@@ -1,5 +1,5 @@
 /*
- * Vahti site style: quiet and plain, after the type and colours of suomi.fi.
+ * Vahtija site style: quiet and plain, after the type and colours of suomi.fi.
  * Source Sans 3 throughout in light weights, one accent colour for links,
  * white page, thin rules between things instead of boxes and shadows.
  *
@@ -1263,7 +1263,7 @@ main > section + section#meetings {
 
 /* Votes table on the level and region pages ---------------------------- */
 
-/* Kiinnostavuus is Vahti's estimate, not a count: lighter and in italics. */
+/* Kiinnostavuus is Vahtija's estimate, not a count: lighter and in italics. */
 .vote-table .interest {
   color: var(--muted);
   font-style: italic;

@@ -3,23 +3,23 @@ import type { Dictionary } from './fi.ts';
 /** English UI strings. Keys follow fi.ts. */
 export const en: Dictionary = {
   site: {
-    name: 'Vahti',
+    name: 'Vahtija',
     tagline: 'How decision-makers vote in Parliament, wellbeing services counties and municipalities',
     previewAlt:
       'Parliament’s seats by party, and each municipality’s largest party on the map.',
   },
   seo: {
-    website: 'Vahti collects the votes in Finland’s Parliament, wellbeing services counties and municipalities from their minutes, and who voted how.',
+    website: 'Vahtija collects the votes in Finland’s Parliament, wellbeing services counties and municipalities from their minutes, and who voted how.',
     level: '{name}: meetings, votes and who voted how, from the minutes.',
     region: '{name}: council and board meetings, votes, and councillors by party.',
     person: '{name}: seats and votes from the minutes.',
     personParty: '{name} ({party}): seats and votes from the minutes.',
     party: '{name}: representatives and how the party votes in Parliament, the counties and the municipalities.',
     parties: 'The parties: seats in Parliament and the councils, and how each party votes.',
-    people: 'Every decision-maker in Vahti: MPs and councillors, searchable by name, party and area.',
+    people: 'Every decision-maker in Vahtija: MPs and councillors, searchable by name, party and area.',
     meeting: '{name}: agenda, votes and named ballots.',
     vote: '{name}: result, how the parties voted and the named ballots.',
-    about: 'What Vahti is, where its data comes from, and how votes are read from the minutes.',
+    about: 'What Vahtija is, where its data comes from, and how votes are read from the minutes.',
   },
   nav: {
     skipToContent: 'Skip to content',
@@ -78,10 +78,10 @@ export const en: Dictionary = {
     getData: 'Get the data',
   },
   about: {
-    title: 'About Vahti',
+    title: 'About Vahtija',
     contents: 'Contents',
     authorHeading: 'Author',
-    author: 'Vahti is made by Luka Ainias.',
+    author: 'Vahtija is made by Luka Ainias.',
     contact: 'Feedback, corrections and ideas are welcome: luka [at] havain [dot] org.',
     dataHeading: 'Data',
     rankingHeading: 'Interest',
@@ -97,12 +97,12 @@ export const en: Dictionary = {
     rankingNote:
       'The formula is deliberately simple and may change. The table can also be sorted by any other column by clicking its heading.',
     intro:
-      'Vahti brings together votes in Parliament, the wellbeing services counties and the municipalities from public sources. For a similar service for the EU, check out {link}.',
+      'Vahtija brings together votes in Parliament, the wellbeing services counties and the municipalities from public sources. For a similar service for the EU, check out {link}.',
     sourcesHeading: 'Where the data comes from',
     parliament:
       'Plenary votes in Parliament are imported as they are from Parliament\'s open data API (avoindata.eduskunta.fi). The results, the named votes and the details of MPs are as Parliament publishes them.',
     councils:
-      'County councils and county boards publish their agendas and minutes on their own publishing systems, such as CloudNC, Dynasty and Tweb. Vahti fetches new meetings and minutes from them every night. The council (aluevaltuusto) sets the broad lines and meets a few times a year; the board (aluehallitus) prepares and carries out the council\'s decisions and meets every couple of weeks. Every vote says which of the two voted.',
+      'County councils and county boards publish their agendas and minutes on their own publishing systems, such as CloudNC, Dynasty and Tweb. Vahtija fetches new meetings and minutes from them every night. The council (aluevaltuusto) sets the broad lines and meets a few times a year; the board (aluehallitus) prepares and carries out the council\'s decisions and meets every couple of weeks. Every vote says which of the two voted.',
     elections:
       'Minutes seldom give a councillor\'s party, so county councillors\' parties come from the Ministry of Justice\'s results of the 2025 county elections.',
     extractionHeading: 'How votes are extracted',
@@ -112,7 +112,7 @@ export const en: Dictionary = {
       'Every extracted vote is checked automatically: the counts must match the named votes, and the quote must appear word for word in the minutes. A vote that fails a check is shown marked "to check".',
     politeHeading: 'Collection',
     polite:
-      'Vahti follows each site\'s robots.txt and says in every request who is fetching and how to reach the maintainer. If a site does not allow it, its data is not collected.',
+      'Vahtija follows each site\'s robots.txt and says in every request who is fetching and how to reach the maintainer. If a site does not allow it, its data is not collected.',
     coverageHeading: 'Coverage',
     coverageIntro: 'We’re working on extending our coverage. The situation, as of {date}, is below.',
     coverageNotYet: 'not yet',
@@ -188,7 +188,7 @@ export const en: Dictionary = {
       measures: { meetings: 'Meetings', files: 'Files', items: 'Agenda items', votes: 'Votes' },
       sizesHeading: 'File sizes',
       sizesIntro:
-        'Source files are the original files Vahti has collected. A file is counted once, even when several meetings link to it. The database is what the site is built from, and the open data is the files you can download.',
+        'Source files are the original files Vahtija has collected. A file is counted once, even when several meetings link to it. The database is what the site is built from, and the open data is the files you can download.',
       byType: 'Source files by format',
       byGroup: 'Source files by body',
       published: 'What we publish',
@@ -211,7 +211,7 @@ export const en: Dictionary = {
     robots: 'Site does not allow it (robots.txt)',
     unsupported: 'System not supported yet',
     disabled: 'Not collected',
-    tableNote: 'This table is generated from Vahti\'s source settings ({file}) every time the site is built.',
+    tableNote: 'This table is generated from Vahtija\'s source settings ({file}) every time the site is built.',
     imagesHeading: 'Images',
     images: {
       columns: ['Image', 'Source'],
@@ -224,12 +224,12 @@ export const en: Dictionary = {
       ] as [string, string][],
     },
     codeHeading: 'Source code',
-    code: 'Vahti\'s source code is open and on GitHub:',
+    code: 'Vahtija\'s source code is open and on GitHub:',
     openDataHeading: 'Open data',
     data: 'Everything on the site can be downloaded at once: the votes, every representative\'s vote, the meetings, the agenda items with their text, and the representatives. The files are made again every time the site is updated.',
     dataFormats: 'The CSV files are UTF-8 and gzipped; the SQLite file has every table in one database. The columns are described in {index}.',
     dataRows: 'rows',
-    dataLicense: 'The data is published under the {license} license: you may reuse it freely if you credit Vahti (havain.org).',
+    dataLicense: 'The data is published under the {license} license: you may reuse it freely if you credit Vahtija (vahtija.fi).',
     api: 'We are also working on a public API, so the data can be fetched straight into your own programs.',
   },
   parliament: {
@@ -284,7 +284,7 @@ export const en: Dictionary = {
   person: {
     indexTitle: 'Representatives',
     indexIntro:
-      'Members of Parliament and councillors whose votes Vahti collects. Search by name, or narrow by party, area and constituency.',
+      'Members of Parliament and councillors whose votes Vahtija collects. Search by name, or narrow by party, area and constituency.',
     indexEmpty: 'No representatives have been loaded yet.',
     searchName: 'Search by name',
     allParties: 'All parties',
@@ -356,7 +356,7 @@ export const en: Dictionary = {
   },
   /** Vote counts are only what we could read; the ? after them says so (src/render/recorded.ts). */
   recorded: {
-    tip: 'Vahti only sees votes it could read from published minutes, so some are missing.',
+    tip: 'Vahtija only sees votes it could read from published minutes, so some are missing.',
   },
   share: {
     share: 'Share',
@@ -386,7 +386,7 @@ export const en: Dictionary = {
     available: 'Available from',
     online: 'Internet',
     kind: 'Vote, {body}',
-    embedLink: 'The whole vote on Vahti',
+    embedLink: 'The whole vote on Vahtija',
   },
   votePage: {
     effect: {
@@ -427,7 +427,7 @@ export const en: Dictionary = {
     siblings: 'This matter was voted on {n} times:',
     thisVote: 'this vote',
     sourcesHeading: 'Sources and citation',
-    meetingLink: 'The whole meeting on Vahti',
+    meetingLink: 'The whole meeting on Vahtija',
     sourceVote: "The vote on Parliament's website",
     sourceMinutes: "The minutes on the publisher's site",
     citeIntro: 'Cite this vote:',
@@ -593,7 +593,7 @@ export const en: Dictionary = {
   },
   searchPage: {
     title: 'Search',
-    description: 'Search Vahti\'s votes, parties and representatives.',
+    description: 'Search Vahtija\'s votes, parties and representatives.',
     filters: 'Filters',
     allParties: 'All parties',
     anySide: 'Any stance',

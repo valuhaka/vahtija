@@ -1,6 +1,6 @@
 # Parties, for pipeline/people.py.
 #
-# slug is the party's id in Vahti (party.slug) and in URLs. aliases are the
+# slug is the party's id in Vahtija (party.slug) and in URLs. aliases are the
 # ways sources write the party: Eduskunta's parliamentary group codes
 # (EdustajaRyhmaLyhenne 'kok', group ids like 'kok01'), and the abbreviations
 # councils print in minutes ('KOK', 'Kok.', 'SAML'). Aliases are compared

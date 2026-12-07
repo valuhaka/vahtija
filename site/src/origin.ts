@@ -1,7 +1,7 @@
 /**
  * Where the site is served, such as https://example.fi.
  *
- * The one place it is written is `site` in the [tool.vahti] table of the
+ * The one place it is written is `site` in the [tool.vahtija] table of the
  * repository's pyproject.toml; change it there and nothing else. The build,
  * the tests and the local server read it from that file. The Worker cannot
  * read files, so `wrangler deploy` is given it as the constant VAHTI_SITE,
@@ -13,13 +13,13 @@ import { readPyproject, tomlString } from './version.ts';
 /** Set by `wrangler deploy --define VAHTI_SITE:'"https://example.fi"'`; absent under Node. */
 declare const VAHTI_SITE: string | undefined;
 
-/** The [tool.vahti] site: an https origin with no path or trailing slash. */
+/** The [tool.vahtija] site: an https origin with no path or trailing slash. */
 export function parseSite(pyproject: string): string {
-  const site = tomlString(pyproject, 'tool.vahti', 'site');
-  if (!site) throw new Error('pyproject.toml has no [tool.vahti] site');
+  const site = tomlString(pyproject, 'tool.vahtija', 'site');
+  if (!site) throw new Error('pyproject.toml has no [tool.vahtija] site');
   const url = new URL(site);
   if (url.protocol !== 'https:' || url.origin !== site) {
-    throw new Error(`[tool.vahti] site must be an origin like https://example.fi, not ${site}`);
+    throw new Error(`[tool.vahtija] site must be an origin like https://example.fi, not ${site}`);
   }
   return site;
 }

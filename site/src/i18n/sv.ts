@@ -3,22 +3,22 @@ import type { Dictionary } from './fi.ts';
 /** Swedish UI strings. Keys follow fi.ts. */
 export const sv: Dictionary = {
   site: {
-    name: 'Vahti',
+    name: 'Vahtija',
     tagline: 'Hur beslutsfattarna röstar i riksdagen, välfärdsområdena och kommunerna',
     previewAlt: 'Riksdagens platser efter parti och kommunernas största partier på kartan.',
   },
   seo: {
-    website: 'Vahti samlar omröstningarna i riksdagen, välfärdsområdena och kommunerna ur protokollen, och vem som röstade hur.',
+    website: 'Vahtija samlar omröstningarna i riksdagen, välfärdsområdena och kommunerna ur protokollen, och vem som röstade hur.',
     level: '{name}: sammanträden, omröstningar och vem som röstade hur, ur protokollen.',
     region: '{name}: fullmäktiges och styrelsens sammanträden, omröstningar och ledamöter per parti.',
     person: '{name}: uppdrag och omröstningar ur protokollen.',
     personParty: '{name} ({party}): uppdrag och omröstningar ur protokollen.',
     party: '{name}: ledamöter och hur partiet röstar i riksdagen, välfärdsområdena och kommunerna.',
     parties: 'Partierna: platser i riksdagen och fullmäktige, och hur varje parti röstar.',
-    people: 'Alla beslutsfattare i Vahti: riksdagsledamöter och fullmäktigeledamöter, sökbara på namn, parti och område.',
+    people: 'Alla beslutsfattare i Vahtija: riksdagsledamöter och fullmäktigeledamöter, sökbara på namn, parti och område.',
     meeting: '{name}: föredragningslista, omröstningar och röster med namn.',
     vote: '{name}: resultat, hur partierna röstade och röster med namn.',
-    about: 'Vad Vahti är, varifrån uppgifterna kommer och hur omröstningarna läses ur protokollen.',
+    about: 'Vad Vahtija är, varifrån uppgifterna kommer och hur omröstningarna läses ur protokollen.',
   },
   nav: {
     skipToContent: 'Hoppa till innehållet',
@@ -77,10 +77,10 @@ export const sv: Dictionary = {
     getData: 'Ladda ner data',
   },
   about: {
-    title: 'Om Vahti',
+    title: 'Om Vahtija',
     contents: 'Innehåll',
     authorHeading: 'Skapare',
-    author: 'Vahti görs av Luka Ainias.',
+    author: 'Vahtija görs av Luka Ainias.',
     contact: 'Respons, rättelser och idéer är välkomna: luka [at] havain [dot] org.',
     dataHeading: 'Data',
     rankingHeading: 'Intresse',
@@ -96,12 +96,12 @@ export const sv: Dictionary = {
     rankingNote:
       'Formeln är avsiktligt enkel och kan ändras. Tabellen kan också sorteras efter vilken annan kolumn som helst genom att klicka på rubriken.',
     intro:
-      'Vahti samlar omröstningar i riksdagen, välfärdsområdena och kommunerna från offentliga källor. En liknande tjänst för EU finns på {link}.',
+      'Vahtija samlar omröstningar i riksdagen, välfärdsområdena och kommunerna från offentliga källor. En liknande tjänst för EU finns på {link}.',
     sourcesHeading: 'Var uppgifterna kommer ifrån',
     parliament:
       'Omröstningarna i riksdagens plenum hämtas som de är från riksdagens öppna data (avoindata.eduskunta.fi). Resultaten, de namngivna rösterna och uppgifterna om ledamöterna är publicerade av riksdagen.',
     councils:
-      'Välfärdsområdesfullmäktige och välfärdsområdesstyrelserna publicerar sina föredragningslistor och protokoll i egna publiceringssystem, till exempel CloudNC, Dynasty och Tweb. Vahti hämtar nya möten och protokoll därifrån varje natt. Fullmäktige drar upp de stora linjerna och sammanträder några gånger om året, styrelsen bereder och verkställer fullmäktiges beslut och sammanträder varannan vecka. Vid varje omröstning står det vilket organ som röstade.',
+      'Välfärdsområdesfullmäktige och välfärdsområdesstyrelserna publicerar sina föredragningslistor och protokoll i egna publiceringssystem, till exempel CloudNC, Dynasty och Tweb. Vahtija hämtar nya möten och protokoll därifrån varje natt. Fullmäktige drar upp de stora linjerna och sammanträder några gånger om året, styrelsen bereder och verkställer fullmäktiges beslut och sammanträder varannan vecka. Vid varje omröstning står det vilket organ som röstade.',
     elections:
       'Protokollen anger sällan en ledamots parti, så fullmäktigeledamöternas partier kommer från justitieministeriets resultat i välfärdsområdesvalet 2025.',
     extractionHeading: 'Hur omröstningarna plockas ut',
@@ -111,7 +111,7 @@ export const sv: Dictionary = {
       'Varje omröstning kontrolleras automatiskt: rösttalen ska stämma med de namngivna rösterna, och citatet ska finnas ordagrant i protokollet. En omröstning som inte klarar kontrollen visas märkt som att kontrollera.',
     politeHeading: 'Insamling',
     polite:
-      'Vahti följer webbplatsernas robots.txt och anger i varje begäran vem som hämtar och hur man når den som ansvarar. Om en webbplats förbjuder hämtning samlas dess uppgifter inte in.',
+      'Vahtija följer webbplatsernas robots.txt och anger i varje begäran vem som hämtar och hur man når den som ansvarar. Om en webbplats förbjuder hämtning samlas dess uppgifter inte in.',
     coverageHeading: 'Täckning',
     coverageIntro: 'Vi arbetar på att utöka vår täckning. Läget den {date} visas nedan.',
     coverageNotYet: 'inte ännu',
@@ -187,7 +187,7 @@ export const sv: Dictionary = {
       measures: { meetings: 'Möten', files: 'Filer', items: 'Ärenden', votes: 'Omröstningar' },
       sizesHeading: 'Filernas storlek',
       sizesIntro:
-        'Källfilerna är originalfilerna som Vahti har samlat in. En fil räknas en gång, även om flera möten hänvisar till den. Databasen är det som webbplatsen byggs av, och öppna data är filerna som kan laddas ner.',
+        'Källfilerna är originalfilerna som Vahtija har samlat in. En fil räknas en gång, även om flera möten hänvisar till den. Databasen är det som webbplatsen byggs av, och öppna data är filerna som kan laddas ner.',
       byType: 'Källfiler efter format',
       byGroup: 'Källfiler per organ',
       published: 'Det vi publicerar',
@@ -210,7 +210,7 @@ export const sv: Dictionary = {
     robots: 'Webbplatsen förbjuder hämtning (robots.txt)',
     unsupported: 'Systemet stöds inte ännu',
     disabled: 'Samlas inte in',
-    tableNote: 'Tabellen skapas ur Vahtis källinställningar ({file}) varje gång webbplatsen byggs.',
+    tableNote: 'Tabellen skapas ur Vahtijas källinställningar ({file}) varje gång webbplatsen byggs.',
     imagesHeading: 'Bilder',
     images: {
       columns: ['Bild', 'Källa'],
@@ -223,12 +223,12 @@ export const sv: Dictionary = {
       ] as [string, string][],
     },
     codeHeading: 'Källkod',
-    code: 'Vahtis källkod är öppen och finns på GitHub:',
+    code: 'Vahtijas källkod är öppen och finns på GitHub:',
     openDataHeading: 'Öppna data',
     data: 'Allt som finns på webbplatsen kan laddas ner på en gång: omröstningarna, varje ledamots röst, mötena, ärendena med text och ledamöterna. Filerna skapas på nytt varje gång webbplatsen uppdateras.',
     dataFormats: 'CSV-filerna är i UTF-8 och gzip-packade; SQLite-filen har alla tabeller i en databas. Kolumnerna beskrivs i {index}.',
     dataRows: 'rader',
-    dataLicense: 'Datan publiceras under licensen {license}: du får använda den fritt om du anger Vahti (havain.org) som källa.',
+    dataLicense: 'Datan publiceras under licensen {license}: du får använda den fritt om du anger Vahtija (vahtija.fi) som källa.',
     api: 'Vi arbetar också på ett öppet API, så att uppgifterna kan hämtas direkt till egna program.',
   },
   parliament: {
@@ -283,7 +283,7 @@ export const sv: Dictionary = {
   person: {
     indexTitle: 'Ledamöter',
     indexIntro:
-      'Riksdagsledamöter och fullmäktigeledamöter vars omröstningar Vahti samlar. Sök på namn eller avgränsa efter parti, område och valkrets.',
+      'Riksdagsledamöter och fullmäktigeledamöter vars omröstningar Vahtija samlar. Sök på namn eller avgränsa efter parti, område och valkrets.',
     indexEmpty: 'Inga ledamöter har lästs in ännu.',
     searchName: 'Sök på namn',
     allParties: 'Alla partier',
@@ -355,7 +355,7 @@ export const sv: Dictionary = {
   },
   /** Vote counts are only what we could read; the ? after them says so (src/render/recorded.ts). */
   recorded: {
-    tip: 'Vahti ser bara omröstningar som den har kunnat läsa ur publicerade protokoll, så en del saknas.',
+    tip: 'Vahtija ser bara omröstningar som den har kunnat läsa ur publicerade protokoll, så en del saknas.',
   },
   share: {
     share: 'Dela',
@@ -385,7 +385,7 @@ export const sv: Dictionary = {
     available: 'Tillgänglig',
     online: 'Internet',
     kind: 'Omröstning, {body}',
-    embedLink: 'Hela omröstningen i Vahti',
+    embedLink: 'Hela omröstningen i Vahtija',
   },
   votePage: {
     effect: {
@@ -426,7 +426,7 @@ export const sv: Dictionary = {
     siblings: 'I samma ärende röstades {n} gånger:',
     thisVote: 'denna omröstning',
     sourcesHeading: 'Källor och hänvisning',
-    meetingLink: 'Hela sammanträdet i Vahti',
+    meetingLink: 'Hela sammanträdet i Vahtija',
     sourceVote: 'Omröstningen på riksdagens webbplats',
     sourceMinutes: 'Protokollet hos utgivaren',
     citeIntro: 'Hänvisa till denna omröstning:',
@@ -592,7 +592,7 @@ export const sv: Dictionary = {
   },
   searchPage: {
     title: 'Sök',
-    description: 'Sök i Vahtis omröstningar, partier och ledamöter.',
+    description: 'Sök i Vahtijas omröstningar, partier och ledamöter.',
     filters: 'Filter',
     allParties: 'Alla partier',
     anySide: 'Alla ståndpunkter',

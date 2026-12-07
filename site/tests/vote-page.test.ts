@@ -151,7 +151,7 @@ describe('vote pages', () => {
     assert.match(page, /<div class="vote-side won">[\s\S]*?<div class="seat-squares" aria-hidden="true"><span class="seat-block" style="--cols:\d+"><i[^>]* style="background:#[0-9a-f]{6}"/);
     assert.match(page, /<details class="vote-more">\n<summary>Puolueittain, nimetyt äänet ja lähteet<\/summary>/);
     assert.match(page, /<div class="page-end-tools">\n<button type="button" class="share-open" hidden data-share-open>[\s\S]*<\/dialog>\n<a class="page-end-button report-button"/);
-    assert.match(page, new RegExp(`https://havain.org/aanestykset/${UUID}/`));
+    assert.match(page, new RegExp(`https://vahtija.fi/aanestykset/${UUID}/`));
     assert.match(page, /data:text\/csv/);
   });
 
@@ -175,13 +175,13 @@ describe('vote pages', () => {
     assert.match(page, new RegExp(`/api/v1/votes/${UUID}\\.json`));
     assert.match(page, /download="vahti-[^"]+\.bib"/);
     const cites = citations(
-      { org: 'Eduskunta', body: 'Täysistunto', date: '2025-11-04', title: 'HE 1/2025 vp', seq: 2, uuid: UUID, url: `https://havain.org/aanestykset/${UUID}/` },
+      { org: 'Eduskunta', body: 'Täysistunto', date: '2025-11-04', title: 'HE 1/2025 vp', seq: 2, uuid: UUID, url: `https://vahtija.fi/aanestykset/${UUID}/` },
       'fi',
       '2026-12-07',
     );
     assert.equal(
       cites['APA 7'].__html.replace(/<[^>]+>/g, ''),
-      `Eduskunta. (2025). HE 1/2025 vp, äänestys 2 [Äänestys, täysistunto 4.11.2025]. Vahti. Haettu 7.12.2026 osoitteesta https://havain.org/aanestykset/${UUID}/`,
+      `Eduskunta. (2025). HE 1/2025 vp, äänestys 2 [Äänestys, täysistunto 4.11.2025]. Vahtija. Haettu 7.12.2026 osoitteesta https://vahtija.fi/aanestykset/${UUID}/`,
     );
     assert.match(cites.BibTeX.__html, /urldate {6}= \{<span data-today-iso="2026-12-07">2026-12-07<\/span>\}/);
   });
@@ -196,10 +196,10 @@ describe('vote pages', () => {
     const writer = new ShardWriter();
     writer.addVote(data());
     const env = { ASSETS: assets(Object.fromEntries(writer.files())) };
-    const res = await handle(new Request(`https://havain.org/upota/aanestykset/${UUID}/?v=result`), env);
+    const res = await handle(new Request(`https://vahtija.fi/upota/aanestykset/${UUID}/?v=result`), env);
     assert.equal(res.status, 200);
     assert.match(await res.text(), /class="embed-card"/);
-    const api = await handle(new Request(`https://havain.org/api/v1/votes/${UUID}.json`), env);
+    const api = await handle(new Request(`https://vahtija.fi/api/v1/votes/${UUID}.json`), env);
     assert.equal(api.status, 200);
     const body = (await api.json()) as { vote: { uuid: string }; ballots: unknown[] };
     assert.equal(body.vote.uuid, UUID);
@@ -226,15 +226,15 @@ describe('vote pages', () => {
     const writer = new ShardWriter();
     writer.addVote(data());
     const env = { ASSETS: assets(Object.fromEntries(writer.files())) };
-    const res = await handle(new Request(`https://havain.org/aanestykset/${UUID}/`), env);
+    const res = await handle(new Request(`https://vahtija.fi/aanestykset/${UUID}/`), env);
     assert.equal(res.status, 200);
     assert.match(await res.text(), /lang="fi"/);
     for (const path of [`/aanestykset/${UUID}`, `/aanestykset/${UUID}/sote-laki`]) {
-      const moved = await handle(new Request(`https://havain.org${path}`), env);
+      const moved = await handle(new Request(`https://vahtija.fi${path}`), env);
       assert.equal(moved.status, 301, path);
-      assert.equal(new URL(moved.headers.get('location')!, 'https://havain.org').pathname, `/aanestykset/${UUID}/`);
+      assert.equal(new URL(moved.headers.get('location')!, 'https://vahtija.fi').pathname, `/aanestykset/${UUID}/`);
     }
-    const missing = await handle(new Request(`https://havain.org/aanestykset/${UUID.replace('7', '8')}/`), env);
+    const missing = await handle(new Request(`https://vahtija.fi/aanestykset/${UUID.replace('7', '8')}/`), env);
     assert.equal(missing.status, 404);
   });
 });

@@ -1,12 +1,12 @@
-"""Command line for the vote extraction gym: vahti-gym {run,list,check,export}.
+"""Command line for the vote extraction gym: vahtija-gym {run,list,check,export}.
 
-    vahti-gym run [--backend rules|codex|claude|command] [--case ID] [--json FILE]
-    vahti-gym run --stored          score what the database already holds (no calls)
-    vahti-gym list                  every case, its label status and expected votes
-    vahti-gym check                 check that every case file is well formed
-    vahti-gym export --sample 20    draft cases from the database, for a person to read
-    vahti-gym export ITEM ...       the same for given items (id, page URL, content id)
-    vahti-gym label [--port 8765]   a local web page for reading and correcting cases
+    vahtija-gym run [--backend rules|codex|claude|command] [--case ID] [--json FILE]
+    vahtija-gym run --stored          score what the database already holds (no calls)
+    vahtija-gym list                  every case, its label status and expected votes
+    vahtija-gym check                 check that every case file is well formed
+    vahtija-gym export --sample 20    draft cases from the database, for a person to read
+    vahtija-gym export ITEM ...       the same for given items (id, page URL, content id)
+    vahtija-gym label [--port 8765]   a local web page for reading and correcting cases
 
 See eval/gym/README.md for how to label a case.
 """
@@ -176,7 +176,7 @@ def _label(args) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="vahti-gym",
+        prog="vahtija-gym",
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

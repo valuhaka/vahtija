@@ -349,7 +349,7 @@ export async function writeDumps(
   type Out = [DumpFile, Buffer | null];
   const omit = (e: DumpFile): Out => {
     e.omitted = `over ${maxBytes / 1024 / 1024} MiB, the largest file Cloudflare serves`;
-    console.warn(`[vahti] data dump ${e.path} is ${(e.bytes / 1024 / 1024).toFixed(1)} MiB; left out (see docs/storage.md)`);
+    console.warn(`[vahtija] data dump ${e.path} is ${(e.bytes / 1024 / 1024).toFixed(1)} MiB; left out (see docs/storage.md)`);
     return [e, null];
   };
   const gzip = (text: string) => gzipAsync(Buffer.from(text, 'utf8'), { level: GZIP_LEVEL });
@@ -401,7 +401,7 @@ export async function writeDumps(
   const manifest: Manifest = {
     generated_at: now.toISOString(),
     description:
-      'Vahti open data: votes, named ballots, meetings, agenda items and representatives as published on havain.org. Regenerated on every publish. Files over 25 MiB are split into parts (the part field). Credit "Vahti (havain.org)" and, for Parliament\'s votes, Eduskunta.',
+      'Vahtija open data: votes, named ballots, meetings, agenda items and representatives as published on vahtija.fi. Regenerated on every publish. Files over 25 MiB are split into parts (the part field). Credit "Vahtija (vahtija.fi)" and, for Parliament\'s votes, Eduskunta.',
     license: 'CC-BY-4.0',
     license_url: 'https://creativecommons.org/licenses/by/4.0/',
     files,

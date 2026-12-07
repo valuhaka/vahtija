@@ -272,7 +272,7 @@ sources:
   # tries both. Off since November 2026: robots.txt on the Tweb host has
   # 'Disallow: /' for every crawler. paijatha.fi itself allows crawlers but
   # only links to the Tweb pages and does not post the minutes as files, so
-  # there is no other source. Re-enable if the county allows VahtiBot.
+  # there is no other source. Re-enable if the county allows VahtijaBot.
   - id: paijatha-aluevaltuusto
     org: paijatha
     org_name_fi: Päijät-Hämeen hyvinvointialue
@@ -303,7 +303,7 @@ sources:
 
   # Kymenlaakso. Tweb, self-hosted on port 8443.
   # robots.txt has 'Disallow: /' for every crawler (seen November 2026), so
-  # the collect step is refused. Re-enable if the county allows VahtiBot.
+  # the collect step is refused. Re-enable if the county allows VahtijaBot.
   - id: kymenhva-aluevaltuusto
     org: kymenhva
     org_name_fi: Kymenlaakson hyvinvointialue
@@ -335,7 +335,7 @@ sources:
   # Etelä-Karjala (Eksote, now ekhva.fi). Meetings are published from M-Files,
   # which has no adapter; body ids 21 and 22 are the 2025-2029 term.
   # robots.txt has 'Disallow: /' for every crawler (seen November 2026), so
-  # the collect step is refused. Re-enable if the county allows VahtiBot.
+  # the collect step is refused. Re-enable if the county allows VahtijaBot.
   - id: eksote-aluevaltuusto
     org: eksote
     org_name_fi: Etelä-Karjalan hyvinvointialue
@@ -478,7 +478,7 @@ sources:
 
   # Etelä-Pohjanmaa. Tweb.
   # robots.txt has 'Disallow: /' for every crawler (seen November 2026), so
-  # the collect step is refused. Re-enable if the county allows VahtiBot.
+  # the collect step is refused. Re-enable if the county allows VahtijaBot.
   - id: hyvaep-aluevaltuusto
     org: hyvaep
     org_name_fi: Etelä-Pohjanmaan hyvinvointialue
@@ -619,8 +619,8 @@ sources:
 
   # Lappi (Lapha). Tweb on Triplan's cloud from 2026; earlier minutes are on
   # lapha-julkaisu.tweb.fi.
-  # robots.txt disallows the Tweb pages for VahtiBot (seen November 2026), so
-  # the collect step is refused. Re-enable if the county allows VahtiBot.
+  # robots.txt disallows the Tweb pages for VahtijaBot (seen November 2026), so
+  # the collect step is refused. Re-enable if the county allows VahtijaBot.
   - id: lapha-aluevaltuusto
     org: lapha
     org_name_fi: Lapin hyvinvointialue

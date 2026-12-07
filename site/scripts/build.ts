@@ -136,7 +136,7 @@ async function loadData(): Promise<SiteData> {
   try {
     if ((await db.hasTable('extracted_vote')) && !(await db.hasTable('vote'))) {
       console.warn(
-        '[vahti] votes are still in extracted_vote; run `just votes` once to move them into vote/ballot',
+        '[vahtija] votes are still in extracted_vote; run `just votes` once to move them into vote/ballot',
       );
     }
     const meetings = await listMeetings(db);
@@ -527,7 +527,7 @@ export async function build(): Promise<void> {
   const peak = Math.round(process.resourceUsage().maxRSS / 1024);
   const files = await countFiles(DIST);
   console.log(
-    `[vahti] ${pages} static pages, ${shards.pageCount * LOCALES.length} rendered on request from ${shardFiles} shard files, search index of ${data.votes.length} votes in ${searchFiles} files, ${apiFiles} API files, ${portraitCount} portraits; ${files} files in all`,
+    `[vahtija] ${pages} static pages, ${shards.pageCount * LOCALES.length} rendered on request from ${shardFiles} shard files, search index of ${data.votes.length} votes in ${searchFiles} files, ${apiFiles} API files, ${portraitCount} portraits; ${files} files in all`,
   );
   if (files > FREE_PLAN_FILES) {
     console.warn(
@@ -535,7 +535,7 @@ export async function build(): Promise<void> {
     );
   }
   console.log(
-    `[vahti] built (${source}) in ${ms} ms (database ${loaded} ms, pages ${ms - loaded} ms), peak ${peak} MB -> ${DIST}`,
+    `[vahtija] built (${source}) in ${ms} ms (database ${loaded} ms, pages ${ms - loaded} ms), peak ${peak} MB -> ${DIST}`,
   );
 }
 

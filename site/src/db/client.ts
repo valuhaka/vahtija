@@ -57,7 +57,7 @@ export async function openDatabase(
     const { openSqlite } = await import('./sqlite.ts');
     return withSchemaCache(openSqlite(target.path));
   } catch (error) {
-    console.warn(`[vahti] database unavailable (${target.engine}): ${describeError(error, target)}`);
+    console.warn(`[vahtija] database unavailable (${target.engine}): ${describeError(error, target)}`);
     return null;
   }
 }

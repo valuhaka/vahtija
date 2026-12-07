@@ -297,7 +297,7 @@ describe('layout', () => {
 
   it('has link preview tags with absolute URLs and the levels image', () => {
     const page = renderLanding('sv');
-    assert.match(page, /<meta property="og:title" content="Hur röstar dina beslutsfattare\? · Vahti">/);
+    assert.match(page, /<meta property="og:title" content="Hur röstar dina beslutsfattare\? · Vahtija">/);
     assert.ok(page.includes(`<meta property="og:url" content="${SITE_ORIGIN}/sv/">`));
     assert.ok(page.includes(`<meta property="og:image" content="${SITE_ORIGIN}/assets/og/levels.png">`));
     assert.match(page, /<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">/);
@@ -324,7 +324,7 @@ describe('hero and regions', () => {
     const page = renderLanding('fi');
     assert.match(page, /<h1 id="hero-heading" class="sr-only">Miten päättäjäsi äänestävät\?<\/h1>/);
     // The name links home; the menu has no separate front page entry.
-    assert.match(page, /<a class="brand" href="\/"><img class="brand-logo" src="\/assets\/logo\.svg" alt="" width="40" height="40"><span class="brand-name">Vahti<\/span><\/a>/);
+    assert.match(page, /<a class="brand" href="\/"><img class="brand-logo" src="\/assets\/logo\.svg" alt="" width="40" height="40"><span class="brand-name">Vahtija<\/span><\/a>/);
     assert.doesNotMatch(page, />Etusivu</);
     assert.doesNotMatch(page, /class="breadcrumbs"/);
   });
@@ -342,7 +342,7 @@ describe('hero and regions', () => {
     // No subtitles and no breadcrumbs.
     assert.doesNotMatch(page, /class="eyebrow"|class="lead"|class="breadcrumbs"/);
     assert.match(page, /<dt>Kokoukset<\/dt><dd>1<\/dd>/);
-    assert.match(page, /<title>Tampere · Vahti<\/title>/);
+    assert.match(page, /<title>Tampere · Vahtija<\/title>/);
     assert.match(page, /href="\/kokoukset\/8\/"/);
     assert.doesNotMatch(page, /href="\/kokoukset\/7\/"/);
     // The language switcher stays on the region.
@@ -395,7 +395,7 @@ describe('levels', () => {
 
   it('filters a level page and its drop-down to that level', () => {
     const page = renderHome('fi', data, { kind: 'level', level: 'county' });
-    assert.match(page, /<title>Hyvinvointialueet · Vahti<\/title>/);
+    assert.match(page, /<title>Hyvinvointialueet · Vahtija<\/title>/);
     assert.match(page, /<option value="\/hyvinvointialueet\/" selected data-placeholder>Kaikki hyvinvointialueet<\/option>/);
     assert.match(page, /<option value="\/luvn\/" data-aliases="Västra Nylands välfärdsområde">Länsi-Uudenmaan hyvinvointialue<\/option>/);
     assert.doesNotMatch(page, /<option value="\/eduskunta\/"/);
@@ -641,7 +641,7 @@ describe('representative page', () => {
     assert.match(page, /<figure class="portrait"><img src="\/assets\/portraits\/eduskunta\/9001.jpg" width="400" height="520" alt="Aino Esimerkki" decoding="async"><\/figure>/);
     assert.doesNotMatch(page, /<figcaption>/);
     assert.match(page, /data-share-open/);
-    assert.match(page, /value="https:\/\/havain.org\/edustajat\/aino-esimerkki\/" data-copy-source="link"/);
+    assert.match(page, /value="https:\/\/vahtija.fi\/edustajat\/aino-esimerkki\/" data-copy-source="link"/);
     assert.doesNotMatch(page, /role="tablist"|data-open-tab="1"/);
   });
 
@@ -1008,7 +1008,7 @@ describe('About contents', () => {
     ]);
     assert.match(page, /<section id="author"/);
     assert.match(page, /luka \[at\] havain \[dot\] org/);
-    assert.match(page, /<a href="https:\/\/luka\.ainias\.net" rel="external">Vahdin tekee Luka Ainias\.<\/a>/);
+    assert.match(page, /<a href="https:\/\/luka\.ainias\.net" rel="external">Vahtijan tekee Luka Ainias\.<\/a>/);
     assert.doesNotMatch(page, /class="breadcrumbs"/);
   });
 });

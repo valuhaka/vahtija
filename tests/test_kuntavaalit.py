@@ -21,7 +21,7 @@ def data(*lines):
 
 
 def dump(tmp_path, people_rows, ballots=()):
-    """A havain.org open data dump with the tables Known reads."""
+    """A vahtija.fi open data dump with the tables Known reads."""
     path = tmp_path / "vahti.sqlite"
     db = sqlite3.connect(path)
     db.execute("CREATE TABLE people (slug, uuid, given_names, family_name, party, eduskunta_id)")
@@ -88,7 +88,7 @@ def test_ids_reuse_county_councillors_and_mps(tmp_path):
     assert "Ojala" not in by_name  # not elected
     assert by_name["Virtanen"]["uuid"] == county_uuid
     assert by_name["Korhonen"]["uuid"] == "ballot-uuid"  # made from ballots in Pirkanmaa
-    # Elected to the county council but not on havain.org yet: the id the import will give.
+    # Elected to the county council but not on vahtija.fi yet: the id the import will give.
     assert by_name["Mäkelä"]["uuid"] == people.person_uuid("aluevaalit-2025:08:41")
     assert by_name["Mäkelä"]["role"] == "deputy"
     assert by_name["Lahtinen"]["uuid"] == "mp-uuid"

@@ -43,7 +43,7 @@ describe('open data dumps', () => {
       people: [],
       parties: [],
     };
-    const dir = await mkdtemp(join(tmpdir(), 'vahti-dumps-'));
+    const dir = await mkdtemp(join(tmpdir(), 'vahtija-dumps-'));
     const manifest = await writeDumps(dir, data, new Date('2026-11-25T00:00:00Z'));
     const csv = gunzipSync(await readFile(join(dir, 'ballots.csv.gz'))).toString('utf8');
     assert.equal(csv, 'vote_id,person,name,party,choice\r\n11,aalto,Aalto,SDP,yes\r\n11,,Björk,,no\r\n');
@@ -83,7 +83,7 @@ describe('open data dumps', () => {
       people: [],
       parties: [],
     };
-    const dir = await mkdtemp(join(tmpdir(), 'vahti-dumps-'));
+    const dir = await mkdtemp(join(tmpdir(), 'vahtija-dumps-'));
     const limit = 40_000;
     const manifest = await writeDumps(dir, data, new Date('2026-11-25T00:00:00Z'), limit);
     const textParts = manifest.files.filter((f) => f.part?.of_file === 'agenda_item_text-2025.csv.gz');
