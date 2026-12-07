@@ -32,6 +32,8 @@ export const SEGMENT = {
  * whatever else on the site changes.
  */
 export const VOTE_SEGMENT = 'aanestykset';
+/** The segment before a vote's address for its embed page, /upota/aanestykset/<uuid>/ (src/render/share.ts). */
+export const EMBED_SEGMENT = 'upota';
 
 /**
  * The English segments these pages had before. Links to them are shared, so
@@ -67,6 +69,11 @@ export function meetingPath(locale: Locale, id: number): string {
 /** URL path of a vote's own page, e.g. /sv/aanestykset/7fb0bca1-ebfd-57c4-ab26-57e57a57c18e/. */
 export function votePath(locale: Locale, uuid: string): string {
   return `${localePath(locale)}${VOTE_SEGMENT}/${uuid}/`;
+}
+
+/** URL path of a vote's embed page, e.g. /upota/aanestykset/7fb0bca1-ebfd-57c4-ab26-57e57a57c18e/. */
+export function voteEmbedPath(locale: Locale, uuid: string): string {
+  return `${localePath(locale)}${EMBED_SEGMENT}/${VOTE_SEGMENT}/${uuid}/`;
 }
 
 /**
@@ -204,6 +211,7 @@ export const RESERVED_SEGMENTS: readonly string[] = [
   'pagefind',
   ...Object.values(SEGMENT),
   VOTE_SEGMENT,
+  EMBED_SEGMENT,
   ...Object.values(OLD_SEGMENT),
   ...LOCALES,
   ...Object.values(LEVEL_SEGMENT),
@@ -282,7 +290,7 @@ function breadcrumbData(locale: Locale, crumbs: readonly Crumb[], self: string):
  * does not flash white, and marks the page as having JavaScript (the `js`
  * class), so what scripts fold is folded from the start. The toggle button is wired by src/client/theme.ts.
  */
-const THEME_BOOT = raw(`<script>
+export const THEME_BOOT = raw(`<script>
 document.documentElement.classList.add('js');
 try {
   var t = localStorage.getItem('vahti-theme');

@@ -19,6 +19,7 @@ Every address ends in `.json`. `/api/v1/` redirects to the index.
 | `/api/v1/votes/{year}.json` | Every vote held that year, with counts, outcome and source | File |
 | `/api/v1/meetings/{id}.json` | A meeting: agenda items with text, votes, named ballots with parties | Worker, from the meeting's shard; a file for big meetings |
 | `/api/v1/people/{slug}.json` | A person: seats, party history, links, every ballot | Worker, from the person's shard; a file for MPs and other big pages |
+| `/api/v1/votes/{uuid}.json` | A vote: its meeting, sides, parties and named ballots | Worker, from the vote's shard |
 
 A meeting or person record is the input of its page (`MeetingData`,
 `PersonData`), with `api` and `page` (the Finnish page's address) added. In a

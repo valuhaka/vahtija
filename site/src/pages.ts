@@ -25,7 +25,7 @@
  * request: one vote has at most a few hundred ballots.
  */
 import { LOCALES, type Locale } from './i18n/index.ts';
-import { SEGMENT, VOTE_SEGMENT } from './render/layout.ts';
+import { EMBED_SEGMENT, SEGMENT, VOTE_SEGMENT } from './render/layout.ts';
 import type { MeetingData } from './render/meeting.ts';
 import type { PersonData } from './render/person.ts';
 import type { VoteData } from './render/vote-page.ts';
@@ -99,18 +99,26 @@ export type PageRoute =
   | { kind: 'meeting'; locale: Locale; id: number; slash: boolean }
   | { kind: 'person'; locale: Locale; slug: string; slash: boolean }
   /** `named`: the address went on past the uuid (/aanestykset/<uuid>/some-words/), redirected to the uuid alone. */
-  | { kind: 'vote'; locale: Locale; uuid: string; slash: boolean; named: boolean };
+  /** `embed`: the vote's embed page, /upota/aanestykset/<uuid>/ (src/render/share.ts). */
+  | { kind: 'vote'; locale: Locale; uuid: string; slash: boolean; named: boolean; embed: boolean };
 
 const ROUTE = new RegExp(`^/(?:(sv|en)/)?(${SEGMENT.meetings}|${SEGMENT.people})/([a-z0-9-]+)(/?)$`);
 const VOTE_ROUTE = new RegExp(
-  `^/(?:(sv|en)/)?${VOTE_SEGMENT}/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:/([^/]+))?(/?)$`,
+  `^/(?:(sv|en)/)?(${EMBED_SEGMENT}/)?${VOTE_SEGMENT}/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:/([^/]+))?(/?)$`,
 );
 
 /** The meeting, person or vote page an address names, or null for any other address. */
 export function routeOf(pathname: string): PageRoute | null {
   const v = VOTE_ROUTE.exec(pathname.toLowerCase());
   if (v) {
-    return { kind: 'vote', locale: (v[1] ?? 'fi') as Locale, uuid: v[2]!, slash: v[4] === '/', named: Boolean(v[3]) };
+    return {
+      kind: 'vote',
+      locale: (v[1] ?? 'fi') as Locale,
+      uuid: v[3]!,
+      slash: v[5] === '/',
+      named: Boolean(v[4]),
+      embed: Boolean(v[2]),
+    };
   }
   const m = ROUTE.exec(pathname);
   if (!m) return null;

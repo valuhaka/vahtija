@@ -14,6 +14,7 @@
  *   /api/v1/meetings/{id}.json    a meeting: items, votes, named ballots
  *                                 (a very big one: ballots in parts, see meetingFiles)
  *   /api/v1/people/{slug}.json    a person: seats, parties, links, ballots
+ *   /api/v1/votes/{uuid}.json     a vote: its meeting, sides and named ballots
  *
  * The lists are files the build writes. A meeting or a person is the input
  * of its page: for the pages rendered on request it is already in a shard
@@ -29,7 +30,8 @@ import type { MeetingSummary, Party, Person, Region, VoteSummary } from './db/in
 import type { MeetingData } from './render/meeting.ts';
 import type { PartyBallot } from './parties.ts';
 import type { PersonData } from './render/person.ts';
-import { meetingPath, personPath } from './render/layout.ts';
+import type { VoteData } from './render/vote-page.ts';
+import { meetingPath, personPath, votePath } from './render/layout.ts';
 
 export const API_VERSION = 'v1';
 export const API_DIR = `api/${API_VERSION}`;
@@ -47,13 +49,21 @@ export function apiHeadersRule(): string {
   return `${API_PREFIX}/*\n  Access-Control-Allow-Origin: *\n`;
 }
 
-export type ApiRoute = { kind: 'index' } | { kind: 'meeting'; id: number } | { kind: 'person'; slug: string };
+export type ApiRoute =
+  | { kind: 'index' }
+  | { kind: 'meeting'; id: number }
+  | { kind: 'person'; slug: string }
+  | { kind: 'vote'; uuid: string };
 
 const ITEM_ROUTE = new RegExp(`^${API_PREFIX}/(meetings|people)/([a-z0-9-]+)\\.json$`);
+/** A vote by its uuid; votes/{year}.json beside it are list files. */
+const VOTE_ROUTE = new RegExp(`^${API_PREFIX}/votes/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\.json$`);
 
 /** The API address a path names, or null. Lists are files and never reach the Worker. */
 export function apiRouteOf(pathname: string): ApiRoute | null {
   if (pathname === API_PREFIX || pathname === `${API_PREFIX}/`) return { kind: 'index' };
+  const v = VOTE_ROUTE.exec(pathname);
+  if (v) return { kind: 'vote', uuid: v[1]! };
   const m = ITEM_ROUTE.exec(pathname);
   if (!m) return null;
   if (m[1] === 'meetings') return /^[0-9]{1,9}$/.test(m[2]!) ? { kind: 'meeting', id: Number(m[2]) } : null;
@@ -62,6 +72,10 @@ export function apiRouteOf(pathname: string): ApiRoute | null {
 
 export function apiMeetingFile(id: number): string {
   return `${API_DIR}/meetings/${id}.json`;
+}
+
+export function apiVoteUrl(origin: string, uuid: string): string {
+  return `${origin}${API_PREFIX}/votes/${uuid}.json`;
 }
 
 export function apiPersonFile(slug: string): string {
@@ -186,6 +200,21 @@ export function meetingFiles(data: MeetingData, origin: string, maxBytes: number
   return files;
 }
 
+/** A vote as the API gives it: its page input, ballots as in a meeting's record. */
+export function voteJson(data: VoteData, origin: string): string {
+  return JSON.stringify({
+    api: API_VERSION,
+    page: `${origin}${votePath('fi', data.vote.uuid!)}`,
+    meeting_url: `${origin}${API_PREFIX}/meetings/${data.meeting.id}.json`,
+    vote: data.vote,
+    meeting: data.meeting,
+    region: data.region ?? null,
+    siblings: data.siblings,
+    parties: partiesOf(data.ballots),
+    ballots: data.ballots.map(apiBallot),
+  });
+}
+
 /** A person as the API gives it. */
 export function personJson(data: PersonData, origin: string): string {
   return JSON.stringify({
@@ -256,6 +285,7 @@ export function* apiListFiles(lists: ApiLists, origin: string, meta: { version: 
         },
         items: {
           meeting: at('meetings/{id}.json'),
+          vote: at('votes/{uuid}.json'),
           person: at('people/{slug}.json'),
         },
       },
