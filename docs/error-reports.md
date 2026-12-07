@@ -33,7 +33,10 @@ is private, costs nothing, and is triaged in the dashboard you already use.
    (`https://<ref>.supabase.co`) and the **publishable** key
    (`sb_publishable_…`; a legacy `anon` key works too). Never the secret
    or service_role key.
-3. Give them to the Worker as secrets, from `site/`:
+3. Add them as repository secrets `REPORTS_URL` and `REPORTS_KEY`
+   (GitHub, **Settings > Secrets and variables > Actions**, next to the
+   Cloudflare ones), then run the deploy workflow. Each deploy hands them
+   to the Worker. Or set them on the Worker directly, from `site/`:
 
    ```sh
    npx wrangler secret put REPORTS_URL
@@ -42,6 +45,14 @@ is private, costs nothing, and is triaged in the dashboard you already use.
 
    Secrets stay across deploys. Until they are set, the form says it
    cannot save the report and shows the contact email instead.
+
+## When the form says it cannot save
+
+The answer has a header, `x-report-store`, that says why (the browser's
+network tab shows it after sending the form). `unconfigured`: the two secrets are not set on the Worker. `refused`:
+Supabase said no; `npx wrangler tail` from `site/` shows its answer. A
+`PGRST202` there means `submit_error_report` does not exist yet, so run
+`just prod db migrate`; a 401 means the key is wrong.
 
 Locally, `npm run serve` / `just site dev` store reports when `REPORTS_URL`
 and `REPORTS_KEY` are in the environment; otherwise they are only logged.
