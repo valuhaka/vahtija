@@ -27,6 +27,10 @@ aluevaalit *args: _contact
 kuntavaalit *args:
     {{ PEOPLE }} kuntavaalit "$@"
 
+# People split between a county and its municipalities, or an MP and a council (--apply merges)
+twins *args:
+    {{ PEOPLE }} twins "$@"
+
 # Everything stored about one person: just people show <slug, uuid or eduskunta:1093>
 show who:
     @{{ PEOPLE }} show "$1"

@@ -7,6 +7,7 @@
     vahti-people list [--org pirha] [--q name]
     vahti-people show <uuid | slug | eduskunta:1093>
     vahti-people merge <keep> <drop>    one human recorded as two people
+    vahti-people twins [--apply]        find (and merge) people split across councils
 
 See pipeline/people.py for how identities are built.
 """
@@ -141,6 +142,12 @@ def main(argv: list[str] | None = None) -> int:
     ls.add_argument("--q", help="part of a name")
     show = sub.add_parser("show", help="everything stored about one person")
     show.add_argument("ref", help="uuid, slug or identity (eduskunta:1093)")
+    twins = sub.add_parser(
+        "twins",
+        help="list people split between a county and its municipalities, or an MP and a"
+        " council (pipeline/people_twins.py)",
+    )
+    twins.add_argument("--apply", action="store_true", help="merge them")
     merge = sub.add_parser("merge", help="fold one person into another")
     merge.add_argument("keep")
     merge.add_argument("drop")
@@ -207,6 +214,17 @@ def main(argv: list[str] | None = None) -> int:
             return _list(db, args)
         elif args.command == "show":
             return _show(db, args.ref)
+        elif args.command == "twins":
+            from . import people_twins
+
+            found, ambiguous = people_twins.find(db)
+            print(people_twins.report(found, ambiguous))
+            if args.apply:
+                merged = people_twins.merge(db, found)
+                db.commit()
+                print(f"Merged {merged} people into {len(found)}.")
+            elif found:
+                print("Nothing changed. Run again with --apply to merge them.")
         elif args.command == "merge":
             keep, drop = people.find_person(db, args.keep), people.find_person(db, args.drop)
             if keep is None or drop is None:
