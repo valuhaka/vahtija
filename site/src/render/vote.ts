@@ -5,7 +5,7 @@
  */
 import { formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import type { Choice, Party, VoteSummary } from '../db/index.ts';
-import { dissents, type PartyBallot } from '../parties.ts';
+import { breaksRanks, type PartyBallot } from '../parties.ts';
 import { html, raw, type SafeHtml } from './html.ts';
 import { aboutPath, meetingPath, partyPath, personPath, voteHref, votePath } from './layout.ts';
 import type { Interest } from '../interest.ts';
@@ -270,7 +270,7 @@ ${CHOICES.map((c) => {
 })}
 </tr>
 ${(members ? inChoiceOrder(list, locale) : []).map((b) => {
-  const against = dissents(b);
+  const against = breaksRanks(b);
   return html`<tr class="group-member${against ? ' dissent' : ''}" data-group="${id}">
 <td data-sort="${b.name}">${memberName(b, locale)}${against && html` <span class="against">${t.againstMark}</span>`}</td>
 ${CHOICES.map((c) =>
@@ -311,11 +311,11 @@ ${withParty && html`<th scope="col" data-type="number">${t.against}</th>`}
 </tr></thead>
 <tbody>
 ${rows.map(
-  (b) => html`<tr${dissents(b) ? html` class="dissent"` : ''}>
+  (b) => html`<tr${breaksRanks(b) ? html` class="dissent"` : ''}>
 <td>${memberName(b, locale)}</td>
 ${withParty && html`<td>${ballotParty(b, locale)}</td>`}
 <td data-sort="${CHOICES.indexOf(b.choice)}">${t[b.choice]}</td>
-${withParty && html`<td class="against" data-sort="${dissents(b) ? 0 : 1}">${dissents(b) && t.againstMark}</td>`}
+${withParty && html`<td class="against" data-sort="${breaksRanks(b) ? 0 : 1}">${breaksRanks(b) && t.againstMark}</td>`}
 </tr>
 `,
 )}</tbody>

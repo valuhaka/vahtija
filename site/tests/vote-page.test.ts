@@ -6,7 +6,7 @@ import { VOTE_SHARDS, ShardWriter, routeOf, shardFileOf, voteShard } from '../sr
 import { PartyBook } from '../src/parties.ts';
 import { votePath } from '../src/render/layout.ts';
 import { CITE_STYLES, citations } from '../src/render/share.ts';
-import { blockRows, effectOf, renderVoteEmbed, renderVotePage, sidesOf, type VoteData } from '../src/render/vote-page.ts';
+import { blockRows, renderVoteEmbed, renderVotePage, sidesOf, type VoteData } from '../src/render/vote-page.ts';
 import { handle, type Env } from '../src/worker.ts';
 import { renderMeeting } from '../src/render/meeting.ts';
 
@@ -117,21 +117,6 @@ describe('vote pages', () => {
     assert.deepEqual([council.yes, council.no], ['Pohjaehdotus', 'Virtasen ehdotus']);
   });
 
-  it('says in plain words what the winning side did, or nothing', () => {
-    const s = (yes: string, no: string, context: string | null = null) => ({ yes, no, context });
-    const q = { outcome: 'yes' as const, question: '' };
-    assert.equal(effectOf(q, s('Mietintö', 'Mattilan ehdotus (vl)')), 'kept');
-    assert.equal(effectOf({ ...q, outcome: 'no' }, s('Mietintö', 'Mattilan ehdotus (vl)')), 'changed');
-    assert.equal(effectOf(q, s('Asian käsittelyä jatketaan', 'Asia palautetaan valmisteluun')), 'decidedNow');
-    assert.equal(effectOf({ ...q, outcome: 'no' }, s('Asian käsittelyä jatketaan', 'Asia palautetaan valmisteluun')), 'returned');
-    assert.equal(effectOf(q, s('Luottamus', 'Epäluottamus')), 'confidence');
-    assert.equal(effectOf({ ...q, outcome: 'no' }, s('Luottamus', 'Epäluottamus')), 'noConfidence');
-    assert.equal(effectOf({ ...q, question: 'Käsittelyn pohja' }, s('Mietintö', 'Vastalause')), 'basis');
-    assert.equal(effectOf(q, s('Hylkäävä ehdotus', 'Hyväksyvä ehdotus')), 'rejected');
-    assert.equal(effectOf(q, s('Virtasen ehdotus', 'Korhosen ehdotus')), null);
-    assert.equal(effectOf({ ...q, outcome: 'tie' }, s('Mietintö', 'Vastalause')), null);
-  });
-
   it('explains each procedure word once, in the page language', () => {
     const seen = new Set<string>();
     const first = withTerms('Mietintö ja vastalause, mietinnön mukaan', 'en', seen).__html;
@@ -146,13 +131,27 @@ describe('vote pages', () => {
     assert.match(page, /class="vote-side won"/);
     assert.match(page, /<dfn class="term"[^>]*>Mietintö<\/dfn>/);
     assert.match(page, /class="rebel"/);
-    assert.match(page, /<strong>Ei muutosta valmisteltuun ehdotukseen/);
+    assert.doesNotMatch(page, /voitti äänin|vote-story|vote-facts|vote-more/);
     assert.doesNotMatch(page, /side-parties|side-badge/);
     assert.match(page, /<div class="vote-side won">[\s\S]*?<div class="seat-squares" aria-hidden="true"><span class="seat-block" style="--cols:\d+"><i[^>]* style="background:#[0-9a-f]{6}"/);
-    assert.match(page, /<details class="vote-more">\n<summary>Puolueittain, nimetyt äänet ja lähteet<\/summary>/);
-    assert.match(page, /<div class="page-end-tools">\n<button type="button" class="share-open" hidden data-share-open>[\s\S]*<\/dialog>\n<a class="page-end-button report-button"/);
+    assert.match(page, /<\/figure>\n[\s\S]*?class="sortable compact ballot-table">/);
+    assert.match(page, /<div class="page-end-tools">\n<button type="button" class="share-open" hidden data-share-open>[\s\S]*<\/dialog>\n<a class="page-end-button report-button"[^>]*>[\s\S]*?<\/a>\n<a class="page-end-button icon-only" href="\/kokoukset\/5\/#v2" title="Koko kokous Vahdissa" aria-label="Koko kokous Vahdissa">[\s\S]*?<a class="page-end-button icon-only" href="https:\/\/example\.org\/vote\/55560" rel="external"/);
     assert.match(page, new RegExp(`https://havain.org/aanestykset/${UUID}/`));
     assert.match(page, /data:text\/csv/);
+  });
+
+  it('marks only those who voted the other way, not those who abstained', () => {
+    const book = new PartyBook([kok], []);
+    const ballots = book.resolve(
+      [
+        { vote_id: 2, name: 'Virtanen Matti', party: 'kok', choice: 'yes', person_id: null, person_slug: null },
+        { vote_id: 2, name: 'Korhonen Liisa', party: 'kok', choice: 'yes', person_id: null, person_slug: null },
+        { vote_id: 2, name: 'Nieminen Pekka', party: 'kok', choice: 'blank', person_id: null, person_slug: null },
+      ],
+      new Map([[vote.id, vote]]),
+    );
+    const page = renderVotePage('fi', { ...data(), ballots });
+    assert.doesNotMatch(page, /class="rebel"|class="dissent"|group-member dissent/);
   });
 
   it('stacks each party in a block of the fewest rows that fit the width', () => {

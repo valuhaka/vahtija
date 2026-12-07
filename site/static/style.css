@@ -2857,12 +2857,6 @@ html.night-mode {
   margin: 0 0 20px;
   max-width: 70ch;
 }
-.vote-lead {
-  font-size: 1.25rem;
-  line-height: 1.5;
-  max-width: 62ch;
-  margin: 0 0 28px;
-}
 
 .vote-sides {
   display: grid;
@@ -2955,32 +2949,12 @@ html.night-mode {
   border-radius: 2px;
   display: inline-block;
 }
+/* A rebel: a thin ring with a gap of page colour inside, kept within the 3px gap between squares. */
 .seat-squares i.rebel,
 .seat-legend i.rebel {
-  outline: 2px solid var(--text);
-  outline-offset: 1px;
-}
-.seat-legend i.rebel {
-  outline-offset: -1px;
-}
-.vote-more {
-  margin: 8px 0 0;
-  border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-}
-.vote-more > summary {
-  cursor: pointer;
-  color: var(--link);
-  padding: 12px 0;
-}
-.vote-more[open] > summary {
-  margin-bottom: 8px;
-}
-.vote-more > :last-child {
-  margin-bottom: 20px;
-}
-.vote-more > * + * {
-  margin-top: 24px;
+  outline: 1px solid var(--text);
+  outline-offset: 0;
+  box-shadow: inset 0 0 0 1px var(--page);
 }
 .seat-legend {
   display: flex;
@@ -3003,39 +2977,8 @@ html.night-mode {
   font-weight: 600;
   margin: 36px 0 10px;
 }
-.vote-story {
-  margin: 0 0 16px;
-  padding: 0 0 0 1.1em;
-  max-width: 70ch;
-  line-height: 1.55;
-}
-.vote-story li {
-  margin: 0 0 6px;
-}
-.vote-facts {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 6px 16px;
-  max-width: 76ch;
-  margin: 0 0 12px;
-  line-height: 1.5;
-}
-.vote-facts dt {
-  color: var(--muted);
-}
-.vote-facts dd {
-  margin: 0;
-}
-.vote-facts blockquote {
-  margin: 0;
-  padding-left: 12px;
-  border-left: 3px solid var(--rule-strong);
-}
 .vote-siblings {
   line-height: 1.8;
-}
-.vote-sources {
-  line-height: 1.7;
 }
 
 /* Glossary words (src/glossary.ts): dotted underline, the tip on hover or focus (a tap focuses). */
@@ -3078,19 +3021,9 @@ dfn.term:focus {
   .side-n {
     font-size: 2.25rem;
   }
-  .vote-lead {
-    font-size: 1.125rem;
-  }
   .seat-squares i {
     width: 9px;
     height: 9px;
-  }
-  .vote-facts {
-    grid-template-columns: 1fr;
-    gap: 2px;
-  }
-  .vote-facts dd {
-    margin-bottom: 8px;
   }
 }
 
@@ -3207,9 +3140,6 @@ dfn.term:focus {
   overflow: hidden;
 }
 
-.vote-lead strong {
-  font-weight: 500;
-}
 
 /* A page whose context line takes the breadcrumbs' place (a vote page). */
 .page-context {
@@ -3843,6 +3773,11 @@ main.content-page > :first-child {
   border-color: var(--link);
   color: var(--link-hover);
 }
+.page-end-button.icon-only {
+  justify-content: center;
+  width: 52px;
+  padding: 6px;
+}
 .page-end-tools > .share-open svg,
 .page-end-button svg {
   flex: none;
@@ -3851,6 +3786,22 @@ main.content-page > :first-child {
 }
 .page-end-tools {
   gap: 12px;
+}
+/* On a phone the report button is its flag alone, so all four buttons fit on one row. */
+@media (max-width: 480px) {
+  .page-end-tools:has(.icon-only) .report-button {
+    justify-content: center;
+    width: 52px;
+    padding: 6px;
+  }
+  .page-end-tools:has(.icon-only) .report-button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }
 @media (max-width: 720px) {
   .table-panel .vote-filters input[type='search'] {
