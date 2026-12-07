@@ -26,3 +26,7 @@ bodies *args:
 # Board members named on municipal websites
 boards *args:
     uv run python scripts/scout_municipal_boards.py "$@"
+
+# How far back each council's and board's meetings go online (docs/history-depth.md)
+history *args:
+    uv run python scripts/scout_history_depth.py "$@"
