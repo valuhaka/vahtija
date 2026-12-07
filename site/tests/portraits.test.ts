@@ -16,7 +16,7 @@ describe('portraits', () => {
       source: 'eduskunta',
       credit: 'Kuva: Eduskunta',
       people: {
-        '1432': { key: 'portraits/eduskunta/1432.jpg', width: 400, height: 520 },
+        '1432': { key: 'portraits/eduskunta/1432.jpg', width: 590, height: 866 },
         '77': { key: 'portraits/eduskunta/77.jpg', width: 400, height: 520, credit: 'Kuva: Jane Doe' },
         '9': { key: 'portraits/eduskunta/9.jpg', width: 400, height: 520 },
         '10': { key: 'portraits/eduskunta/77.jpg' },
@@ -35,7 +35,8 @@ describe('portraits', () => {
   it('finds a person by identifier and gives the page a site path', () => {
     const found = portraitOf([{ scheme: 'kuntavaalit', value: 'x' }, { scheme: 'eduskunta', value: '1432' }], map);
     assert.ok(found);
-    assert.deepEqual(publicPortrait(found), { src: '/assets/portraits/eduskunta/1432.jpg', width: 400, height: 520, credit: 'Kuva: Eduskunta' });
+    // Served at 264 px wide (twice the frame), its height in proportion.
+    assert.deepEqual(publicPortrait(found), { src: '/assets/portraits/eduskunta/1432.jpg', width: 264, height: 387, credit: 'Kuva: Eduskunta' });
     assert.equal(portraitOf([{ scheme: 'eduskunta', value: '9' }], map), null);
   });
 

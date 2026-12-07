@@ -13,8 +13,9 @@
  */
 import { robotsTxt, sitemapFiles, type PagePath } from '../src/sitemap.ts';
 import { existsSync } from 'node:fs';
-import { copyFile, cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import sharp from 'sharp';
 import { loadPortraits, portraitOf, publicPortrait } from '../src/portraits.ts';
 import { fileURLToPath } from 'node:url';
 import type { AgendaItem, CoverageSpan, Party, Person, VoteBallot, VoteSummary } from '../src/db/index.ts';
@@ -349,7 +350,8 @@ export async function build(): Promise<void> {
     const found = portraitOf(person.identifiers, portraits);
     if (found) {
       await mkdir(dirname(join(DIST, found.out)), { recursive: true });
-      await copyFile(found.file, join(DIST, found.out));
+      // The page shows it 132 px wide: serve a small JPEG, not the ~360 KB original.
+      await sharp(found.file).resize({ width: found.width }).jpeg({ quality: 82, mozjpeg: true }).toFile(join(DIST, found.out));
       portraitCount++;
     }
     const input: PersonData = { person, ballots: ballotsOf.get(person.id) ?? [], portrait: found && publicPortrait(found) };
