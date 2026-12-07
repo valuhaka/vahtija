@@ -6,7 +6,9 @@ import yaml
 from pipeline import people, people_links, people_twins
 from pipeline.raw_store import Index
 
-COUNTY_OF = {"tuusula": "keusote", "parikkala": "eksote", "tampere": "pirha"}
+COUNTY_OF = {
+    "tuusula": "keusote", "parikkala": "eksote", "tampere": "pirha", "ypaja": "omahame",
+}  # fmt: skip
 
 
 def _org(db, slug, kind):
@@ -42,6 +44,7 @@ def test_twins_across_county_municipality_and_eduskunta(tmp_path):
             ("keusote", "county"), ("eksote", "county"), ("pirha", "county"),
             ("tuusula", "municipality"), ("parikkala", "municipality"),
             ("tampere", "municipality"), ("ristijarvi", "municipality"),
+            ("ypaja", "municipality"),
             ("eduskunta", "parliament"),
         ]
     }  # fmt: skip
@@ -74,6 +77,11 @@ def test_twins_across_county_municipality_and_eduskunta(tmp_path):
     v1 = _person(db, ("eduskunta", "2"), "Matti", "Virtanen", "eduskunta", kok)
     v2 = _person(db, ("ballot:pirha", "matti virtanen"), "Matti", "Virtanen", "ballot", sd)
 
+    # Koponen: an MP on the Ypäjä council is not Keusote's Ari Koponen.
+    p1 = _person(db, ("eduskunta", "3"), "Ari", "Koponen", "eduskunta", kok)
+    _seat(db, p1, orgs["ypaja"], "municipality", kok)
+    p2 = _person(db, ("ballot:keusote", "ari koponen"), "Ari", "Koponen", "ballot", kok)
+
     twins, ambiguous = people_twins.find(db, COUNTY_OF)
     pairs = {t.keep.id: sorted(d.id for d in t.drop) for t in twins}
     assert pairs == {a2: [a1], j1: sorted([j2, j3])}
@@ -91,7 +99,7 @@ def test_twins_across_county_municipality_and_eduskunta(tmp_path):
     assert people.apply_overrides(db, yaml_file)["merged"] == 3
     db.commit()
     left = {r[0] for r in db.execute("SELECT id FROM person").fetchall()}
-    assert left == {a2, k1, k2, j1, t1, t2, v1, v2}
+    assert left == {a2, k1, k2, j1, t1, t2, v1, v2, p1, p2}
     slug = db.execute("SELECT slug FROM person WHERE id = ?", (a2,)).fetchone()[0]
     assert slug == "aarno-jarvinen"
     assert people.find_person(db, "ballot:keusote:aarno jarvinen") == a2

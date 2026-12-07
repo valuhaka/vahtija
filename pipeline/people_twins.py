@@ -11,7 +11,9 @@ Two people with the same name are taken for one human when
 - one is tied to a wellbeing county and the other to a municipality inside
   it (docs/municipalities/councils-2025.csv), or one is an MP and the other
   is not, and
-- their parties agree: neither has a recorded party, or they share one.
+- their parties agree: neither has a recorded party, or they share one, and
+- they live in one place: one municipal council at most, and a county
+  council only of the county that municipality is in.
 
 Pairs that share a person are joined (an MP on a county council and on a
 municipal council is three people). A group is left alone when it has two
@@ -102,7 +104,7 @@ def _people(db: Connection) -> dict[str, list[Who]]:
 
 def _why(a: Who, b: Who, county_of: dict[str, str]) -> str | None:
     """Why ``a`` and ``b`` are one human, or None."""
-    if not _compatible([a, b]):
+    if not _compatible([a, b], county_of):
         return None
     if a.mp or b.mp:
         return "MP"
@@ -119,15 +121,22 @@ def _rank(w: Who) -> tuple:
     return (not w.mp, w.source == "ballot", w.id)
 
 
-def _compatible(group: list[Who]) -> bool:
-    """No two MPs, no shared organisation, no two parties that disagree."""
+def _compatible(group: list[Who], county_of: dict[str, str]) -> bool:
+    """No two MPs, no shared organisation, no two parties that disagree, and
+    one place to live: a councillor sits on one municipal council and, if on
+    a county council, on that of the county the municipality is in (an MP
+    with a seat in Ypäjä is not Keusote's councillor of the same name)."""
     for i, a in enumerate(group):
         for b in group[i + 1 :]:
             if (a.mp and b.mp) or a.orgs & b.orgs:
                 return False
             if a.parties and b.parties and not a.parties & b.parties:
                 return False
-    return True
+    counties = set(county_of.values())
+    orgs = {o for w in group for o in w.orgs}
+    municipalities = {o for o in orgs if o in county_of and o not in counties}
+    places = {county_of[m] for m in municipalities} | (orgs & counties)
+    return len(municipalities) <= 1 and len(places) <= 1
 
 
 def find(db: Connection, county_of: dict[str, str] | None = None) -> tuple[list[Twin], list[str]]:
@@ -158,7 +167,7 @@ def find(db: Connection, county_of: dict[str, str] | None = None) -> tuple[list[
         for group in groups.values():
             if len(group) < 2:
                 continue
-            if not _compatible(group):
+            if not _compatible(group, county_of):
                 ambiguous.append(group[0].name)
                 continue
             group.sort(key=_rank)
