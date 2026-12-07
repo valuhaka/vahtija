@@ -1,6 +1,6 @@
 [project]
 name = "vahti-pipeline"
-version = "0.2.1"
+version = "0.3.1"
 description = "Vahti: collect municipal and wellbeing-county meeting documents"
 requires-python = ">=3.12"
 license = "AGPL-3.0-or-later"

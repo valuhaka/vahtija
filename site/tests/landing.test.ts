@@ -49,7 +49,7 @@ describe('language menu', () => {
     assert.match(data, /<a href="\/edustajat\/" lang="fi" hreflang="fi" aria-current="page"><span class="lang-code" aria-hidden="true">FI<\/span>/);
     assert.match(data, /<span class="lang-off" lang="sv" aria-disabled="true">[^\n]*<span class="lang-note">Uppgifterna är ännu inte översatta<\/span>/);
     assert.doesNotMatch(data, /hreflang="sv"/);
-    assert.match(data, /<div class="lang-banner" lang="en" data-lang-note="en" hidden>/);
+    assert.match(data, /<div class="lang-banner" lang="en" data-lang-note="en" data-lang-pages=" tietoa haku virheilmoitus" hidden>/);
     const front = renderLanding('fi');
     assert.match(front, /<a href="\/sv\/" lang="sv" hreflang="sv">[^\n]*<span class="lang-note">Uppgifterna/);
     assert.doesNotMatch(front, /lang-off|data-lang-note/);

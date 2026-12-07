@@ -200,6 +200,32 @@ CHECKS: list[Check] = [
             GROUP BY a.id, b.id ORDER BY 1, a.id""",
     ),
     Check(
+        "person-name-suspect",
+        "warn",
+        "people whose name looks misread: one word, all capitals, initials, digits or"
+        " punctuation, a role or a party in it (likely: same family name in the same place)",
+        rf"""WITH {_PERSON_ORGS},
+              odd AS (
+                SELECT p.id, p.slug, p.source, p.display_name, p.family_name,
+                       CASE WHEN p.display_name !~ '\s' THEN 'one word'
+                            WHEN p.display_name = upper(p.display_name) THEN 'capitals'
+                            WHEN p.display_name ~ '[0-9/()§:;,]' THEN 'characters'
+                            WHEN p.display_name ~* ('\m(pj|vpj|puheenjohtaja|varapuheenjohtaja'
+                                 || '|jäsen|varajäsen|sihteeri|esittelijä|kok|sd|sdp|ps|kesk'
+                                 || '|vihr|vas|rkp|kd|liik)\M') THEN 'role or party'
+                            WHEN p.display_name ~ '(^|\s)\w\.?(\s|$)' THEN 'initial' END AS why
+                  FROM person p)
+           SELECT o.why, o.slug, o.source,
+                  (SELECT count(*) FROM roster_member rm WHERE rm.person_id = o.id) AS ballots,
+                  (SELECT string_agg(DISTINCT org, ' ') FROM po WHERE po.person_id = o.id) AS orgs,
+                  (SELECT string_agg(DISTINCT q.slug, ' ') FROM person q
+                     JOIN po a ON a.person_id = q.id
+                     JOIN po b ON b.person_id = o.id AND b.org = a.org
+                    WHERE q.id <> o.id AND lower(q.family_name) = lower(o.family_name)
+                      AND q.display_name ~ '\s') AS likely
+             FROM odd o WHERE o.why IS NOT NULL ORDER BY o.why, o.slug""",
+    ),
+    Check(
         "person-duplicate-name",
         "info",
         "people with the same name anywhere (namesakes, or one person split across organisations)",

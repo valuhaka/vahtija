@@ -15,6 +15,10 @@ Two people with the same name are taken for one human when
 - they live in one place: one municipal council at most, and a county
   council only of the county that municipality is in.
 
+A person made from a family name alone ("Uusitalo", from minutes that print
+no given name) is joined to the one person of that family name with a full
+name in the same organisation, when there is exactly one.
+
 Pairs that share a person are joined (an MP on a county council and on a
 municipal council is three people). A group is left alone when it has two
 MPs, two people tied to the same organisation (two councillors of one
@@ -44,6 +48,7 @@ class Who:
     slug: str
     source: str
     name: str
+    family: str
     orgs: set[str]
     parties: set[int]
     mp: bool
@@ -62,19 +67,15 @@ def county_of_municipality(path: Path = COUNCILS_CSV) -> dict[str, str]:
         return {r["slug"]: r["county"] for r in csv.DictReader(fh) if r["county"]}
 
 
-def _people(db: Connection) -> dict[str, list[Who]]:
-    """Everyone who shares a name with someone, by name key."""
-    by_name: dict[str, list[Who]] = defaultdict(list)
-    for pid, slug, source, name, party in db.execute(
-        "SELECT id, slug, source, display_name, party_id FROM person"
+def _people(db: Connection) -> dict[int, Who]:
+    """Everyone, with their organisations, parties and whether an MP."""
+    who: dict[int, Who] = {}
+    for pid, slug, source, name, family, party in db.execute(
+        "SELECT id, slug, source, display_name, family_name, party_id FROM person"
     ).fetchall():
-        by_name[name_key(name)].append(
-            Who(pid, slug, source, name, set(), {party} if party else set(), False)
+        who[pid] = Who(
+            pid, slug, source, name, name_key(family), set(), {party} if party else set(), False
         )
-    by_name = {k: v for k, v in by_name.items() if len(v) > 1}
-    who = {w.id: w for ws in by_name.values() for w in ws}
-    if not who:
-        return {}
     for pid, org in db.execute(
         "SELECT m.person_id, o.slug FROM membership m JOIN organisation o"
         " ON o.id = m.organisation_id"
@@ -99,7 +100,29 @@ def _people(db: Connection) -> dict[str, list[Who]]:
         if pid in who:
             who[pid].mp = True
             who[pid].orgs.discard("eduskunta")
-    return by_name
+    return who
+
+
+def _short_names(who: dict[int, Who], taken: set[int]) -> list[Twin]:
+    """People made from a family name alone ('Uusitalo') who have exactly
+    one person of that family name and a full name in one of their
+    organisations, with parties that agree."""
+    full: dict[str, list[Who]] = defaultdict(list)
+    for w in who.values():
+        if len(name_key(w.name).split()) > 1:
+            full[w.family].append(w)
+    twins = []
+    for w in sorted(who.values(), key=lambda w: w.slug):
+        if w.id in taken or w.source != "ballot" or len(name_key(w.name).split()) != 1:
+            continue
+        fits = [
+            c
+            for c in full.get(w.family, [])
+            if c.orgs & w.orgs and not (c.parties and w.parties and not c.parties & w.parties)
+        ]
+        if len(fits) == 1:
+            twins.append(Twin(fits[0], [w], ["family name only, same council"]))
+    return twins
 
 
 def _why(a: Who, b: Who, county_of: dict[str, str]) -> str | None:
@@ -144,7 +167,11 @@ def find(db: Connection, county_of: dict[str, str] | None = None) -> tuple[list[
     county_of = county_of_municipality() if county_of is None else county_of
     twins: list[Twin] = []
     ambiguous: list[str] = []
-    for _key, ws in sorted(_people(db).items()):
+    who = _people(db)
+    by_name: dict[str, list[Who]] = defaultdict(list)
+    for w in who.values():
+        by_name[name_key(w.name)].append(w)
+    for _key, ws in sorted((k, v) for k, v in by_name.items() if len(v) > 1):
         # Join the pairs that fit into groups: an MP on a county council and
         # on a municipal council is three people that are one.
         parent = {w.id: w.id for w in ws}
@@ -173,6 +200,8 @@ def find(db: Connection, county_of: dict[str, str] | None = None) -> tuple[list[
             group.sort(key=_rank)
             reasons = sorted({r for w in group for r in why[w.id]})
             twins.append(Twin(group[0], group[1:], reasons))
+    taken = {w.id for t in twins for w in (t.keep, *t.drop)}
+    twins += _short_names(who, taken)
     return twins, ambiguous
 
 

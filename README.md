@@ -52,6 +52,19 @@ just init        # first time: dependencies, a local Postgres, migrations, .env
 just pipeline    # collect what is new, process it, extract votes, into the database
 ```
 
+On Windows, install [Git for Windows](https://git-scm.com/download/win):
+the recipes run in its bash, from PowerShell or Git Bash. Plain `bash` in
+PowerShell is WSL's launcher, so the justfiles name
+`C:/Program Files/Git/bin/bash.exe` instead. If Git is installed elsewhere,
+pass your bash to just, e.g. with a function in your PowerShell profile
+(`notepad $PROFILE`):
+
+```powershell
+function vjust { just --shell "D:/Tools/Git/bin/bash.exe" --shell-arg -euo --shell-arg pipefail --shell-arg -c @args }
+```
+
+`just pipeline` is the exception: it is one bash script, so run it from Git Bash.
+
 `just pipeline` is the one command that brings the database up to date. It
 collects every meeting of every enabled source that is not stored yet,
 extracts the text, splits it into agenda items, flags possible votes, sends
@@ -107,7 +120,7 @@ alone lists that group. Words after a command go to the CLI it runs:
 | `just collect history` | Every meeting the sites list, all years, ignoring `since` |
 | `just collect counties` | Every wellbeing-county council with an adapter |
 | `just smoke` / `just smoke run <id>` / `just smoke counties` | Live check of every source / of the sources given / of every council: list the meetings and fetch a few documents of the newest; prints a table and exits 1 if any failed (nothing is stored) |
-| `just people` | List representatives (`just people list --org pirha --q virtanen`); `just people update` links ballots to people offline, `just people eduskunta` fetches the MP roster (`just pipeline` runs it; `--all` for every MP since 1907), `just people aluevaalit` takes county councillors and their parties from the 2025 county election results (minutes seldom print a party; `just pipeline` runs it before step 3, so the vote extractor gets each council's members with their ids, and merges MPs who also sit on a county council), `just people show <slug>` prints everything stored about one person, `just people twins` lists people split between a county and its municipalities or an MP and a council (`--write` records them in `pipeline/config/people.yaml`), `just people same <who> <other>` and `just people alias <who> "<name>"` record a join or another name there, `just people unlink <who>` lets a person's ballots link again |
+| `just people` | List representatives (`just people list --org pirha --q virtanen`); `just people update` links ballots to people offline, `just people eduskunta` fetches the MP roster (`just pipeline` runs it; `--all` for every MP since 1907), `just people aluevaalit` takes county councillors and their parties from the 2025 county election results (minutes seldom print a party; `just pipeline` runs it before step 3, so the vote extractor gets each council's members with their ids, and merges MPs who also sit on a county council), `just people show <slug>` prints everything stored about one person, `just people twins` lists people split between a county and its municipalities or an MP and a council, and people made from a family name alone who have one full-name match on their council (`--write` records them in `pipeline/config/people.yaml`), `just people same <who> <other>` and `just people alias <who> "<name>"` record a join or another name there, `just people unlink <who>` lets a person's ballots link again |
 | `just process` | Step 2: extract, split and filter, offline |
 | `just process text` | Text from new documents only (`--redo error` retries failures) |
 | `just process ocr` | Retry `needs_ocr` documents with local Tesseract |
@@ -156,7 +169,7 @@ just smoke run varha-aluevaltuusto      # one council, with the error in full
 just collect counties                   # then collect every council that passed
 ```
 
-Without just (e.g. on Windows), the same thing is
+Without just, the same thing is
 `uv sync` then `uv run vahti-backfill pirha-aluevaltuusto [--limit 1]`;
 in PowerShell set the contact with `$env:VAHTI_CONTACT="you@example.org"`.
 

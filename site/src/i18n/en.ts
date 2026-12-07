@@ -6,7 +6,7 @@ export const en: Dictionary = {
     name: 'Vahti',
     tagline: 'How decision-makers vote in Parliament, wellbeing services counties and municipalities',
     previewAlt:
-      "Vahti's front page: How do your representatives vote? Parliament, wellbeing services counties, municipalities, parties and representatives.",
+      'Parliament’s seats by party, and each municipality’s largest party on the map.',
   },
   seo: {
     website: 'Vahti collects the votes in Finland’s Parliament, wellbeing services counties and municipalities from their minutes, and who voted how.',
@@ -30,6 +30,7 @@ export const en: Dictionary = {
     people: 'Representatives',
     parties: 'Parties',
     about: 'About',
+    search: 'Search',
   },
   theme: {
     toDark: 'Night mode',
@@ -296,7 +297,6 @@ export const en: Dictionary = {
     filterPeople: 'Filter representatives',
     fromMinutesNote: 'This profile is built from the names printed in the minutes. Names are written in different ways, so people with the same name may have been joined, or one person split in two.',
     officialName: 'Full name',
-    aboutHeading: 'About',
     born: 'Born',
     homeMunicipality: 'Home municipality',
     profession: 'Profession',
@@ -307,7 +307,7 @@ export const en: Dictionary = {
     ballotDates: 'Where a role is inferred from votes, the period is the first and last vote seen.',
     identityHeading: 'Names and ids',
     alsoWritten: 'Also written as',
-    vahtiId: 'Vahti id',
+    vahtiId: 'Vahtija ID',
     eduskuntaId: 'Eduskunta person number',
     phone: 'Phone',
     official: 'Profile',
@@ -336,6 +336,7 @@ export const en: Dictionary = {
     voteCount: 'Recorded votes',
     attendance: 'Attendance',
     partyLine: 'With party majority',
+    days: 'Days in office',
     votesHeading: 'Recorded votes',
     votesIntro:
       'Every vote held while this person had a seat, and how they voted. Each row links to the minutes.',
@@ -583,6 +584,24 @@ export const en: Dictionary = {
     none: 'No matches.',
     more: 'Show more',
     unavailable: 'Search is not available right now.',
+  },
+  siteSearch: {
+    placeholder: 'Search pages, parties and representatives',
+    /** The first row of the header's search; {q} is what was typed. */
+    allVotes: 'Search all votes for “{q}”',
+    none: 'No matches',
+  },
+  searchPage: {
+    title: 'Search',
+    description: 'Search Vahti\'s votes, parties and representatives.',
+    filters: 'Filters',
+    allParties: 'All parties',
+    anySide: 'Any stance',
+    allLevels: 'All levels',
+    allPlaces: 'All places',
+    from: 'From',
+    to: 'To',
+    reset: 'Clear filters',
   },
   report: {
     link: 'Report an error',

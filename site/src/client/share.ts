@@ -70,11 +70,33 @@ function escapeAttr(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+/**
+ * A page whose address changes as it is used (the search page) shares the
+ * address as it is now: the link to copy, the share sheet's and every
+ * service's link.
+ */
+let shared: string | undefined;
+function liveUrl(): void {
+  if (!dialog?.dataset.liveUrl) return;
+  const before = shared ?? dialog.dataset.liveUrl;
+  const now = location.href;
+  shared = now;
+  if (before === now) return;
+  const link = dialog.querySelector<HTMLInputElement>('[data-copy-source="link"]');
+  if (link) link.value = now;
+  const native = dialog.querySelector<HTMLElement>('[data-native-share]');
+  if (native) native.dataset.url = now;
+  for (const a of dialog.querySelectorAll<HTMLAnchorElement>('.share-services a')) {
+    a.href = a.href.split(encodeURIComponent(before)).join(encodeURIComponent(now));
+  }
+}
+
 if (dialog && openButton && typeof dialog.showModal === 'function') {
   today();
   openButton.hidden = false;
   openButton.addEventListener('click', (event) => {
     const target = (event.target as Element).closest<HTMLElement>('[data-open-tab]');
+    liveUrl();
     dialog.showModal();
     selectTab(Number(target?.dataset.openTab ?? 0));
   });

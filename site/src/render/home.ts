@@ -126,6 +126,8 @@ interface Choice {
   /** Other names to match in the drop-down's search (src/aliases.ts). */
   aliases?: string[];
   selected: boolean;
+  /** The default choice ("Kaikki kunnat"): the drop-down's ghost text while chosen (src/client/combo-select.ts). */
+  placeholder?: boolean;
 }
 
 /**
@@ -153,12 +155,12 @@ function regionSelect(
     };
   });
   if (inLevel.length > 1) {
-    choices.unshift({ href: levelPath(locale, level), label: allLabel, selected: current === null });
+    choices.unshift({ href: levelPath(locale, level), label: allLabel, selected: current === null, placeholder: true });
   }
   // No visible label: the first option says what to choose (e.g. "Valitse hyvinvointialue").
   return html`<div class="region-select">
 <select id="region" data-region-select aria-label="${t.region.label}" title="${t.region.label}">
-${choices.map((c) => html`<option value="${c.href}"${c.aliases?.length ? html` data-aliases="${c.aliases.join('|')}"` : ''}${c.selected ? raw(' selected') : ''}>${c.label}</option>\n`)}</select>
+${choices.map((c) => html`<option value="${c.href}"${c.aliases?.length ? html` data-aliases="${c.aliases.join('|')}"` : ''}${c.selected ? raw(' selected') : ''}${c.placeholder ? raw(' data-placeholder') : ''}>${c.label}</option>\n`)}</select>
 <noscript><ul class="region-links">${choices.map((c) => html`<li><a href="${c.href}">${c.label}</a></li>`)}</ul></noscript>
 </div>`;
 }

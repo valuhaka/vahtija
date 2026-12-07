@@ -13,7 +13,7 @@ import { html, raw, type SafeHtml } from './html.ts';
 import { layout, type LayoutProps } from './layout.ts';
 import { shareBox, type ShareBox } from './share.ts';
 
-const FLAG_ICON = raw(
+export const FLAG_ICON = raw(
   '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M5 2.5v15M5 3.5h9.5l-2 3.5 2 3.5H5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
 );
 

@@ -11,6 +11,16 @@
  * forms that read it work as before. Without JavaScript the plain <select>
  * is shown. Loaded last on a page, after the scripts that set a select's
  * value from the URL.
+ *
+ * A select's default choice ("Kaikki puolueet": the option with an empty
+ * value, or one marked data-placeholder) is the box's ghost text, not text
+ * in it: while it is chosen the box is empty and shows it as a placeholder,
+ * so there is nothing to select or copy and typing starts from nothing. It
+ * stays in the list, so it can be picked again.
+ *
+ * A text box with a <datalist> (suggestions for free text) gets the same
+ * list instead of the browser's own: it narrows as you type, and arrow keys
+ * and Enter pick a suggestion, but the box keeps whatever is typed.
  */
 import { matches } from './fold.ts';
 
@@ -96,11 +106,19 @@ function enhance(select: HTMLSelectElement): void {
   select.tabIndex = -1;
   select.setAttribute('aria-hidden', 'true');
 
+  // The default choice is ghost text: shown as the placeholder while it is chosen.
+  const ghost = [...select.options].find((o) => o.value === '' || o.hasAttribute('data-placeholder')) ?? null;
+  if (ghost) input.placeholder = ghost.text;
+
   let active = -1;
   const shown = () => rows.filter((r) => !r.li.hidden);
-  const current = () => select.options[select.selectedIndex]?.text ?? '';
+  const current = () => {
+    const option = select.options[select.selectedIndex];
+    return !option || option === ghost ? '' : option.text;
+  };
   const sync = () => {
     input.value = current();
+    wrap.classList.toggle('empty', input.value === '');
     rows.forEach((r) => r.li.setAttribute('aria-selected', String(r.option.selected)));
   };
   const setActive = (i: number) => {
@@ -193,4 +211,101 @@ function enhance(select: HTMLSelectElement): void {
   sync();
 }
 
+/**
+ * A text box's suggestions (its <datalist>) in the same list as the
+ * drop-downs. The datalist may change while the page is open (the search
+ * card's term box lists parties, places or years by field), so its options
+ * are read each time the list opens or the text changes.
+ */
+function suggest(input: HTMLInputElement, source: HTMLDataListElement): void {
+  const n = ++counter;
+  const list = document.createElement('ul');
+  list.className = 'combo-list';
+  list.id = `combo-list-${n}`;
+  list.setAttribute('role', 'listbox');
+  list.hidden = true;
+  input.removeAttribute('list');
+  input.autocomplete = 'off';
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-expanded', 'false');
+  input.setAttribute('aria-controls', list.id);
+  const wrap = document.createElement('div');
+  wrap.className = 'combo combo-free';
+  input.before(wrap);
+  wrap.append(input, list);
+
+  let items: HTMLLIElement[] = [];
+  let active = -1;
+  const setActive = (i: number) => {
+    items[active]?.classList.remove('active');
+    active = i;
+    const li = items[i];
+    if (li) {
+      li.classList.add('active');
+      input.setAttribute('aria-activedescendant', li.id);
+      li.scrollIntoView({ block: 'nearest' });
+    } else input.removeAttribute('aria-activedescendant');
+  };
+  const close = () => {
+    list.hidden = true;
+    wrap.classList.remove('open');
+    input.setAttribute('aria-expanded', 'false');
+    setActive(-1);
+  };
+  const draw = () => {
+    const query = input.value.trim();
+    const values = [...source.options].map((o) => o.value).filter((v) => v && matches(v, query) && v !== query);
+    items = values.slice(0, 50).map((v, i) => {
+      const li = document.createElement('li');
+      li.id = `combo-${n}-${i}`;
+      li.setAttribute('role', 'option');
+      li.textContent = v;
+      return li;
+    });
+    list.replaceChildren(...items);
+    active = -1;
+    input.removeAttribute('aria-activedescendant');
+    const open = items.length > 0 && document.activeElement === input;
+    list.hidden = !open;
+    wrap.classList.toggle('open', open);
+    input.setAttribute('aria-expanded', String(open));
+  };
+  const pick = (li: HTMLLIElement | undefined) => {
+    if (!li) return;
+    input.value = li.textContent ?? '';
+    close();
+  };
+  input.addEventListener('focus', draw);
+  input.addEventListener('input', draw);
+  input.addEventListener('blur', close);
+  // Its field changed the suggestions: show the new ones.
+  new MutationObserver(() => {
+    if (document.activeElement === input) draw();
+  }).observe(source, { childList: true });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (list.hidden) return draw();
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      setActive(Math.max(-1, Math.min(items.length - 1, active + step)));
+    } else if (e.key === 'Enter' && !list.hidden && active >= 0) {
+      // A highlighted suggestion is picked; otherwise Enter does what it always does.
+      e.preventDefault();
+      pick(items[active]);
+    } else if (e.key === 'Escape' && !list.hidden) {
+      e.preventDefault();
+      close();
+    }
+  });
+  list.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    pick((e.target as Element).closest<HTMLLIElement>('li[role="option"]') ?? undefined);
+  });
+}
+
 for (const select of document.querySelectorAll<HTMLSelectElement>('select:not([multiple])')) enhance(select);
+for (const input of document.querySelectorAll<HTMLInputElement>('input[list]')) {
+  const source = input.list;
+  if (source) suggest(input, source);
+}
