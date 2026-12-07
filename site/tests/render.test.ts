@@ -831,9 +831,16 @@ describe('representative page', () => {
       assert.match(page, /<td data-sort="0">Eduskunta<\/td>\n<td><a href="\/eduskunta\/">Eduskunta<\/a><\/td>/);
       assert.match(page, /<td data-sort="Oja Olli">Olli Oja<\/td>\n<td data-sort="0">Eduskunta<\/td>/);
       assert.match(page, /<td data-sort="1">Hyvinvointialue<\/td>\n<td><a href="\/pirha\/">Pirkanmaan hyvinvointialue<\/a><\/td>/);
-      assert.match(page, /<td class="num" data-sort="\d+">\d+<\/td>\n<td class="num" data-sort="[\d.]+">\d+ %<\/td>/);
+      assert.match(page, /<td class="num" data-label="[^"]+" data-sort="\d+">\d+<\/td>\n<td class="num" data-label="[^"]+" data-sort="[\d.]+">\d+ %<\/td>/);
       assert.doesNotMatch(page, /id="group-0"/);
-      assert.match(page, /<a href="\/puolueet\/">Puolueet<\/a>/);
+      // A content page: breadcrumbs only for search engines, share and report at the end.
+      assert.doesNotMatch(page, /<nav class="breadcrumbs"/);
+      assert.match(page, /"@type":"BreadcrumbList"/);
+      assert.match(page, /<body class="wide">/);
+      assert.match(page, /<main id="main" class="content-page">/);
+      assert.match(page, /<div class="content-columns">\n<div class="content-main">\n<section id="votes"[\s\S]*<div class="content-side">\n<section id="members"/);
+      assert.match(page, /<div class="page-end-tools">\n<button type="button" class="share-open share-open-one" hidden data-share-open>[\s\S]*<a class="page-end-button report-button" href="\/virheilmoitus\/\?sivu=%2Fpuolueet%2Fkok%2F" rel="nofollow">/);
+      assert.match(page, /<div class="table-panel">\n<div class="peek"[^>]*>\n<form class="vote-filters"/);
       const sv = renderParty('sv', kokPage);
       assert.match(sv, /<h1 id="party-heading">Samlingspartiet<\/h1>/);
       assert.match(sv, /<p>SAML<\/p>/);

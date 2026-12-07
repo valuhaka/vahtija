@@ -7,7 +7,7 @@ import type { Choice, Party, PartySpan, Person, PersonBallot, PersonLink, Person
 import { html, raw, type SafeHtml } from './html.ts';
 import { peek } from './card-table.ts';
 import { recordedTip } from './recorded.ts';
-import { shareBox } from './share.ts';
+import { columns, contentPage, tablePanel } from './content-page.ts';
 import { absolute, layout, meetingPath, partyPath, peoplePath, personPath, regionPath } from './layout.ts';
 import { formerParties } from '../parties.ts';
 
@@ -239,7 +239,7 @@ function votesSection(ballots: readonly PersonBallot[], locale: Locale, title: s
 
   return html`<section id="votes" aria-labelledby="votes-heading">
 <h2 id="votes-heading">${p.votesHeading}${recordedTip(locale)}</h2>
-${peek(
+${tablePanel(peek(
   html`<form class="vote-filters" aria-label="${p.filter}" hidden data-person-filter>
 <input type="search" name="q" placeholder="${p.search}" aria-label="${p.search}">
 <select name="body" aria-label="${p.body}">
@@ -269,7 +269,7 @@ ${rows.length > 0 ? rows : html`<tr class="empty"><td colspan="6" class="muted">
 </div>`,
   locale,
   { title },
-)}
+))}
 </section>`;
 }
 
@@ -425,22 +425,20 @@ ${[...contact, ...sites].map(
     html`<div><dt>${linkLabel(l, locale)}</dt><dd><a href="${currentUrl(l.url)}"${l.kind === 'email' || l.kind === 'phone' ? '' : html` rel="external"`}>${l.label ?? l.url}</a></dd></div>\n`,
 )}</dl>`}
 </section>
-${votesSection(ballots, locale, `${person.display_name}: ${p.votesHeading}`)}
-${seatsSection(person, ballots, locale)}
+${columns(votesSection(ballots, locale, `${person.display_name}: ${p.votesHeading}`), seatsSection(person, ballots, locale))}
 <details class="more">
 <summary>${p.aboutHeading}</summary>
 ${about.length > 0 && html`<dl class="facts">
 ${about.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>\n`)}</dl>`}
 ${partiesSection(person, locale)}
 ${identitySection(person, locale)}
-</details>
-<div class="page-end-tools">
-${shareBox(locale, { url: absolute(personPath(locale, person.slug)), title: person.display_name })}
-</div>`;
+</details>`;
 
   const shownParty = personParty(person);
   const seo = getDictionary(locale).seo;
-  return layout({
+  return contentPage({
+    share: { url: absolute(personPath(locale, person.slug)), title: person.display_name },
+    wide: true,
     locale,
     title: person.display_name,
     body,

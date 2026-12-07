@@ -3656,57 +3656,211 @@ body.embed {
   opacity: 1;
 }
 
+
 /*
- * A phone: each seat of a person's Tehtävät table is a small block, the
- * body on top, then role, constituency, party and dates in grey, then the
- * figures with their names.
+ * Content pages (src/render/content-page.ts): a vote, a person, a party.
+ * A wide one has two columns of tables on a wide screen: the main table on
+ * the left two thirds, the other on the right third.
  */
+body.wide {
+  --container: 1200px;
+}
+main.content-page > :first-child {
+  margin-top: 32px;
+}
+.content-columns {
+  display: grid;
+  gap: 48px;
+  margin-top: 48px;
+}
+.content-columns section {
+  margin-top: 0;
+}
+.content-side > section + section {
+  margin-top: 40px;
+}
+.content-main,
+.content-side {
+  min-width: 0;
+}
+@media (min-width: 1100px) {
+  .content-columns {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+/*
+ * The side column's tables are narrow: each row is a small block, its
+ * first cell on top, the rest in grey under it, then the figures with
+ * their names. A sortable table keeps its header as a row of sort buttons.
+ */
+.content-side table,
+.content-side tbody {
+  display: block;
+}
+.content-side thead {
+  display: block;
+}
+.content-side table:not(.sortable) thead {
+  display: none;
+}
+.content-side thead tr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+.content-side thead th {
+  padding: 0;
+  border: 0;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.content-side tbody tr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.content-side tbody tr[hidden],
+.content-side tbody tr.off-page {
+  display: none;
+}
+.content-side tbody tr::before {
+  content: '';
+  flex-basis: 100%;
+  order: 2;
+}
+.content-side td {
+  order: 1;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-size: 15px;
+  text-align: left;
+}
+.content-side td:first-child {
+  flex-basis: 100%;
+  order: 0;
+  color: var(--text);
+  font-size: 1rem;
+}
+.content-side td:empty {
+  display: none;
+}
+.content-side td.num {
+  order: 3;
+  color: var(--text);
+  text-align: left;
+}
+.content-side td.num[data-label]::before {
+  content: attr(data-label) ' ';
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 300;
+}
+
+/*
+ * A table and its search as one element (tablePanel): the filters are the
+ * top bar, the table folds under them, and "Show all" is the bottom bar.
+ */
+.table-panel {
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  background: var(--page);
+}
+.table-panel .vote-filters {
+  justify-content: flex-start;
+  margin: 0;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rule);
+}
+.table-panel .vote-filters input[type='search'] {
+  flex: 1 1 220px;
+}
+.table-panel .vote-filters output {
+  margin-left: auto;
+}
+.table-panel .peek > .scroll {
+  padding: 0 16px;
+}
+.table-panel .peek.is-folded {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.table-panel .peek.is-folded > .scroll {
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+.table-panel .peek-toggle {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-radius: 0 0 4px 4px;
+  background: transparent;
+}
+.table-panel .peek-toggle:hover {
+  background: var(--rule);
+}
+.table-panel thead th:first-child,
+.table-panel td:first-child {
+  padding-left: 0;
+}
+
+/* The share and report buttons at the end of a content page: one size and shape. */
+.page-end-tools > .share-open,
+.page-end-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  margin: 0;
+  padding: 6px 16px 6px 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+}
+.page-end-tools > .share-open[hidden] {
+  display: none;
+}
+.page-end-tools > .share-open:hover,
+.page-end-button:hover,
+.page-end-button:focus-visible {
+  border-color: var(--link);
+  color: var(--link-hover);
+}
+.page-end-tools > .share-open svg,
+.page-end-button svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.page-end-tools {
+  gap: 12px;
+}
 @media (max-width: 720px) {
-  .person-seats,
-  .person-seats tbody {
-    display: block;
+  .table-panel .vote-filters {
+    padding: 10px 12px;
   }
-  .person-seats thead {
-    display: none;
+  .table-panel .vote-filters input[type='search'] {
+    flex: 1 1 100%;
   }
-  .person-seats tbody tr {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 12px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--rule);
+  .table-panel .vote-filters output {
+    margin-left: 0;
   }
-  .person-seats tbody tr::before {
-    content: '';
-    flex-basis: 100%;
-    order: 2;
-  }
-  .person-seats td {
-    order: 1;
-    padding: 0;
-    border: 0;
-    color: var(--muted);
-    font-size: 15px;
-  }
-  .person-seats td:first-child {
-    flex-basis: 100%;
-    order: 0;
-    color: var(--text);
-    font-size: 1rem;
-  }
-  .person-seats td:empty {
-    display: none;
-  }
-  .person-seats td.num {
-    order: 3;
-    color: var(--text);
-    text-align: left;
-  }
-  .person-seats td.num[data-label]::before {
-    content: attr(data-label) ' ';
-    color: var(--muted);
-    font-size: 14px;
-    font-weight: 300;
+  .table-panel .peek > .scroll {
+    padding: 0 12px;
   }
 }

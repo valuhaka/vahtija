@@ -37,8 +37,7 @@ import { apiVoteUrl } from '../api.ts';
 import { partyAbbreviation, partyName } from './person.ts';
 import { ballotsSection, countText, reviewBadge } from './vote.ts';
 import { problemText } from './problems.ts';
-import { reportFlag } from './report-flag.ts';
-import { reportHref } from '../report.ts';
+import { contentPage } from './content-page.ts';
 
 /** The page's input, kept in the vote shards. */
 export interface VoteData {
@@ -408,25 +407,22 @@ ${siblings}
   }</a></p>
 <p class="muted provenance">${vote.extracted_by === 'source' ? dict.votes.fromSource : dict.votes.extracted}.</p>
 </details>
-<div class="page-end-tools">
-${shareBox(locale, {
-  url,
-  title: `${title}, ${dict.share.vote} ${vote.seq}`,
-  cite: { org, body, date: meeting.held_on.slice(0, 10), title, seq: vote.seq, uuid: vote.uuid!, url },
-  embedUrl: `${SITE_ORIGIN}${voteEmbedPath(locale, vote.uuid!)}`,
-  downloads: [
-    ...(ballots.length > 0
-      ? [{ label: dict.share.ballots, links: [{ label: 'CSV', href: csvHref(ballots, locale), download: `vahti-${vote.uuid}.csv` }] }]
-      : []),
-    { label: dict.share.whole, links: [{ label: 'JSON', href: apiVoteUrl(SITE_ORIGIN, vote.uuid!) }] },
-    { label: dict.share.all, links: [{ label: dict.share.openData, href: `${aboutPath(locale)}#data` }] },
-  ],
-})}
-${reportFlag(locale, reportHref(locale, votePath(locale, vote.uuid!)))}
-</div>
 </article>`;
 
-  return layout({
+  return contentPage({
+    share: {
+    url,
+    title: `${title}, ${dict.share.vote} ${vote.seq}`,
+    cite: { org, body, date: meeting.held_on.slice(0, 10), title, seq: vote.seq, uuid: vote.uuid!, url },
+    embedUrl: `${SITE_ORIGIN}${voteEmbedPath(locale, vote.uuid!)}`,
+    downloads: [
+      ...(ballots.length > 0
+        ? [{ label: dict.share.ballots, links: [{ label: 'CSV', href: csvHref(ballots, locale), download: `vahti-${vote.uuid}.csv` }] }]
+        : []),
+      { label: dict.share.whole, links: [{ label: 'JSON', href: apiVoteUrl(SITE_ORIGIN, vote.uuid!) }] },
+      { label: dict.share.all, links: [{ label: dict.share.openData, href: `${aboutPath(locale)}#data` }] },
+    ],
+  },
     locale,
     title: `${title} · ${dict.meeting.vote} ${vote.seq}`,
     body: html`<div class="container">${page}</div>`,

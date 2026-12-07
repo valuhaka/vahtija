@@ -244,7 +244,7 @@ export interface Crumb {
 /** Which main menu entry a page belongs to. */
 export type Section = 'home' | Level | 'people' | 'parties' | 'about';
 
-interface LayoutProps {
+export interface LayoutProps {
   locale: Locale;
   title: string;
   body: SafeHtml;
@@ -274,6 +274,12 @@ interface LayoutProps {
   structuredData?: readonly Record<string, unknown>[];
   /** One line under the header, e.g. what data a level page has (src/render/home.ts coverageBanner). */
   banner?: string | null;
+  /**
+   * A content page (src/render/content-page.ts): no breadcrumbs or report
+   * box on top; the page ends in its own share and report buttons.
+   * 'wide' also widens the column for two columns of tables.
+   */
+  content?: 'narrow' | 'wide';
 }
 
 /** An absolute address on the site. */
@@ -470,6 +476,7 @@ export function layout({
   noindex = false,
   structuredData = [],
   banner = null,
+  content,
 }: LayoutProps): string {
   const t = getDictionary(locale);
   const summary = description ?? t.site.tagline;
@@ -496,7 +503,7 @@ ${languages.filter((l) => l.available).map((l) => html`<link rel="alternate" hre
 ${data.map(jsonLd)}${allScripts.map(
     (s) => html`<script type="module" src="/assets/${s}.js"></script>\n`,
   )}</head>
-<body>
+<body${content === 'wide' ? raw(' class="wide"') : ''}>
 <a class="skip" href="#main">${t.nav.skipToContent}</a>
 <header class="site-header">
 <div class="container">
@@ -516,13 +523,14 @@ ${languageMenu(locale, languages)}
 </header>
 ${pageNotes(locale, self, languages)}${
     banner && html`<div class="lang-banner data-banner" role="note"><div class="container"><p>${banner}</p></div></div>\n`
-  }<main id="main">
+  }<main id="main"${content ? raw(' class="content-page"') : ''}>
 ${
-  // The breadcrumbs, and "Report an error" in the top right corner of every
-  // vote, meeting, person and party page (src/report.ts).
+  // The breadcrumbs, and "Report an error" in the top right corner of a
+  // meeting page (src/report.ts). A content page has neither on top.
   context
     ? html`<div class="crumb-bar with-context"><p class="page-context">${context}</p></div>`
-    : (breadcrumbs.length > 0 || reportable) &&
+    : !content &&
+      (breadcrumbs.length > 0 || reportable) &&
       html`<div class="crumb-bar">${breadcrumbs.length > 0 && breadcrumbTrail(locale, breadcrumbs)}${reportable && reportFlag(locale, reportHref(locale, self))}</div>`
 }
 ${body}

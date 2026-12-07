@@ -8,9 +8,10 @@ import { formatDate, formatNumber, getDictionary, localisedName, type Locale } f
 import { cohesion, isParliamentaryGroup, seatCount, type PartyData, type PartyGroup } from '../parties.ts';
 import { LEVELS, levelOf } from '../levels.ts';
 import { recordedTip } from './recorded.ts';
+import { columns, contentPage, tablePanel } from './content-page.ts';
 import { html, type SafeHtml } from './html.ts';
 import { peek } from './card-table.ts';
-import { layout, levelPath, meetingPath, partiesPath, partyPath, personPath, regionPath, voteHref } from './layout.ts';
+import { absolute, layout, levelPath, meetingPath, partiesPath, partyPath, personPath, regionPath, voteHref } from './layout.ts';
 import { partyAbbreviationShown, partyName } from './person.ts';
 import { countyFigure, parliamentFigure, seatLegend } from './seat-figures.ts';
 import type { CountyMapFile, FigureSeat } from '../seat-figures.ts';
@@ -63,9 +64,9 @@ function membersSection(data: PartyData, locale: Locale): SafeHtml {
     }</td>
 <td data-sort="${level ? LEVELS.indexOf(level) : 9}">${levelName}</td>
 <td>${g.organisation_slug ? html`<a href="${regionPath(locale, g.organisation_slug)}">${org}</a>` : org}</td>
-<td class="num" data-sort="${b?.votes ?? 0}">${b ? formatNumber(b.votes, locale) : ''}</td>
-<td class="num" data-sort="${b && b.votes > 0 ? b.present / b.votes : -1}">${shareText(b?.present ?? 0, b?.votes ?? 0, locale)}</td>
-<td class="num" data-sort="${b && b.withMajorityOf > 0 ? b.withMajority / b.withMajorityOf : -1}">${shareText(b?.withMajority ?? 0, b?.withMajorityOf ?? 0, locale)}</td>
+<td class="num" data-label="${q.votes}" data-sort="${b?.votes ?? 0}">${b ? formatNumber(b.votes, locale) : ''}</td>
+<td class="num" data-label="${p.attendance}" data-sort="${b && b.votes > 0 ? b.present / b.votes : -1}">${shareText(b?.present ?? 0, b?.votes ?? 0, locale)}</td>
+<td class="num" data-label="${q.withMajority}" data-sort="${b && b.withMajorityOf > 0 ? b.withMajority / b.withMajorityOf : -1}">${shareText(b?.withMajority ?? 0, b?.withMajorityOf ?? 0, locale)}</td>
 </tr>
 `;
     });
@@ -155,7 +156,7 @@ ${CHOICES.map((c) => html`<td class="num count" data-label="${t.votes[c]}" data-
 ${
   data.votes.length === 0
     ? html`<p class="muted">${q.votesEmpty}</p>`
-    : peek(
+    : tablePanel(peek(
         html`<form class="vote-filters" aria-label="${p.filter}" hidden data-person-filter>
 <input type="search" name="q" placeholder="${p.search}" aria-label="${p.search}">
 ${
@@ -187,7 +188,7 @@ ${rows}</tbody>
 </div>`,
         locale,
         { title: `${partyName(data.party, locale)}: ${q.votesHeading}` },
-      )
+      ))
 }
 </section>`;
 }
@@ -216,16 +217,17 @@ ${logo && html`<img class="party-logo" src="${logo}" alt="${q.logo}: ${name}">`}
 <dl class="hero-figures" aria-label="${q.figures}">
 ${figures.map(([label, value]) => html`<div><dt>${label}${label === q.votes && recordedTip(locale)}</dt><dd>${value}</dd></div>\n`)}</dl>
 </section>
-${membersSection(data, locale)}
-${formerSection(data, locale)}
-${votesSection(data, locale)}`;
+${columns(votesSection(data, locale), html`${membersSection(data, locale)}
+${formerSection(data, locale)}`)}`;
 
-  return layout({
+  return contentPage({
+    share: { url: absolute(partyPath(locale, data.party.slug)), title: name },
+    wide: true,
     locale,
     title: name,
     body,
     description: getDictionary(locale).seo.party.replace('{name}', name),
-    scripts: ['table-sort', 'peek', ...(data.votes.length > 0 ? ['person-filter'] : [])],
+    scripts: ['table-sort', 'peek', 'share', ...(data.votes.length > 0 ? ['person-filter'] : [])],
     breadcrumbs: [
       { href: partiesPath(locale), label: q.indexTitle },
       { href: '', label: name },
