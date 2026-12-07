@@ -355,24 +355,23 @@ export { SITE_ORIGIN };
 export const HSTS = 'max-age=31536000';
 
 /**
- * The link preview image per language: a 1200×630 screenshot of the front
- * page, kept small (well under WhatsApp's ~300 KB) in static/og/. See the
- * site README for how to make it again.
+ * The link preview image: 1200×630, the mascot and two of the levels' figures
+ * with the mascot (Eduskunta's hall and the municipalities). They carry no
+ * words, so every language shares it. Kept small (well under WhatsApp's
+ * ~300 KB) in static/og/; see the site README for how to make it again.
  */
-export function previewImage(locale: Locale): string {
-  return `${SITE_ORIGIN}/assets/og/lander-${locale}.png`;
-}
+export const PREVIEW_IMAGE = `${SITE_ORIGIN}/assets/og/levels.png`;
 
 /** Open Graph locales (language_TERRITORY). */
 const OG_LOCALES: Record<Locale, string> = { fi: 'fi_FI', sv: 'sv_FI', en: 'en_GB' };
 
 /**
  * Open Graph and Twitter card tags, so a shared link shows the page's title,
- * the site's tagline and a picture of the front page.
+ * the site's tagline and a picture of the mascot and the levels.
  */
 function socialMeta(locale: Locale, title: string, path: string, description: string): SafeHtml {
   const t = getDictionary(locale).site;
-  const image = previewImage(locale);
+  const image = PREVIEW_IMAGE;
   return html`<meta property="og:type" content="website">
 <meta property="og:site_name" content="${t.name}">
 <meta property="og:title" content="${title}">
