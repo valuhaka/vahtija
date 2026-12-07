@@ -9,7 +9,7 @@ export const fi = {
     name: 'Vahti',
     tagline: 'Miten päättäjät äänestävät eduskunnassa, hyvinvointialueilla ja kunnissa',
     /** Alt text of the link preview image (static/og/), a screenshot of the front page. */
-    previewAlt: 'Vahdin etusivu: Miten päättäjäsi äänestävät? Eduskunta, hyvinvointialueet, kunnat, puolueet ja edustajat.',
+    previewAlt: 'Eduskunnan istuimet puolueittain ja kuntien suurimmat puolueet kartalla.',
   },
   seo: {
     website: 'Vahti kokoaa eduskunnan, hyvinvointialueiden ja kuntien pöytäkirjoista äänestykset ja sen, kuka äänesti mitä.',
@@ -33,6 +33,7 @@ export const fi = {
     people: 'Edustajat',
     parties: 'Puolueet',
     about: 'Tietoa',
+    search: 'Hae',
   },
   theme: {
     toDark: 'Yötila',
@@ -299,7 +300,6 @@ export const fi = {
     filterPeople: 'Rajaa edustajia',
     fromMinutesNote: 'Tämä profiili on koottu pöytäkirjoihin kirjatuista nimistä. Nimet kirjataan eri tavoin, joten samannimiset henkilöt voivat olla yhdistyneet tai sama henkilö jakautunut kahteen.',
     officialName: 'Koko nimi',
-    aboutHeading: 'Tiedot',
     born: 'Syntynyt',
     homeMunicipality: 'Kotikunta',
     profession: 'Ammatti',
@@ -310,7 +310,7 @@ export const fi = {
     ballotDates: 'Kun tehtävä on päätelty äänestyksistä, aika on ensimmäinen ja viimeinen havaittu äänestys.',
     identityHeading: 'Nimet ja tunnisteet',
     alsoWritten: 'Kirjoitettu myös',
-    vahtiId: 'Vahti-tunniste',
+    vahtiId: 'Vahtija-ID',
     eduskuntaId: 'Eduskunnan henkilönumero',
     phone: 'Puhelin',
     official: 'Profiili',
@@ -339,6 +339,7 @@ export const fi = {
     voteCount: 'Kirjatut äänestykset',
     attendance: 'Läsnäolo',
     partyLine: 'Puolueen linjassa',
+    days: 'Päiviä tehtävässä',
     votesHeading: 'Kirjatut äänestykset',
     votesIntro:
       'Jokainen äänestys, jossa edustaja oli jäsenenä, ja miten hän äänesti. Kukin rivi linkittyy pöytäkirjaan.',
@@ -586,6 +587,24 @@ export const fi = {
     none: 'Ei osumia.',
     more: 'Näytä lisää',
     unavailable: 'Haku ei ole juuri nyt käytettävissä.',
+  },
+  siteSearch: {
+    placeholder: 'Hae sivuja, puolueita ja edustajia',
+    /** The first row of the header's search; {q} is what was typed. */
+    allVotes: 'Hae kaikista äänestyksistä ”{q}”',
+    none: 'Ei osumia',
+  },
+  searchPage: {
+    title: 'Haku',
+    description: 'Hae Vahdin äänestyksistä, puolueista ja edustajista.',
+    filters: 'Suodattimet',
+    allParties: 'Kaikki puolueet',
+    anySide: 'Mikä tahansa kanta',
+    allLevels: 'Kaikki tasot',
+    allPlaces: 'Kaikki paikat',
+    from: 'Alkaen',
+    to: 'Asti',
+    reset: 'Tyhjennä suodattimet',
   },
   report: {
     link: 'Ilmoita virheestä',

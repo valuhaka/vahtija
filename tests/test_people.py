@@ -803,3 +803,16 @@ def test_election_results_that_cannot_be_fetched_say_what_to_do(tmp_path, monkey
     path.parent.mkdir(parents=True)
     path.write_bytes(b"x")
     assert elections.load_results(tmp_path, "bot@example.org") == b"x"
+
+
+def test_seat_span_from_constituencies_and_groups_when_no_term():
+    from pipeline.people import Span, _span_of
+
+    assert _span_of([]) == Span(None, None, None)
+    closed = [
+        Span("Pirkanmaa", "2019-04-17", "2023-04-04"),
+        Span("kesk", "2015-04-22", "2019-04-16"),
+    ]
+    assert _span_of(closed) == Span(None, "2015-04-22", "2023-04-04")
+    still = [*closed, Span("kesk", "2023-04-05", None)]
+    assert _span_of(still) == Span(None, "2015-04-22", None)

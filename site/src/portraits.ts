@@ -27,7 +27,7 @@ export interface Portrait {
   credit: string | null;
 }
 
-/** A portrait the build can publish: where it is on disk, and where it goes. */
+/** A portrait the build can publish: where it is on disk, where it goes, and its size as served. */
 export interface PortraitFile extends Portrait {
   file: string;
   /** Path under dist/. */
@@ -39,6 +39,13 @@ interface Manifest {
   credit?: string;
   people?: Record<string, { key?: string; width?: number; height?: number; credit?: string }>;
 }
+
+/**
+ * The width the site serves a portrait at: twice the 132 px frame, for
+ * sharp screens. The build resizes each photo to it (scripts/build.ts);
+ * Eduskunta's originals are 590 x 866, about 360 KB.
+ */
+export const PORTRAIT_WIDTH = 264;
 
 const SAFE = /^[a-z0-9-]+$/;
 const SAFE_FILE = /^[A-Za-z0-9._-]+\.(jpe?g|png|webp)$/;
@@ -56,13 +63,14 @@ export function loadPortraits(dir: string): Map<string, PortraitFile> {
       const name = (entry.key ?? `${id}.jpg`).split('/').pop() ?? '';
       const file = join(dir, scheme, name);
       if (!SAFE_FILE.test(name) || !existsSync(file) || !entry.width || !entry.height) continue;
-      const out_ = `assets/portraits/${scheme}/${name}`;
+      const out_ = `assets/portraits/${scheme}/${name.replace(/\.[a-z]+$/i, '.jpg')}`;
+      const width = Math.min(PORTRAIT_WIDTH, entry.width);
       out.set(`${scheme}:${id}`, {
         src: `/${out_}`,
         out: out_,
         file,
-        width: entry.width,
-        height: entry.height,
+        width,
+        height: Math.round((entry.height * width) / entry.width),
         credit: entry.credit ?? manifest.credit ?? null,
       });
     }

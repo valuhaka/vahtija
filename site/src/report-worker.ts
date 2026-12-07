@@ -24,10 +24,18 @@ export interface ReportEnv extends ReportStore {
   REPORT_LIMITER?: RateLimiter;
 }
 
+/**
+ * Why a report was not saved, on the 503 answer, so a failing form can be
+ * told apart from outside: `unconfigured` (the REPORTS_URL and REPORTS_KEY
+ * secrets are not set) or `refused` (Supabase said no; `wrangler tail` has
+ * its answer). Says nothing about the report or the database.
+ */
+export const STORE_HEADER = 'x-report-store';
+
 /** The largest form body taken: the message, the email and a few hidden fields. */
 const MAX_BODY = 16 * 1024;
 
-function page(request: Request, body: string, status = 200): Response {
+function page(request: Request, body: string, status = 200, extra: Record<string, string> = {}): Response {
   const url = new URL(request.url);
   return new Response(request.method === 'HEAD' ? null : body, {
     status,
@@ -38,6 +46,7 @@ function page(request: Request, body: string, status = 200): Response {
       'x-robots-tag': 'noindex',
       'referrer-policy': 'same-origin',
       ...(url.protocol === 'https:' ? { 'strict-transport-security': HSTS } : {}),
+      ...extra,
     },
   });
 }
@@ -79,8 +88,8 @@ export async function handleReport(request: Request, env: ReportEnv, url: URL): 
     website: field('website'),
     shownAt: Number(field('t')),
   };
-  const again = (notice: ReportNotice, status: number) =>
-    page(request, renderReportForm(locale, { page: posted.page, message: posted.message, email: posted.email, notice }), status);
+  const again = (notice: ReportNotice, status: number, extra: Record<string, string> = {}) =>
+    page(request, renderReportForm(locale, { page: posted.page, message: posted.message, email: posted.email, notice }), status, extra);
 
   const report = checkReport(posted, locale);
   if (typeof report === 'string') return again(report, report === 'spam' ? 400 : 422);
@@ -95,7 +104,7 @@ export async function handleReport(request: Request, env: ReportEnv, url: URL): 
   if (!reportsConfigured(env)) {
     // Local `npm run serve` and a deploy without the secrets: say so, and give the email.
     console.log('error report (not stored, REPORTS_URL and REPORTS_KEY are not set):', report.subject, report.message.length, 'chars');
-    return again('failed', 503);
+    return again('failed', 503, { [STORE_HEADER]: 'unconfigured' });
   }
   let stored = false;
   try {
@@ -103,6 +112,6 @@ export async function handleReport(request: Request, env: ReportEnv, url: URL): 
   } catch {
     stored = false;
   }
-  if (!stored) return again('failed', 503);
+  if (!stored) return again('failed', 503, { [STORE_HEADER]: 'refused' });
   return page(request, renderReportThanks(locale, report.subject.page));
 }

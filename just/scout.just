@@ -4,6 +4,7 @@
 set working-directory := ".."
 set positional-arguments
 set shell := ["bash", "-euo", "pipefail", "-c"]
+set windows-shell := ["C:/Program Files/Git/bin/bash.exe", "-euo", "pipefail", "-c"]
 
 import "common.just"
 

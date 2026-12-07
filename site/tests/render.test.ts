@@ -295,27 +295,24 @@ describe('layout', () => {
     assert.match(page, /classList.add\('night-mode'\)/);
   });
 
-  it('has link preview tags with absolute URLs and the front page image in the page language', () => {
+  it('has link preview tags with absolute URLs and the levels image', () => {
     const page = renderLanding('sv');
     assert.match(page, /<meta property="og:title" content="Hur röstar dina beslutsfattare\? · Vahti">/);
     assert.ok(page.includes(`<meta property="og:url" content="${SITE_ORIGIN}/sv/">`));
-    assert.ok(page.includes(`<meta property="og:image" content="${SITE_ORIGIN}/assets/og/lander-sv.png">`));
+    assert.ok(page.includes(`<meta property="og:image" content="${SITE_ORIGIN}/assets/og/levels.png">`));
     assert.match(page, /<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">/);
     assert.match(page, /<meta property="og:locale" content="sv_FI">/);
     assert.match(page, /<meta name="twitter:card" content="summary_large_image">/);
-    assert.ok(page.includes(`<meta name="twitter:image" content="${SITE_ORIGIN}/assets/og/lander-sv.png">`));
+    assert.ok(page.includes(`<meta name="twitter:image" content="${SITE_ORIGIN}/assets/og/levels.png">`));
     const about = renderAbout('en', { counties: null, meetings: null, regions: new Set() });
     assert.ok(about.includes(`<meta property="og:url" content="${SITE_ORIGIN}/en/tietoa/">`));
   });
 
-  it('has a link preview image under WhatsApp’s size limit for every language', () => {
-    for (const l of LOCALES) {
-      const file = new URL(`../static/og/lander-${l}.png`, import.meta.url);
-      const png = readFileSync(file);
-      assert.ok(png.length < 300_000, `${l}: ${png.length} bytes`);
-      assert.equal(png.readUInt32BE(16), 1200, `${l}: width`);
-      assert.equal(png.readUInt32BE(20), 630, `${l}: height`);
-    }
+  it('has a link preview image under WhatsApp’s size limit', () => {
+    const png = readFileSync(new URL('../static/og/levels.png', import.meta.url));
+    assert.ok(png.length < 300_000, `${png.length} bytes`);
+    assert.equal(png.readUInt32BE(16), 1200, 'width');
+    assert.equal(png.readUInt32BE(20), 630, 'height');
   });
 });
 
@@ -399,7 +396,7 @@ describe('levels', () => {
   it('filters a level page and its drop-down to that level', () => {
     const page = renderHome('fi', data, { kind: 'level', level: 'county' });
     assert.match(page, /<title>Hyvinvointialueet · Vahti<\/title>/);
-    assert.match(page, /<option value="\/hyvinvointialueet\/" selected>Kaikki hyvinvointialueet<\/option>/);
+    assert.match(page, /<option value="\/hyvinvointialueet\/" selected data-placeholder>Kaikki hyvinvointialueet<\/option>/);
     assert.match(page, /<option value="\/luvn\/" data-aliases="Västra Nylands välfärdsområde">Länsi-Uudenmaan hyvinvointialue<\/option>/);
     assert.doesNotMatch(page, /<option value="\/eduskunta\/"/);
     // Its drop-down can be typed into.
@@ -451,7 +448,7 @@ describe('levels', () => {
 
   it('lists only the level of a region page', () => {
     const page = renderHome('sv', data, { kind: 'region', region: luvn });
-    assert.match(page, /<option value="\/sv\/hyvinvointialueet\/">Alla välfärdsområden<\/option>/);
+    assert.match(page, /<option value="\/sv\/hyvinvointialueet\/" data-placeholder>Alla välfärdsområden<\/option>/);
     assert.match(page, /<option value="\/sv\/luvn\/" data-aliases="Länsi-Uudenmaan hyvinvointialue" selected>Västra Nylands välfärdsområde<\/option>/);
     assert.doesNotMatch(page, /<option value="\/sv\/eduskunta\/"/);
   });
@@ -648,6 +645,18 @@ describe('representative page', () => {
     assert.doesNotMatch(page, /role="tablist"|data-open-tab="1"/);
   });
 
+  it("shows the current party's logo top right, linked to the party, and none without one", () => {
+    const page = renderPerson('fi', { person: aino, ballots: [], logo: '/assets/party-logos/kok.svg' });
+    assert.match(page, /<div class="hero-side">\n<a class="person-party-logo" href="\/puolueet\/kok\/"><img src="\/assets\/party-logos\/kok.svg" alt="Puolueen logo: Kansallinen Kokoomus"><\/a>\n<dl class="contact"/);
+    assert.doesNotMatch(renderPerson('fi', { person: aino, ballots: [] }), /person-party-logo/);
+  });
+
+  it('keeps a page with a one-word name out of search engines', () => {
+    assert.doesNotMatch(renderPerson('fi', { person: aino, ballots: [] }), /noindex/);
+    const short = { ...aino, display_name: 'Uusitalo', given_names: null, calling_name: null, family_name: 'Uusitalo' };
+    assert.match(renderPerson('fi', { person: short, ballots: [] }), /<meta name="robots" content="noindex">/);
+  });
+
   it('shows the profile: names, party, seats, party history, links and ids', () => {
     const page = renderPerson('fi', { person: aino, ballots: [] });
     assert.match(page, /<h1 id="person-heading">Aino Esimerkki<\/h1>/);
@@ -655,7 +664,7 @@ describe('representative page', () => {
     assert.match(page, /<p>Eduskunta, Pirkanmaan vaalipiiri<\/p>/);
     assert.match(page, /<dt>Koko nimi<\/dt><dd>Maria Aino Esimerkki<\/dd>/);
     assert.match(page, /<dt>Sähköposti<\/dt><dd><a href="mailto:aino@example.org">aino@example.org<\/a>/);
-    assert.match(page, /<dt>Profiili<\/dt><dd><a href="https:\/\/www.eduskunta.fi\/kansanedustajat-ja-toimielimet\/kansanedustajat\/9001" rel="external">/);
+    assert.match(page, /<dt>Profiili<\/dt><dd><a href="https:\/\/www.eduskunta.fi\/kansanedustajat-ja-toimielimet\/kansanedustajat\/9001" rel="external">https:\/\/www\.eduskunta\.fi\/kansanedustajat-ja-toimielimet\/kansanedustajat\/9001<\/a>/);
     assert.match(page, /<td><a href="\/eduskunta\/">Eduskunta: Valtiovarainvaliokunta<\/a><\/td>\n<td>Varapuheenjohtaja<\/td>/);
     assert.match(page, /<td>Valtioneuvosto<\/td>\n<td>Liikenne- ja viestintäministeri \(Esimerkin hallitus\)<\/td>/);
     assert.match(page, /<td>Sinisten eduskuntaryhmä<\/td>/);
@@ -663,9 +672,10 @@ describe('representative page', () => {
     assert.doesNotMatch(page, /Parliamentary Group/);
     assert.match(page, /<dt>Kirjoitettu myös<\/dt><dd>Maria Esimerkki<\/dd>/);
     // The ids sit under the contact details, not in the folded box.
-    assert.match(page, /<dl class="contact"[^>]*>[\s\S]*<dt>Eduskunnan henkilönumero<\/dt><dd>9001<\/dd>[\s\S]*<\/dl>\n<\/section>/);
+    assert.match(page, /<dl class="contact"[^>]*>[\s\S]*<dt>Eduskunnan henkilönumero<\/dt><dd>9001<\/dd>[\s\S]*<\/dl>\n<\/div>\n<\/section>/);
     assert.doesNotMatch(page, /identity-heading/);
-    assert.match(page, /<code>6f1c1a52-0000-5000-8000-000000000007<\/code>/);
+    assert.match(page, /<dt>Vahtija-ID<\/dt><dd class="vahtija-id">6f1c1a52-0000-5000-8000-000000000007<\/dd>/);
+    assert.doesNotMatch(page, /<details class="more">/);
     assert.match(page, /ensimmäinen ja viimeinen havaittu äänestys/);
     assert.doesNotMatch(page, /class="mock-note"/);
     assert.doesNotMatch(page, /hero-figures/);
@@ -715,6 +725,7 @@ describe('representative page', () => {
 
   it('lists everyone in the browser, with the data the filters need', () => {
     const page = renderPeople('fi', [aino, councillor]);
+    assert.match(page, /<th scope="col" data-type="number">Läsnäolo<\/th>\n<th scope="col" data-type="number">Puolueen linjassa<\/th>/);
     assert.match(page, /<form class="vote-filters people-filters" role="search"[^>]* hidden data-people-filter>/);
     assert.match(page, /<tr data-search="aino esimerkki maria aino[^"]*esimerkki aino" data-party="kok" data-areas="eduskunta pirha" data-levels="parliament county" data-districts="pirkanmaan vaalipiiri" data-current="1">/);
     assert.match(page, /<a href="\/edustajat\/aino-esimerkki\/">Aino Esimerkki<\/a>/);

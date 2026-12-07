@@ -34,6 +34,8 @@ dist/
   kokoukset/{id}/     one page per meeting (and under sv/, en/)
   edustajat/          representatives index, and edustajat/{slug}/ per person
   puolueet/           parties index, and puolueet/{slug}/ per party
+  haku/               the search page (and under sv/, en/)
+  assets/site-index/  the header search's pages, parties and representatives, one JSON per language
   pagefind/           the search index of every vote (src/search.ts), searched in the browser
   assets/style.css    copied from static/
   assets/*.js         compiled from src/client/ by tsc
@@ -42,11 +44,13 @@ dist/
 Every page has Open Graph and Twitter card tags (`socialMeta` in
 `src/render/layout.ts`), with absolute URLs on the site's address (`[tool.vahti] site` in the
 repository's `pyproject.toml`, read by `src/origin.ts`), so links
-shared on WhatsApp, LinkedIn, X and the like show a preview. The image is a
-1200×630 screenshot of the front page in the page's language,
-`static/og/lander-{fi,sv,en}.png` (about 70 KB each; WhatsApp skips images
-over about 300 KB). Make them again after the front page changes, with
-Playwright installed: `NODE_PATH=$(npm root -g) node scripts/og-images.cjs`.
+shared on WhatsApp, LinkedIn, X and the like show a preview. The image,
+`static/og/levels.png` (1200×630), is Vahti's mascot with two of the site's own
+figures, taken from the live level pages: Eduskunta's hall and the
+municipalities' map. They carry no words, so one image
+serves every language (WhatsApp skips images over about 300 KB). Make it
+again after the councils change, with Playwright installed:
+`just site og` (or `NODE_PATH=$(npm root -g) node scripts/og-images.cjs`).
 
 For search engines, kept plain: each page has its own title and meta
 description (the `seo` strings in `src/i18n/`), a canonical URL, hreflang
@@ -66,8 +70,8 @@ scripts/
   serve.ts      local static server for dist/ (not used in production)
   dev.ts        build + serve; `npm run dev` restarts it on changes
 src/
-  render/       html.ts (escaping tagged template), layout.ts, landing.ts (front page), home.ts (level and region pages), about.ts, meeting.ts, search.ts (the front page's search box), card-table.ts (long tables: folded, opened in a card with a pager)
-  client/       browser code, vanilla TypeScript (table-sort.ts, item-filter.ts, peek.ts: table cards and paging, menu.ts: the narrow-screen menu, ballots.ts: a vote's ballots by party)
+  render/       html.ts (escaping tagged template), layout.ts, landing.ts (front page), home.ts (level and region pages), about.ts, meeting.ts, search.ts (the front page's search box), search-page.ts (/haku/: the search page), card-table.ts (long tables: folded, opened in a card with a pager)
+  client/       browser code, vanilla TypeScript (table-sort.ts, item-filter.ts, peek.ts: table cards and paging, menu.ts: the narrow-screen menu, ballots.ts: a vote's ballots by party, site-search.ts: the header's search over src/site-index.ts, vote-search.ts: the vote search shared by the front page's card and the search page, combo-select.ts: every drop-down, its default choice as ghost text)
   i18n/         dictionaries
   db/           SQL data layer
 static/         CSS and other files copied as-is

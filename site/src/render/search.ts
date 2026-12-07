@@ -71,13 +71,57 @@ const FIELDS = [
 export function searchBox(locale: Locale, data: SearchData = {}): SafeHtml {
   const t = getDictionary(locale);
   const s = t.search;
+  const close = raw(
+    `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>`,
+  );
+  const magnifier = raw(
+    `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></svg>`,
+  );
+
+  return html`<form class="search-bar" role="search" action="${localePath(locale)}" method="get" data-search-bar>
+${magnifier}<input type="search" name="q" placeholder="${s.placeholder}" aria-label="${s.label}" autocomplete="off" enterkeyhint="search" aria-haspopup="dialog">
+</form>
+<dialog class="search-card" aria-label="${s.label}" data-search-card>
+<div class="search-card-head">
+<div class="search-row">
+<input class="search-query" type="search" name="q" placeholder="${s.placeholder}" aria-label="${s.label}" autocomplete="off" enterkeyhint="search" data-search-query>
+<button type="button" class="icon-btn" aria-label="${s.close}" title="${s.close}" data-search-close>${close}</button>
+</div>
+<form class="search-row search-builder" data-search-builder>
+<select name="field" aria-label="${s.field}">
+${FIELDS.map(([value, key]) => html`<option value="${value}">${s.fields[key]}</option>\n`)}</select>
+<input type="text" name="term" aria-label="${s.term}" autocomplete="off" list="search-suggest">
+<datalist id="search-suggest"></datalist>
+<select name="op" aria-label="${s.operator}">
+<option>AND</option>
+<option>OR</option>
+<option>NOT</option>
+</select>
+<button type="submit" class="search-add">${s.add}</button>
+</form>
+</div>
+<div class="search-card-body">
+${voteResults(locale)}
+</div>
+</dialog>
+${searchStrings(locale, data)}
+`;
+}
+
+/** The parties in the site's usual order (src/party-colours.ts PARTY_ORDER), then by name. */
+export function orderedParties(parties: readonly Party[]): Party[] {
   const order = (slug: string) => {
     const i = PARTY_ORDER.indexOf(slug);
     return i < 0 ? PARTY_ORDER.length : i;
   };
-  const parties = [...(data.parties ?? [])].sort((a, b) => order(a.slug) - order(b.slug) || a.name_fi.localeCompare(b.name_fi, 'fi'));
+  return [...parties].sort((a, b) => order(a.slug) - order(b.slug) || a.name_fi.localeCompare(b.name_fi, 'fi'));
+}
 
-  // What src/client/search.ts needs to search and draw results in this language.
+/** What src/client/vote-search.ts needs to search and draw results in this language, as JSON in the page. */
+export function searchStrings(locale: Locale, data: SearchData = {}): SafeHtml {
+  const t = getDictionary(locale);
+  const s = t.search;
+  const parties = orderedParties(data.parties ?? []);
   const strings = {
     locale,
     tag: LOCALE_TAGS[locale],
@@ -111,37 +155,18 @@ export function searchBox(locale: Locale, data: SearchData = {}): SafeHtml {
     years: data.years ?? [],
   };
 
-  const close = raw(
-    `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>`,
-  );
-  const magnifier = raw(
-    `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></svg>`,
-  );
+  return html`<script type="application/json" id="search-strings">${raw(scriptJson(strings))}</script>`;
+}
 
-  return html`<form class="search-bar" role="search" action="${localePath(locale)}" method="get" data-search-bar>
-${magnifier}<input type="search" name="q" placeholder="${s.placeholder}" aria-label="${s.label}" autocomplete="off" enterkeyhint="search" aria-haspopup="dialog">
-</form>
-<dialog class="search-card" aria-label="${s.label}" data-search-card>
-<div class="search-card-head">
-<div class="search-row">
-<input class="search-query" type="search" name="q" placeholder="${s.placeholder}" aria-label="${s.label}" autocomplete="off" enterkeyhint="search" data-search-query>
-<button type="button" class="icon-btn" aria-label="${s.close}" title="${s.close}" data-search-close>${close}</button>
-</div>
-<form class="search-row search-builder" data-search-builder>
-<select name="field" aria-label="${s.field}">
-${FIELDS.map(([value, key]) => html`<option value="${value}">${s.fields[key]}</option>\n`)}</select>
-<input type="text" name="term" aria-label="${s.term}" autocomplete="off" list="search-suggest">
-<datalist id="search-suggest"></datalist>
-<select name="op" aria-label="${s.operator}">
-<option>AND</option>
-<option>OR</option>
-<option>NOT</option>
-</select>
-<button type="submit" class="search-add">${s.add}</button>
-</form>
-</div>
-<div class="search-card-body">
-<div hidden data-search-history>
+/**
+ * The results of a vote search and, before one, the reader's earlier
+ * searches: filled by src/client/vote-search.ts. On the search card and
+ * the search page.
+ */
+export function voteResults(locale: Locale): SafeHtml {
+  const t = getDictionary(locale);
+  const s = t.search;
+  return html`<div hidden data-search-history>
 <table class="search-history">
 <thead>
 <tr>
@@ -170,9 +195,5 @@ ${FIELDS.map(([value, key]) => html`<option value="${value}">${s.fields[key]}</o
 </table>
 </div>
 <button type="button" class="peek-toggle" hidden data-search-more>${s.more}</button>
-</div>
-</div>
-</dialog>
-<script type="application/json" id="search-strings">${raw(scriptJson(strings))}</script>
-`;
+</div>`;
 }

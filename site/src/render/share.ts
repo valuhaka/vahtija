@@ -49,6 +49,11 @@ export interface ShareBox {
   /** The embed page's absolute address, without a view. */
   embedUrl?: string;
   downloads?: readonly Download[];
+  /**
+   * The page's address changes as the reader uses it (the search page's
+   * ?q=): the share tab then shares the address as it is when the box opens.
+   */
+  live?: boolean;
 }
 
 export const CITE_STYLES = ['APA 7', 'Chicago', 'MLA 9', 'Harvard', 'Vancouver', 'BibTeX', 'RIS'] as const;
@@ -188,7 +193,7 @@ ${body}
   ];
   const labels = [t.share, t.cite, t.embed, t.download];
   return html`<button type="button" class="share-open${cite ? '' : ' share-open-one'}" hidden data-share-open>${icon('share', 26)}<span class="share-open-labels"><span data-open-tab="0">${t.share}</span>${cite && html`<span data-open-tab="1">${t.cite}</span>`}</span></button>
-<dialog class="share-dialog" aria-labelledby="share-heading" data-share-box data-done="${t.copied}">
+<dialog class="share-dialog" aria-labelledby="share-heading" data-share-box data-done="${t.copied}"${box.live ? html` data-live-url="${url}"` : ''}>
 <div class="share-head"><h2 id="share-heading">${cite ? t.heading : t.share}</h2><button type="button" class="share-close" aria-label="${t.close}" data-share-close>×</button></div>
 ${tabs > 1 && html`<div class="share-tabs" role="tablist">${labels.map((label, i) => shown[i] && tab(i, label))}</div>`}
 ${panel(
