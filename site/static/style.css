@@ -1961,6 +1961,7 @@ main > .hero {
 .home-links a {
   display: inline-block;
   margin: 4px 10px;
+  color: var(--text);
   white-space: nowrap;
 }
 
