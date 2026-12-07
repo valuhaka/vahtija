@@ -865,6 +865,27 @@ def find_person(db: Connection, ref: str) -> int | None:
     return None
 
 
+def _remember_addresses(db: Connection, pid: int, others: list[str]) -> None:
+    """Record the addresses the people joined by a same_as entry may have had
+    (name, or name plus the first 8 characters of a uuid), for merges made
+    before merge_people kept them; the site redirects them here. An address
+    that never existed only adds a redirect nobody follows."""
+    slug, uid, display = db.execute(
+        "SELECT slug, uuid, display_name FROM person WHERE id = ?", (pid,)
+    ).fetchone()
+    base = slugify(display)
+    uuids = [uid]
+    for ref in others:
+        try:
+            scheme, value = _identity(ref)
+        except ValueError:
+            continue
+        uuids.append(person_uuid(f"{scheme}:{value}"))
+    for old in [base, *(f"{base}-{u[:8]}" for u in uuids)]:
+        if old != slug and not db.execute("SELECT 1 FROM person WHERE slug = ?", (old,)).fetchone():
+            add_identifier(db, pid, "slug", old)
+
+
 def apply_overrides(db: Connection, path: Path = PEOPLE_YAML) -> dict[str, int]:
     """people.yaml: join identities (same_as), add aliases, identifiers, links."""
     if not path.exists():
@@ -883,6 +904,8 @@ def apply_overrides(db: Connection, path: Path = PEOPLE_YAML) -> dict[str, int]:
             if oid is not None and oid != pid:
                 merge_people(db, pid, oid)
                 counts["merged"] += 1
+        if entry.get("same_as"):
+            _remember_addresses(db, pid, [str(o) for o in entry["same_as"]])
         add_names(db, pid, [(a, "manual") for a in entry.get("aliases") or []])
         for scheme, value in (entry.get("identifiers") or {}).items():
             add_identifier(db, pid, scheme, str(value))

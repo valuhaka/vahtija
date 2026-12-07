@@ -106,13 +106,12 @@ def test_twins_across_county_municipality_and_eduskunta(tmp_path):
     old = db.execute(
         "SELECT value FROM person_identifier WHERE person_id = ? AND scheme = 'slug'", (a2,)
     ).fetchall()
-    assert [r[0] for r in old] == [
-        "aarno-jarvinen-"
-        + db.execute("SELECT uuid FROM person WHERE id = ?", (a2,)).fetchone()[0][:8]
-    ]
+    uid = db.execute("SELECT uuid FROM person WHERE id = ?", (a2,)).fetchone()[0]
+    assert f"aarno-jarvinen-{uid[:8]}" in [r[0] for r in old]
     # A new namesake does not take a redirected address.
     new = _person(db, ("ballot:pirha", "aarno jarvinen"), "Aarno", "Järvinen", "ballot")
-    assert db.execute("SELECT slug FROM person WHERE id = ?", (new,)).fetchone()[0] != old[0][0]
+    taken = {r[0] for r in old}
+    assert db.execute("SELECT slug FROM person WHERE id = ?", (new,)).fetchone()[0] not in taken
     db.execute("DELETE FROM person_identifier WHERE person_id = ?", (new,))
     db.execute("DELETE FROM person_name WHERE person_id = ?", (new,))
     db.execute("DELETE FROM person WHERE id = ?", (new,))
@@ -170,4 +169,32 @@ def test_same_alias_and_unlink_go_through_people_yaml(tmp_path):
     assert people.find_person(db, "ballot:kerava:maija mehilainen") is None
     with pytest.raises(LookupError):
         people_links.same(db, "nobody", ["maija-meikalainen"], path=yaml_file)
+    index.close()
+
+
+def test_people_yaml_remembers_addresses_of_earlier_merges(tmp_path):
+    index = Index(tmp_path / "vahti.sqlite")
+    db = index.db
+    a = _person(db, ("kuntavaalit-2025", "858:1"), "Aarno", "Järvinen", "election")
+    b = _person(db, ("ballot:keusote", "aarno jarvinen"), "Aarno", "Järvinen", "ballot")
+    before = {r[0] for r in db.execute("SELECT slug FROM person").fetchall()}
+    # A merge without the addresses, as made before merge_people kept them.
+    db.execute("UPDATE roster_member SET person_id = ? WHERE person_id = ?", (a, b))
+    db.execute("UPDATE person_identifier SET person_id = ? WHERE person_id = ?", (a, b))
+    db.execute("DELETE FROM person_name WHERE person_id = ?", (b,))
+    db.execute("DELETE FROM person WHERE id = ?", (b,))
+    yaml_file = tmp_path / "people.yaml"
+    yaml_file.write_text(
+        "people:\n  - person: kuntavaalit-2025:858:1\n"
+        "    same_as: ['ballot:keusote:aarno jarvinen']\n"
+    )
+    people.apply_overrides(db, yaml_file)
+    slug = db.execute("SELECT slug FROM person WHERE id = ?", (a,)).fetchone()[0]
+    old = {
+        r[0]
+        for r in db.execute(
+            "SELECT value FROM person_identifier WHERE person_id = ? AND scheme = 'slug'", (a,)
+        )
+    }
+    assert before - {slug} <= old
     index.close()
