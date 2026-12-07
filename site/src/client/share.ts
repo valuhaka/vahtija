@@ -91,7 +91,8 @@ if (dialog && openButton && typeof dialog.showModal === 'function') {
       const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
       if (!step) return;
       event.preventDefault();
-      selectTab((Number(tab.dataset.tab) + step + tabs.length) % tabs.length);
+      const next = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length];
+      if (next) selectTab(Number(next.dataset.tab));
     });
   }
 

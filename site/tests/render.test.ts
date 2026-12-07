@@ -635,6 +635,17 @@ describe('representative page', () => {
     source_page: 3,
   };
 
+  it('shows a portrait only when there is one, and a share box', () => {
+    const without = renderPerson('fi', { person: aino, ballots: [] });
+    assert.doesNotMatch(without, /class="portrait"/);
+    const portrait = { src: '/assets/portraits/eduskunta/9001.jpg', width: 400, height: 520, credit: 'Kuva: Eduskunta' };
+    const page = renderPerson('fi', { person: aino, ballots: [], portrait });
+    assert.match(page, /<figure class="portrait"><img src="\/assets\/portraits\/eduskunta\/9001.jpg" width="400" height="520" alt="Aino Esimerkki" decoding="async"><figcaption>Kuva: Eduskunta<\/figcaption><\/figure>/);
+    assert.match(page, /data-share-open/);
+    assert.match(page, /value="https:\/\/havain.org\/edustajat\/aino-esimerkki\/" data-copy-source="link"/);
+    assert.doesNotMatch(page, /role="tablist"|data-open-tab="1"/);
+  });
+
   it('shows the profile: names, party, seats, party history, links and ids', () => {
     const page = renderPerson('fi', { person: aino, ballots: [] });
     assert.match(page, /<h1 id="person-heading">Aino Esimerkki<\/h1>/);

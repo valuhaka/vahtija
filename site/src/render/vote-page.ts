@@ -410,6 +410,8 @@ ${siblings}
 </details>
 <div class="page-end-tools">
 ${shareBox(locale, {
+  url,
+  title: `${title}, ${dict.share.vote} ${vote.seq}`,
   cite: { org, body, date: meeting.held_on.slice(0, 10), title, seq: vote.seq, uuid: vote.uuid!, url },
   embedUrl: `${SITE_ORIGIN}${voteEmbedPath(locale, vote.uuid!)}`,
   downloads: [

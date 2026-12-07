@@ -3186,7 +3186,7 @@ dfn.term:focus {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin: 40px 0 0;
+  margin-top: 40px;
 }
 .page-end-tools .report-flag {
   margin-left: 0;
@@ -3225,6 +3225,18 @@ dfn.term:focus {
   border-left: 1px solid var(--rule-strong);
   font-size: 0.9375rem;
   line-height: 1.25;
+}
+.share-open-one {
+  gap: 8px;
+  padding: 6px 14px 6px 10px;
+}
+.share-open-one .share-open-labels {
+  padding-left: 0;
+  border-left: 0;
+}
+.share-open-one svg {
+  width: 20px;
+  height: 20px;
 }
 .share-open-labels span:hover {
   color: var(--link-hover);
@@ -3520,4 +3532,38 @@ body.embed {
 .side-parties b {
   color: var(--text);
   font-weight: 500;
+}
+
+/* A representative's photo beside their name, when we have one (src/portraits.ts). */
+.portrait {
+  flex: 0 0 auto;
+  margin: 0 -24px 0 0;
+}
+.portrait img {
+  display: block;
+  width: 132px;
+  height: auto;
+  aspect-ratio: auto;
+  border-radius: 2px;
+  background: var(--rule);
+}
+.portrait figcaption {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+@media (max-width: 720px) {
+  .portrait {
+    margin-right: -32px;
+  }
+  .portrait img {
+    width: 88px;
+  }
+  .portrait + .hero-text {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .portrait + .hero-text h1 {
+    font-size: 1.5rem;
+  }
 }

@@ -1,3 +1,4 @@
+import type { Portrait } from '../portraits.ts';
 import { otherNames } from '../aliases.ts';
 import { fold } from '../client/fold.ts';
 import { formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
@@ -5,12 +6,15 @@ import { levelOf, LEVELS } from '../levels.ts';
 import type { Choice, Party, PartySpan, Person, PersonBallot, PersonLink, PersonSeat } from '../db/index.ts';
 import { html, type SafeHtml } from './html.ts';
 import { peek } from './card-table.ts';
+import { shareBox } from './share.ts';
 import { absolute, layout, meetingPath, partyPath, peoplePath, personPath, regionPath } from './layout.ts';
 import { formerParties } from '../parties.ts';
 
 export interface PersonData {
   person: Person;
   ballots: readonly PersonBallot[];
+  /** Their photo, when we have one (src/portraits.ts). */
+  portrait?: Portrait | null;
 }
 
 /**
@@ -361,6 +365,9 @@ export function renderPerson(locale: Locale, data: PersonData): string {
 
   const body = html`${person.source === 'ballot' && html`<p class="mock-note">${p.fromMinutesNote}</p>`}
 <section class="hero person-hero" aria-labelledby="person-heading">
+${data.portrait && html`<figure class="portrait"><img src="${data.portrait.src}" width="${data.portrait.width}" height="${data.portrait.height}" alt="${person.display_name}" decoding="async">${
+  data.portrait.credit && html`<figcaption>${data.portrait.credit}</figcaption>`
+}</figure>`}
 <div class="hero-text">
 <h1 id="person-heading">${person.display_name}</h1>
 ${party && html`<p>${party}</p>`}
@@ -383,7 +390,10 @@ ${about.length > 0 && html`<dl class="facts">
 ${about.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>\n`)}</dl>`}
 ${partiesSection(person, locale)}
 ${identitySection(person, locale)}
-</details>`;
+</details>
+<div class="page-end-tools">
+${shareBox(locale, { url: absolute(personPath(locale, person.slug)), title: person.display_name })}
+</div>`;
 
   const shownParty = personParty(person);
   const seo = getDictionary(locale).seo;
@@ -405,7 +415,7 @@ ${identitySection(person, locale)}
           : {}),
       },
     ],
-    scripts: ['person-filter', ...(ballots.length > 0 ? ['table-sort', 'peek'] : [])],
+    scripts: ['person-filter', 'share', ...(ballots.length > 0 ? ['table-sort', 'peek'] : [])],
     breadcrumbs: [
       { href: peoplePath(locale), label: p.indexTitle },
       { href: '', label: person.display_name },
