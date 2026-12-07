@@ -163,6 +163,15 @@ describe('the form', () => {
     assert.equal((await handle(post(good()), env)).status, 429);
     const unset = await handle(post(good()), { ASSETS: assets });
     assert.equal(unset.status, 503);
+    assert.equal(unset.headers.get('x-report-store'), 'unconfigured');
     assert.match(await unset.text(), /\[at\]/);
+  });
+
+  it('says when Supabase refuses a report', async () => {
+    globalThis.fetch = (async () => new Response('{"code":"PGRST202"}', { status: 404 })) as unknown as typeof fetch;
+    const env: Env = { ASSETS: assets, REPORTS_URL: 'https://x.supabase.co', REPORTS_KEY: 'k', REPORT_LIMITER: { limit: async () => ({ success: true }) } };
+    const res = await handle(post(good()), env);
+    assert.equal(res.status, 503);
+    assert.equal(res.headers.get('x-report-store'), 'refused');
   });
 });
