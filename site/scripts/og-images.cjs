@@ -44,7 +44,7 @@ html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
 body { position: relative; background: transparent; }
 .brand { position: absolute; left: 70px; top: 150px; flex-direction: column; gap: 14px; }
 .brand svg { width: 200px; height: 200px; display: block; }
-.brand-name { font-size: 76px; }
+.brand-name { font-size: 76px; color: #8a9297; }
 .card { position: absolute; }
 .card .seat-figure { margin: 0 !important; padding: 0 !important; width: auto !important; max-width: none !important; }
 .card svg { display: block; margin: 0 !important; max-width: none !important; }
