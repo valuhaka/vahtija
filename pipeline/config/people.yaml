@@ -10,6 +10,12 @@
 # aliases: other ways sources write the name.
 # identifiers: other ids, e.g. wikidata: Q123.
 # links: {kind: email | phone | website | social | wikipedia, url, label, checked_on}.
+# note: why the entry is here (who said so, when); not applied.
+#
+# Rather than editing by hand: just people same <who> <other>..., just people
+# alias <who> "<name>", just people twins --write (pipeline/people_links.py).
+# To undo a join, take its entry out and run just people unlink <who>, then
+# just people update.
 #
 # Example:
 #

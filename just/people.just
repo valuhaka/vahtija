@@ -27,9 +27,21 @@ aluevaalit *args: _contact
 kuntavaalit *args:
     {{ PEOPLE }} kuntavaalit "$@"
 
-# People split between a county and its municipalities, or an MP and a council (--apply merges)
+# People split between a county and its municipalities, or an MP and a council (--write records them)
 twins *args:
     {{ PEOPLE }} twins "$@"
+
+# One human recorded as several people: just people same <who> <other>... --note "why"
+same *args:
+    {{ PEOPLE }} same "$@"
+
+# Another name for a person: just people alias <who> "Maija Mehiläinen" --note "maiden name"
+alias *args:
+    {{ PEOPLE }} alias "$@"
+
+# Put a person's council ballots back to unlinked; then just people update links them again
+unlink who:
+    {{ PEOPLE }} unlink "$1"
 
 # Everything stored about one person: just people show <slug, uuid or eduskunta:1093>
 show who:

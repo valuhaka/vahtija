@@ -1,6 +1,9 @@
 """pipeline/people_twins.py: one human split across a county, a municipality and Eduskunta."""
 
-from pipeline import people, people_twins
+import pytest
+import yaml
+
+from pipeline import people, people_links, people_twins
 from pipeline.raw_store import Index
 
 COUNTY_OF = {"tuusula": "keusote", "parikkala": "eksote", "tampere": "pirha"}
@@ -78,7 +81,14 @@ def test_twins_across_county_municipality_and_eduskunta(tmp_path):
     report = people_twins.report(twins, ambiguous)
     assert "tuusula is in keusote" in report and "MP" in report
 
-    assert people_twins.merge(db, twins) == 3
+    yaml_file = tmp_path / "people.yaml"
+    yaml_file.write_text("# comment kept\npeople: []\n")
+    people_links.append(people_twins.entries(db, twins), yaml_file)
+    text = yaml_file.read_text()
+    assert text.startswith("# comment kept\npeople:\n")
+    assert "person: eduskunta:1" in text and "ballot:pirha:aleksi jantti" in text
+    assert "person: kuntavaalit-2025:858:1" in text
+    assert people.apply_overrides(db, yaml_file)["merged"] == 3
     db.commit()
     left = {r[0] for r in db.execute("SELECT id FROM person").fetchall()}
     assert left == {a2, k1, k2, j1, t1, t2, v1, v2}
@@ -87,6 +97,8 @@ def test_twins_across_county_municipality_and_eduskunta(tmp_path):
     assert people.find_person(db, "ballot:keusote:aarno jarvinen") == a2
     assert people.find_person(db, "ballot:pirha:aleksi jantti") == j1
     assert people_twins.find(db, COUNTY_OF) == ([], [])
+    # Applying the file again changes nothing.
+    assert people.apply_overrides(db, yaml_file).get("merged", 0) == 0
     index.close()
 
 
@@ -94,3 +106,46 @@ def test_councils_csv_maps_municipalities_to_counties():
     county_of = people_twins.county_of_municipality()
     assert county_of["tuusula"] == "keusote"
     assert county_of["tampere"] == "pirha"
+
+
+def test_identities_with_a_colon_in_the_value():
+    assert people._identity("kuntavaalit-2025:858:12") == ("kuntavaalit-2025", "858:12")
+    assert people._identity("ballot:pirha:Matti Virtanen") == ("ballot:pirha", "matti virtanen")
+    assert people._identity("eduskunta:1093") == ("eduskunta", "1093")
+
+
+def test_same_alias_and_unlink_go_through_people_yaml(tmp_path):
+    index = Index(tmp_path / "vahti.sqlite")
+    db = index.db
+    yaml_file = tmp_path / "people.yaml"
+    yaml_file.write_text("people: []\n")
+    maija = _person(db, ("kuntavaalit-2025", "245:7"), "Maija", "Meikäläinen", "election")
+    maiden = _person(db, ("ballot:kerava", "maija mehilainen"), "Maija", "Mehiläinen", "ballot")
+
+    entry = people_links.same(
+        db, "maija-meikalainen", ["maija-mehilainen"], note="her email", path=yaml_file
+    )
+    assert entry == {
+        "person": "kuntavaalit-2025:245:7",
+        "same_as": ["ballot:kerava:maija mehilainen"],
+        "note": "her email",
+    }
+    assert people.find_person(db, "ballot:kerava:maija mehilainen") == maija
+    assert db.execute("SELECT COUNT(*) FROM person WHERE id = ?", (maiden,)).fetchone()[0] == 0
+
+    people_links.alias(db, "kuntavaalit-2025:245:7", ["M. Meikäläinen"], path=yaml_file)
+    keys = {
+        r[0] for r in db.execute("SELECT name_key FROM person_name WHERE person_id = ?", (maija,))
+    }
+    assert people.name_key("M. Meikäläinen") in keys
+
+    loaded = yaml.safe_load(yaml_file.read_text())["people"]
+    assert [e["person"] for e in loaded] == ["kuntavaalit-2025:245:7"] * 2
+    assert loaded[1]["aliases"] == ["M. Meikäläinen"]
+
+    stats = people_links.unlink(db, "maija-meikalainen")
+    assert stats["ballot_identities_dropped"] == 1
+    assert people.find_person(db, "ballot:kerava:maija mehilainen") is None
+    with pytest.raises(LookupError):
+        people_links.same(db, "nobody", ["maija-meikalainen"], path=yaml_file)
+    index.close()

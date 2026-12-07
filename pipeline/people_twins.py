@@ -20,7 +20,7 @@ council can share a name: db check person-split), or two parties that
 disagree.
 
     vahti-people twins            # list what would be merged
-    vahti-people twins --apply    # merge
+    vahti-people twins --write    # add them to people.yaml (same_as) and merge
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .db import Connection
-from .people import merge_people, name_key
+from .people import name_key
 
 COUNCILS_CSV = Path(__file__).resolve().parent.parent / "docs/municipalities/councils-2025.csv"
 
@@ -167,18 +167,18 @@ def find(db: Connection, county_of: dict[str, str] | None = None) -> tuple[list[
     return twins, ambiguous
 
 
-def merge(db: Connection, twins: list[Twin]) -> int:
-    """Merge every group into its first person, who takes the plainest slug.
-    Does not commit. Returns the number of people merged away."""
-    merged = 0
-    for t in twins:
-        for d in t.drop:
-            merge_people(db, t.keep.id, d.id)
-            merged += 1
-        plainest = min([t.keep, *t.drop], key=lambda w: (len(w.slug), w.slug)).slug
-        if plainest != t.keep.slug:
-            db.execute("UPDATE person SET slug = ? WHERE id = ?", (plainest, t.keep.id))
-    return merged
+def entries(db: Connection, twins: list[Twin]) -> list[dict]:
+    """people.yaml entries (same_as) for the groups, by lasting identity."""
+    from .people_links import identity_of
+
+    return [
+        {
+            "person": identity_of(db, t.keep.id),
+            "same_as": [identity_of(db, d.id) for d in t.drop],
+            "note": f"just people twins: {'; '.join(t.why)}",
+        }
+        for t in twins
+    ]
 
 
 def report(twins: list[Twin], ambiguous: list[str]) -> str:
