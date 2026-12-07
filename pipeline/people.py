@@ -814,18 +814,32 @@ def merge_people(db: Connection, keep: int, drop: int) -> None:
         " (SELECT party_id FROM person WHERE id = ?)) WHERE id = ?",
         (drop, keep),
     )
+    slugs = db.execute(
+        "SELECT (SELECT slug FROM person WHERE id = ?), (SELECT slug FROM person WHERE id = ?)",
+        (keep, drop),
+    ).fetchone()
     for table in ("person_name", "person_link"):
         db.execute(f"DELETE FROM {table} WHERE person_id = ?", (drop,))
     db.execute("DELETE FROM person WHERE id = ?", (drop,))
+    # The kept person takes the plainer slug ("matti-virtanen" over
+    # "matti-virtanen-0b716388"), so the page keeps the address people know.
+    if slugs[1] and slugs[0].startswith(slugs[1] + "-"):
+        db.execute("UPDATE person SET slug = ? WHERE id = ?", (slugs[1], keep))
 
 
 def _identity(text: str) -> tuple[str, str]:
     """'eduskunta:1093' -> ('eduskunta', '1093'); 'ballot:pirha:Matti Virtanen'
-    -> ('ballot:pirha', 'matti virtanen')."""
-    scheme, _, value = str(text).rpartition(":")
-    if not scheme:
+    -> ('ballot:pirha', 'matti virtanen'); 'kuntavaalit-2025:858:12' ->
+    ('kuntavaalit-2025', '858:12')."""
+    text = str(text)
+    if text.startswith("ballot:"):
+        scheme, _, value = text.rpartition(":")
+        return scheme, name_key(value)
+    # 'kuntavaalit-2025:858:12': the value holds the colon.
+    scheme, _, value = text.partition(":")
+    if not value:
         raise ValueError(f"identity {text!r} needs a scheme, e.g. eduskunta:1093")
-    return scheme, name_key(value) if scheme.startswith("ballot:") else value.strip()
+    return scheme, value.strip()
 
 
 def find_person(db: Connection, ref: str) -> int | None:
