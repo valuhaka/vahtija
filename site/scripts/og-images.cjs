@@ -1,5 +1,5 @@
 /**
- * Makes the link preview image, static/og/levels.png: a 1200×630 card of
+ * Makes the link preview image, static/og/levels.png: a transparent 1200×630 picture of
  * Vahti's mascot and the three levels scattered around it, each the site's own figure taken from its
  * level page: Eduskunta's hall, the wellbeing services counties with each
  * council's block, and the municipalities coloured by their largest party.
@@ -41,10 +41,10 @@ const LOGO = readFileSync(join(__dirname, '..', 'static', 'logo.svg'), 'utf8');
 const frame = (figures) => `<!doctype html>
 <html lang="fi"><head><meta charset="utf-8"><style>${STYLE}</style><style>
 html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
-body { position: relative; background: #eef1f3 radial-gradient(#d5dadd 1.2px, transparent 1.3px) 0 0 / 22px 22px; }
+body { position: relative; background: transparent; }
 .brand { position: absolute; left: 70px; top: 150px; flex-direction: column; gap: 14px; }
 .brand svg { width: 200px; height: 200px; display: block; }
-.brand-name { font-size: 76px; }
+.brand-name { font-size: 76px; color: var(--text); -webkit-text-stroke: 8px #fff; paint-order: stroke fill; }
 .card { position: absolute; background: #fff; border-radius: 18px; padding: 18px;
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 10px 30px rgb(30 45 60 / 0.16); }
 .card .seat-figure { margin: 0 !important; padding: 0 !important; width: auto !important; max-width: none !important; }
@@ -79,7 +79,7 @@ ${figures.map((f, i) => `<div class="card ${['hall', 'counties', 'municipalities
       svg.setAttribute('viewBox', [b.x - pad, b.y - pad, b.width + 2 * pad, b.height + 2 * pad].join(' '));
     }
   });
-  await page.screenshot({ path: OUT });
+  await page.screenshot({ path: OUT, omitBackground: true });
   await browser.close();
   console.log('static/og/levels.png');
 })();
