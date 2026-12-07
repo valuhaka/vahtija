@@ -406,3 +406,619 @@ people:
     same_as:
     - ballot:pirha:vallin veikko
     note: 'just people twins: MP'
+  - person: eduskunta:1513
+    same_as:
+    - ballot:pirha:aleksi jantti
+    note: 'just people twins: MP'
+  - person: eduskunta:1421
+    same_as:
+    - ballot:pirha:anna ikonen kaisa
+    note: 'just people twins: MP'
+  - person: eduskunta:1274
+    same_as:
+    - ballot:keusote:antti rinne
+    note: 'just people twins: MP'
+  - person: eduskunta:1391
+    same_as:
+    - ballot:keusote:ari koponen
+    note: 'just people twins: MP'
+  - person: eduskunta:1514
+    same_as:
+    - ballot:pirha:bergbom miko
+    note: 'just people twins: MP'
+  - person: eduskunta:1496
+    same_as:
+    - ballot:keusote:eemeli peltonen
+    note: 'just people twins: MP'
+  - person: eduskunta:1394
+    same_as:
+    - ballot:keusote:huovinen keto pihla
+    note: 'just people twins: MP'
+  - person: eduskunta:1423
+    same_as:
+    - ballot:pirha:iiris suomela
+    note: 'just people twins: MP'
+  - person: eduskunta:1302
+    same_as:
+    - ballot:pirha:ilmari nurminen
+    note: 'just people twins: MP'
+  - person: eduskunta:1318
+    same_as:
+    - ballot:pohjanmaa:joakim strand
+    note: 'just people twins: MP'
+  - person: eduskunta:1515
+    same_as:
+    - ballot:pirha:joakim vigelius
+    note: 'just people twins: MP'
+  - person: eduskunta:1446
+    same_as:
+    - ballot:hyvaks:joonas kontta
+    note: 'just people twins: MP'
+  - person: eduskunta:1499
+    same_as:
+    - ballot:keusote:jorma piisinen
+    note: 'just people twins: MP'
+  - person: eduskunta:1400
+    same_as:
+    - ballot:vakehyva:jussi saramo
+    note: 'just people twins: MP'
+  - person: eduskunta:1432
+    same_as:
+    - ballot:pshva:kilpi marko
+    note: 'just people twins: MP'
+  - person: eduskunta:1399
+    same_as:
+    - ballot:vakehyva:lohikoski pia
+    note: 'just people twins: MP'
+  - person: eduskunta:1265
+    same_as:
+    - ballot:satasote:marttinen matias
+    note: 'just people twins: MP'
+  - person: eduskunta:414
+    same_as:
+    - ballot:keusote:matti vanhanen
+    note: 'just people twins: MP'
+  - person: eduskunta:1441
+    same_as:
+    - ballot:pohjanmaa:mikko ollikainen
+    note: 'just people twins: MP'
+  - person: eduskunta:1435
+    same_as:
+    - ballot:pshva:minna reijonen
+    note: 'just people twins: MP'
+  - person: eduskunta:1299
+    same_as:
+    - ballot:vakehyva:multala sari
+    note: 'just people twins: MP'
+  - person: eduskunta:1500
+    same_as:
+    - ballot:keusote:onni rostila
+    note: 'just people twins: MP'
+  - person: eduskunta:1497
+    same_as:
+    - ballot:keusote:perholehto pinja
+    note: 'just people twins: MP'
+  - person: eduskunta:1420
+    same_as:
+    - ballot:pirha:vallin veikko
+    note: 'just people twins: MP'
+  - person: aluevaalit-2025:03:2225
+    same_as:
+    - ballot:luvn:aaltola
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2040
+    same_as:
+    - ballot:luvn:ahjoniemi
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2633
+    same_as:
+    - ballot:luvn:ahlroos
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2041
+    same_as:
+    - ballot:luvn:aittakumpu
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2227
+    same_as:
+    - ballot:luvn:alaviiri
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2637
+    same_as:
+    - ballot:luvn:ali
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2550
+    same_as:
+    - ballot:luvn:ampuja
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2459
+    same_as:
+    - ballot:luvn:backman
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2464
+    same_as:
+    - ballot:luvn:berglund
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2470
+    same_as:
+    - ballot:luvn:brasken
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2472
+    same_as:
+    - ballot:luvn:cederlof
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2238
+    same_as:
+    - ballot:luvn:elo
+    note: 'just people twins: family name only, same council'
+  - person: eduskunta:1490
+    same_as:
+    - ballot:luvn:fagerstrom
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2643
+    same_as:
+    - ballot:luvn:felipe
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2483
+    same_as:
+    - ballot:luvn:gastrin
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2559
+    same_as:
+    - ballot:luvn:gronroos
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2243
+    same_as:
+    - ballot:luvn:haapaniemi
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2395
+    same_as:
+    - ballot:luvn:halkosaari
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2248
+    same_as:
+    - ballot:luvn:havu
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2652
+    same_as:
+    - ballot:luvn:hiila
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2142
+    same_as:
+    - ballot:luvn:hukari
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2657
+    same_as:
+    - ballot:luvn:immonen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2494
+    same_as:
+    - ballot:luvn:johansson
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2256
+    same_as:
+    - ballot:luvn:juuti
+    note: 'just people twins: family name only, same council'
+  - person: eduskunta:1129
+    same_as:
+    - ballot:luvn:juvonen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2569
+    same_as:
+    - ballot:luvn:kajava
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2151
+    same_as:
+    - ballot:luvn:karimaki
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2260
+    same_as:
+    - ballot:luvn:katainen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2261
+    same_as:
+    - ballot:luvn:kilpijoki
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2669
+    same_as:
+    - ballot:luvn:kokko
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2502
+    same_as:
+    - ballot:luvn:laaksonen
+    note: 'just people twins: family name only, same council'
+  - person: eduskunta:1379
+    same_as:
+    - ballot:luvn:laiho
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2275
+    same_as:
+    - ballot:luvn:lindholm
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2284
+    same_as:
+    - ballot:luvn:makarainen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2278
+    same_as:
+    - ballot:luvn:markkula
+    note: 'just people twins: family name only, same council'
+  - person: eduskunta:1539
+    same_as:
+    - ballot:luvn:marttila
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2172
+    same_as:
+    - ballot:luvn:mattsson
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2359
+    same_as:
+    - ballot:luvn:monttinen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2287
+    same_as:
+    - ballot:luvn:nores
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2095
+    same_as:
+    - ballot:luvn:nurminen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2183
+    same_as:
+    - ballot:luvn:partanen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2291
+    same_as:
+    - ballot:luvn:pelkonen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2292
+    same_as:
+    - ballot:luvn:piirtola
+    note: 'just people twins: family name only, same council'
+  - person: eduskunta:1495
+    same_as:
+    - ballot:luvn:poutala
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2700
+    same_as:
+    - ballot:luvn:rasanen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2101
+    same_as:
+    - ballot:luvn:rodriguez
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2702
+    same_as:
+    - ballot:luvn:saari
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2299
+    same_as:
+    - ballot:luvn:sahiluoma
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2704
+    same_as:
+    - ballot:luvn:salovaara
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2204
+    same_as:
+    - ballot:luvn:seppala
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2304
+    same_as:
+    - ballot:luvn:stenvall
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2530
+    same_as:
+    - ballot:luvn:strandell
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2712
+    same_as:
+    - ballot:luvn:tiitinen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2313
+    same_as:
+    - ballot:luvn:tupamaki
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2316
+    same_as:
+    - ballot:luvn:uusitalo
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2714
+    same_as:
+    - ballot:luvn:valkeapaa
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2715
+    same_as:
+    - ballot:luvn:vallin
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2317
+    same_as:
+    - ballot:luvn:vanhanen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2724
+    same_as:
+    - ballot:luvn:varmala
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2318
+    same_as:
+    - ballot:luvn:vehmanen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2446
+    same_as:
+    - ballot:luvn:viherkanto
+    note: 'just people twins: family name only, same council'
+  - person: eduskunta:911828
+    same_as:
+    - ballot:luvn:vuornos
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2540
+    same_as:
+    - ballot:luvn:waselius
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2541
+    same_as:
+    - ballot:luvn:westerholm
+    note: 'just people twins: family name only, same council'
+  - person: eduskunta:1501
+    same_as:
+    - ballot:luvn:wickstrom
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2225
+    same_as:
+    - ballot:luvn:aaltola
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2040
+    same_as:
+    - ballot:luvn:ahjoniemi
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2633
+    same_as:
+    - ballot:luvn:ahlroos
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2041
+    same_as:
+    - ballot:luvn:aittakumpu
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2227
+    same_as:
+    - ballot:luvn:alaviiri
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2637
+    same_as:
+    - ballot:luvn:ali
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2550
+    same_as:
+    - ballot:luvn:ampuja
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2459
+    same_as:
+    - ballot:luvn:backman
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2464
+    same_as:
+    - ballot:luvn:berglund
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2470
+    same_as:
+    - ballot:luvn:brasken
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2472
+    same_as:
+    - ballot:luvn:cederlof
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2238
+    same_as:
+    - ballot:luvn:elo
+    note: 'just people twins: family name only, same council'
+  - person: eduskunta:1490
+    same_as:
+    - ballot:luvn:fagerstrom
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2643
+    same_as:
+    - ballot:luvn:felipe
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2483
+    same_as:
+    - ballot:luvn:gastrin
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2559
+    same_as:
+    - ballot:luvn:gronroos
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2243
+    same_as:
+    - ballot:luvn:haapaniemi
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2395
+    same_as:
+    - ballot:luvn:halkosaari
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2248
+    same_as:
+    - ballot:luvn:havu
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2652
+    same_as:
+    - ballot:luvn:hiila
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2142
+    same_as:
+    - ballot:luvn:hukari
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2657
+    same_as:
+    - ballot:luvn:immonen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2494
+    same_as:
+    - ballot:luvn:johansson
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2256
+    same_as:
+    - ballot:luvn:juuti
+    note: 'just people twins: family name only, same council'
+  - person: eduskunta:1129
+    same_as:
+    - ballot:luvn:juvonen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2569
+    same_as:
+    - ballot:luvn:kajava
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2151
+    same_as:
+    - ballot:luvn:karimaki
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2260
+    same_as:
+    - ballot:luvn:katainen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2261
+    same_as:
+    - ballot:luvn:kilpijoki
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2669
+    same_as:
+    - ballot:luvn:kokko
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2502
+    same_as:
+    - ballot:luvn:laaksonen
+    note: 'just people twins: family name only, same council'
+  - person: eduskunta:1379
+    same_as:
+    - ballot:luvn:laiho
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2275
+    same_as:
+    - ballot:luvn:lindholm
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2284
+    same_as:
+    - ballot:luvn:makarainen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2278
+    same_as:
+    - ballot:luvn:markkula
+    note: 'just people twins: family name only, same council'
+  - person: eduskunta:1539
+    same_as:
+    - ballot:luvn:marttila
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2172
+    same_as:
+    - ballot:luvn:mattsson
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2359
+    same_as:
+    - ballot:luvn:monttinen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2287
+    same_as:
+    - ballot:luvn:nores
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2095
+    same_as:
+    - ballot:luvn:nurminen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2183
+    same_as:
+    - ballot:luvn:partanen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2291
+    same_as:
+    - ballot:luvn:pelkonen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2292
+    same_as:
+    - ballot:luvn:piirtola
+    note: 'just people twins: family name only, same council'
+  - person: eduskunta:1495
+    same_as:
+    - ballot:luvn:poutala
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2700
+    same_as:
+    - ballot:luvn:rasanen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2101
+    same_as:
+    - ballot:luvn:rodriguez
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2702
+    same_as:
+    - ballot:luvn:saari
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2299
+    same_as:
+    - ballot:luvn:sahiluoma
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2704
+    same_as:
+    - ballot:luvn:salovaara
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2204
+    same_as:
+    - ballot:luvn:seppala
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2304
+    same_as:
+    - ballot:luvn:stenvall
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2530
+    same_as:
+    - ballot:luvn:strandell
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2712
+    same_as:
+    - ballot:luvn:tiitinen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2313
+    same_as:
+    - ballot:luvn:tupamaki
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2316
+    same_as:
+    - ballot:luvn:uusitalo
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2714
+    same_as:
+    - ballot:luvn:valkeapaa
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2715
+    same_as:
+    - ballot:luvn:vallin
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2317
+    same_as:
+    - ballot:luvn:vanhanen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2724
+    same_as:
+    - ballot:luvn:varmala
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2318
+    same_as:
+    - ballot:luvn:vehmanen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2446
+    same_as:
+    - ballot:luvn:viherkanto
+    note: 'just people twins: family name only, same council'
+  - person: eduskunta:911828
+    same_as:
+    - ballot:luvn:vuornos
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2540
+    same_as:
+    - ballot:luvn:waselius
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2541
+    same_as:
+    - ballot:luvn:westerholm
+    note: 'just people twins: family name only, same council'
+  - person: eduskunta:1501
+    same_as:
+    - ballot:luvn:wickstrom
+    note: 'just people twins: family name only, same council'
