@@ -240,6 +240,9 @@ describe('sqlite store', () => {
     assert.equal(first?.ballots, 0);
     // Falls back to the item page when the vote has no page of its own.
     assert.equal(first?.source_url, 'https://example.org/item/9');
+    // Stored without a uuid: the one the pipeline would give it (pipeline/votes.py),
+    // so it still has its own page and links to it do not go to the meeting.
+    assert.equal(first?.uuid, 'e2745573-0478-5011-a427-be2081ad9eaa');
     // No stated counts: the ballots are tallied.
     assert.deepEqual(second?.counts, { yes: 1, no: 2, blank: 0, absent: 0 });
     assert.equal(second?.outcome, 'no');

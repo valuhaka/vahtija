@@ -1886,6 +1886,7 @@ main > .hero {
   gap: 8px;
 }
 
+
 /*
  * The front page's search (src/render/search.ts, src/client/search.ts): one
  * big bar in the middle of the window, and the card it opens over the page.
@@ -3001,9 +3002,6 @@ html.night-mode {
 .vote-sources {
   line-height: 1.7;
 }
-.cite-text {
-  overflow-wrap: anywhere;
-}
 
 /* Glossary words (src/glossary.ts): dotted underline, the tip on hover or focus (a tap focuses). */
 dfn.term {
@@ -3189,26 +3187,650 @@ dfn.term:focus {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin: 40px 0 0;
+  margin-top: 40px;
 }
 .page-end-tools .report-flag {
   margin-left: 0;
 }
-.tool-button {
-  padding: 4px 10px;
-  border: 1px solid var(--control-border);
+
+/*
+ * The share box of a vote page (src/render/share.ts): one button that opens
+ * a dialog of four tabs. The tabs and citation styles are the underlined
+ * switch of the ballot tables (.view-switch); every other control is the
+ * site's .button.
+ */
+.share-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px 8px 12px;
+  border: 1px solid var(--link);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  cursor: pointer;
+}
+.share-open[hidden] {
+  display: none;
+}
+.share-open svg {
+  flex: none;
+}
+.share-open-labels {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding-left: 12px;
+  border-left: 1px solid var(--rule-strong);
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+.share-open-one {
+  gap: 8px;
+  padding: 6px 14px 6px 10px;
+}
+.share-open-one .share-open-labels {
+  padding-left: 0;
+  border-left: 0;
+}
+.share-open-one svg {
+  width: 20px;
+  height: 20px;
+}
+.share-open-labels span:hover {
+  color: var(--link-hover);
+  text-decoration: underline;
+}
+.share-dialog {
+  width: min(600px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 1px solid var(--rule-strong);
   border-radius: 4px;
+  background: var(--page);
+  color: var(--text);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+.share-dialog::backdrop {
+  background: rgba(20, 22, 24, 0.45);
+}
+.share-dialog .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 6px 14px;
+  font-size: 0.9375rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.share-dialog .button[hidden] {
+  display: none;
+}
+.share-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px 0;
+}
+.share-head h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.share-close {
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.share-tabs {
+  display: flex;
+  gap: 18px;
+  padding: 12px 20px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.share-tabs button,
+.cite-styles button {
+  padding: 6px 0;
+  border: 0;
   background: none;
   color: var(--link);
   font: inherit;
-  font-size: 14px;
-  line-height: 1.3;
   cursor: pointer;
 }
-.tool-button:hover,
-.tool-button:focus-visible {
-  border-color: var(--link);
+.share-tabs button {
+  margin-bottom: -1px;
 }
-.tool-button[hidden] {
+.share-tabs button[aria-selected='true'],
+.cite-styles button[aria-pressed='true'] {
+  box-shadow: inset 0 -2px var(--text);
+  color: var(--text);
+  font-weight: 500;
+  cursor: default;
+}
+.share-tabs button:hover:not([aria-selected='true']),
+.cite-styles button:hover:not([aria-pressed='true']) {
+  color: var(--link-hover);
+}
+.share-panel {
+  padding: 18px 20px 20px;
+}
+.share-panel[hidden],
+[data-style-text][hidden] {
   display: none;
+}
+.share-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.share-field {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+.share-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--control-border);
+  border-radius: 2px;
+  background: var(--page);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9375rem;
+}
+.share-services {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.share-services .button {
+  box-sizing: border-box;
+  width: 100%;
+}
+.share-native {
+  justify-content: center;
+  width: 100%;
+  min-height: 44px !important;
+  margin: 0 0 14px;
+}
+.has-native-share .share-services {
+  display: none;
+}
+.cite-styles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 12px;
+}
+.cite-box {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.cite-box pre {
+  margin: 0;
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+}
+.embed-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0 0 10px;
+  font-size: 0.9375rem;
+}
+.embed-views label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.embed-code {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 8px;
+  border: 1px solid var(--control-border);
+  border-radius: 2px;
+  background: var(--page);
+  color: var(--text);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  resize: none;
+}
+.embed-preview {
+  display: block;
+  width: 100%;
+  margin: 16px 0 0;
+  border: 1px dashed var(--rule-strong);
+}
+.share-downloads {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.share-downloads li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.share-downloads li:first-child {
+  padding-top: 0;
+}
+.share-downloads li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+@media (max-width: 720px) {
+  .share-dialog {
+    width: 100vw;
+    max-width: 100vw;
+    margin: auto 0 0;
+    border-radius: 12px 12px 0 0;
+    max-height: 88vh;
+  }
+  .share-services {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .share-head,
+  .share-tabs,
+  .share-panel {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+/* A vote's embed page (src/render/vote-page.ts renderVoteEmbed), in another site's iframe. */
+body.embed {
+  margin: 0;
+  background: transparent;
+}
+.embed-card {
+  padding: 12px 14px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  background: var(--page);
+  font-size: 0.875rem;
+}
+.embed-card p {
+  margin: 0;
+}
+.embed-where {
+  color: var(--muted);
+}
+.embed-title {
+  margin: 2px 0 12px !important;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.embed-title a {
+  color: var(--text);
+  text-decoration: none;
+}
+.embed-title a:hover {
+  text-decoration: underline;
+}
+.embed-card .vote-side {
+  display: block;
+}
+.embed-card .side-what {
+  font-size: 0.9375rem;
+}
+.embed-card .side-n {
+  font-size: 1.75rem;
+  margin: 4px 0 0 !important;
+}
+.embed-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 12px 0 0 !important;
+  padding-top: 6px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+}
+.side-parties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+}
+.side-parties li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.side-parties i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.side-parties b {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* A representative's photo beside their name, when we have one (src/portraits.ts). */
+.portrait {
+  flex: 0 0 auto;
+  margin: 0 -24px 0 0;
+}
+.portrait img {
+  display: block;
+  width: 132px;
+  height: auto;
+  aspect-ratio: auto;
+  border-radius: 2px;
+  background: var(--rule);
+}
+.portrait-none svg {
+  display: block;
+  width: 132px;
+  height: auto;
+  border-radius: 2px;
+  background: var(--rule);
+  fill: var(--rule-strong);
+}
+.portrait figcaption {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+@media (max-width: 720px) {
+  .portrait {
+    margin-right: -32px;
+  }
+  .portrait img,
+  .portrait-none svg {
+    width: 88px;
+  }
+  .portrait + .hero-text {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .portrait + .hero-text h1 {
+    font-size: 1.5rem;
+  }
+}
+
+/* A phone: the search on its own line, the dropdowns side by side, cut short if need be. */
+@media (max-width: 720px) {
+  .vote-filters input[type='search'] {
+    flex: 1 1 100%;
+  }
+  .vote-filters select,
+  .vote-filters .combo {
+    flex: 1 1 0;
+    min-width: 0;
+    text-overflow: ellipsis;
+  }
+  .vote-filters .combo .combo-input {
+    width: 100%;
+  }
+  .vote-filters label,
+  .vote-filters output {
+    flex-basis: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/*
+ * The raised "?" after a count of votes (src/render/recorded.ts): one line on
+ * hover or focus, and a link to the About page's coverage section.
+ */
+.recorded-tip {
+  position: relative;
+  margin-left: 2px;
+  font-size: 0.45em;
+  font-weight: 400;
+  line-height: 0;
+}
+.recorded-tip a {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0 0.15em;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: var(--muted);
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+}
+.recorded-tip a:hover,
+.recorded-tip a:focus-visible {
+  color: var(--link);
+}
+.recorded-tip a[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 10px);
+  left: 50%;
+  width: min(300px, 80vw);
+  padding: 6px 10px;
+  transform: translateX(-50%);
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  background: var(--page);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  text-wrap: wrap;
+  white-space: normal;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.12s;
+  pointer-events: none;
+}
+.recorded-tip a:hover::after,
+.recorded-tip a:focus-visible::after {
+  visibility: visible;
+  opacity: 1;
+}
+
+
+/*
+ * Content pages (src/render/content-page.ts): a vote, a person, a party.
+ * A wide one has two columns of tables on a wide screen: the main table on
+ * the left two thirds, the other on the right third.
+ */
+body.wide {
+  --container: 1200px;
+}
+main.content-page > :first-child {
+  margin-top: 32px;
+}
+.content-columns {
+  display: grid;
+  gap: 48px;
+  margin-top: 48px;
+}
+.content-columns section {
+  margin-top: 0;
+}
+.content-side > section + section {
+  margin-top: 40px;
+}
+.content-main,
+.content-side {
+  min-width: 0;
+}
+@media (min-width: 1100px) {
+  .content-columns {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+/*
+ * The side column's tables are narrow: each row is a small block, its
+ * first cell on top, the rest in grey under it, then the figures with
+ * their names. A sortable table keeps its header as a row of sort buttons.
+ */
+.content-side table,
+.content-side tbody {
+  display: block;
+}
+.content-side thead {
+  display: block;
+}
+.content-side table:not(.sortable) thead {
+  display: none;
+}
+.content-side thead tr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+.content-side thead th {
+  padding: 0;
+  border: 0;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.content-side tbody tr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.content-side tbody tr[hidden],
+.content-side tbody tr.off-page {
+  display: none;
+}
+.content-side tbody tr::before {
+  content: '';
+  flex-basis: 100%;
+  order: 2;
+}
+.content-side td {
+  order: 1;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-size: 15px;
+  text-align: left;
+}
+.content-side td:first-child {
+  flex-basis: 100%;
+  order: 0;
+  color: var(--text);
+  font-size: 1rem;
+}
+.content-side td:empty {
+  display: none;
+}
+.content-side td.num {
+  order: 3;
+  color: var(--text);
+  text-align: left;
+}
+.content-side td.num[data-label]::before {
+  content: attr(data-label) ' ';
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 300;
+}
+
+/*
+ * A table and its search as one element (tablePanel): the filters are the
+ * table's top bar, left-aligned over it; the table folds and fades like
+ * every long table, with "Show all" under it.
+ */
+.table-panel .vote-filters {
+  justify-content: flex-start;
+  margin: 0;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+.table-panel .vote-filters input[type='search'] {
+  flex: 1 1 220px;
+}
+.table-panel .vote-filters output {
+  margin-left: auto;
+}
+
+/* The share and report buttons at the end of a content page: one size and shape. */
+.page-end-tools > .share-open,
+.page-end-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  margin: 0;
+  padding: 6px 16px 6px 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+}
+.page-end-tools > .share-open[hidden] {
+  display: none;
+}
+.page-end-tools > .share-open:hover,
+.page-end-button:hover,
+.page-end-button:focus-visible {
+  border-color: var(--link);
+  color: var(--link-hover);
+}
+.page-end-tools > .share-open svg,
+.page-end-button svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.page-end-tools {
+  gap: 12px;
+}
+@media (max-width: 720px) {
+  .table-panel .vote-filters input[type='search'] {
+    flex: 1 1 100%;
+  }
+  .table-panel .vote-filters output {
+    margin-left: 0;
+  }
+}
+
+/* A person's ids under their contact details: the long Vahti id in a small monospace. */
+.contact code {
+  font-size: 0.8125rem;
+  word-break: break-all;
 }

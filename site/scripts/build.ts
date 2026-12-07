@@ -13,8 +13,9 @@
  */
 import { robotsTxt, sitemapFiles, type PagePath } from '../src/sitemap.ts';
 import { existsSync } from 'node:fs';
-import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { loadPortraits, portraitOf, publicPortrait } from '../src/portraits.ts';
 import { fileURLToPath } from 'node:url';
 import type { AgendaItem, CoverageSpan, Party, Person, VoteBallot, VoteSummary } from '../src/db/index.ts';
 import {
@@ -48,6 +49,7 @@ import {
   HSTS,
   RESERVED_SEGMENTS,
   SITE_ORIGIN,
+  personRedirects,
   redirectRules,
   aboutFile,
   levelFile,
@@ -334,9 +336,18 @@ export async function build(): Promise<void> {
     if (meetingRows(input) > STATIC_ROWS) staticMeetings.push(input);
     else shards.addMeeting(input);
   }
+  // Portraits (src/portraits.ts): only the people with one get a frame, and only their files are copied.
+  const portraits = loadPortraits(process.env.VAHTI_PORTRAITS_DIR ?? join(SITE, '..', 'data', 'portraits'));
+  let portraitCount = 0;
   const staticPeople: PersonData[] = [];
   for (const person of data.people) {
-    const input: PersonData = { person, ballots: ballotsOf.get(person.id) ?? [] };
+    const found = portraitOf(person.identifiers, portraits);
+    if (found) {
+      await mkdir(dirname(join(DIST, found.out)), { recursive: true });
+      await copyFile(found.file, join(DIST, found.out));
+      portraitCount++;
+    }
+    const input: PersonData = { person, ballots: ballotsOf.get(person.id) ?? [], portrait: found && publicPortrait(found) };
     if (personRows(input) > STATIC_ROWS) staticPeople.push(input);
     else shards.addPerson(input);
   }
@@ -474,7 +485,8 @@ export async function build(): Promise<void> {
   await write('robots.txt', robotsTxt());
 
   // The old addresses (/meetings/12/, /party/, /parliament/, /wellbeing-counties/, ...) redirect to the new ones.
-  const redirects = redirectRules();
+  // People merged into others: their old pages go to the one that stays.
+  const redirects = [...redirectRules(), ...personRedirects(data.people)];
   await write('_redirects', `${redirects.join('\n')}\n`);
 
   // HSTS: once a browser has had a page over https, it asks for https on the site's
@@ -494,7 +506,7 @@ export async function build(): Promise<void> {
   const peak = Math.round(process.resourceUsage().maxRSS / 1024);
   const files = await countFiles(DIST);
   console.log(
-    `[vahti] ${pages} static pages, ${shards.pageCount * LOCALES.length} rendered on request from ${shardFiles} shard files, search index of ${data.votes.length} votes in ${searchFiles} files, ${apiFiles} API files; ${files} files in all`,
+    `[vahti] ${pages} static pages, ${shards.pageCount * LOCALES.length} rendered on request from ${shardFiles} shard files, search index of ${data.votes.length} votes in ${searchFiles} files, ${apiFiles} API files, ${portraitCount} portraits; ${files} files in all`,
   );
   if (files > FREE_PLAN_FILES) {
     console.warn(

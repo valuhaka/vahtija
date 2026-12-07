@@ -12,7 +12,7 @@
  * written by a model. Rendered by the Worker from the vote shards
  * (src/pages.ts), so it keeps to what a few hundred ballots allow.
  */
-import { formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
+import { LOCALE_TAGS, formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import type { Choice, MeetingSummary, Region, VoteSummary } from '../db/index.ts';
 import { dissents, type PartyBallot } from '../parties.ts';
 import { PARTY_ORDER, partyColour } from '../party-colours.ts';
@@ -21,19 +21,23 @@ import { levelOf } from '../levels.ts';
 import { html, type SafeHtml } from './html.ts';
 import {
   SITE_ORIGIN,
+  THEME_BOOT,
+  aboutPath,
   layout,
   levelPath,
   meetingPath,
   personPath,
   regionPath,
+  voteEmbedPath,
   votePath,
   type Crumb,
 } from './layout.ts';
+import { EMBED_VIEWS, shareBox, type EmbedView } from './share.ts';
+import { apiVoteUrl } from '../api.ts';
 import { partyAbbreviation, partyName } from './person.ts';
 import { ballotsSection, countText, reviewBadge } from './vote.ts';
 import { problemText } from './problems.ts';
-import { reportFlag } from './report-flag.ts';
-import { reportHref } from '../report.ts';
+import { contentPage } from './content-page.ts';
 
 /** The page's input, kept in the vote shards. */
 export interface VoteData {
@@ -346,9 +350,6 @@ ${squares(ballots.filter((b) => b.choice === c), locale)}
         }`,
     )}</p>`;
 
-  const citation = `${org}, ${body.toLocaleLowerCase(locale)} ${date}, ${vote.section_no && vote.extracted_by !== 'source' ? `§ ${vote.section_no} ` : ''}${
-    vote.item_title ?? vote.question
-  }, ${t.vote} ${vote.seq}. Vahti, ${url}`;
   const level = data.region ? levelOf(data.region.kind) : null;
   const breadcrumbs: Crumb[] = [
     ...(level ? [{ href: levelPath(locale, level), label: dict.levels[level].name }] : []),
@@ -403,26 +404,96 @@ ${vote.source_quote && html`<dt>${t.quote}</dt><dd><blockquote>${vote.source_quo
 ${siblings}
 <p class="vote-sources"><a href="${meetingPath(locale, meeting.id)}#v${vote.id}">${t.meetingLink}</a> · <a href="${vote.source_url}" rel="external">${
     vote.extracted_by === 'source' ? t.sourceVote : t.sourceMinutes
-  }</a>${ballots.length > 0 && html` · <a href="${csvHref(ballots, locale)}" download="vahti-${vote.uuid}.csv">${t.csv}</a>`}</p>
+  }</a></p>
 <p class="muted provenance">${vote.extracted_by === 'source' ? dict.votes.fromSource : dict.votes.extracted}.</p>
-<p class="cite-text"><span data-cite-text>${citation}</span> (${t.accessed} <span data-today>${formatDate(new Date().toISOString(), locale)}</span>).</p>
 </details>
-<div class="page-end-tools">
-<button type="button" class="tool-button" hidden data-share="${url}" data-title="${title}" data-done="${t.copied}">${t.share}</button>
-<button type="button" class="tool-button" hidden data-copy-cite data-done="${t.copied}">${t.copyCite}</button>
-${reportFlag(locale, reportHref(locale, votePath(locale, vote.uuid!)))}
-</div>
 </article>`;
 
-  return layout({
+  return contentPage({
+    share: {
+    url,
+    title: `${title}, ${dict.share.vote} ${vote.seq}`,
+    cite: { org, body, date: meeting.held_on.slice(0, 10), title, seq: vote.seq, uuid: vote.uuid!, url },
+    embedUrl: `${SITE_ORIGIN}${voteEmbedPath(locale, vote.uuid!)}`,
+    downloads: [
+      ...(ballots.length > 0
+        ? [{ label: dict.share.ballots, links: [{ label: 'CSV', href: csvHref(ballots, locale), download: `vahti-${vote.uuid}.csv` }] }]
+        : []),
+      { label: dict.share.whole, links: [{ label: 'JSON', href: apiVoteUrl(SITE_ORIGIN, vote.uuid!) }] },
+      { label: dict.share.all, links: [{ label: dict.share.openData, href: `${aboutPath(locale)}#data` }] },
+    ],
+  },
     locale,
     title: `${title} · ${dict.meeting.vote} ${vote.seq}`,
     body: html`<div class="container">${page}</div>`,
     description: dict.seo.vote.replace('{name}', `${title} (${body} ${date})`),
-    scripts: ['vote-page', ...(ballots.length > 0 ? ['table-sort', 'peek', 'ballots'] : [])],
+    scripts: ['vote-page', 'share', ...(ballots.length > 0 ? ['table-sort', 'peek', 'ballots'] : [])],
     breadcrumbs,
     context,
     section: level ?? undefined,
     pathFor: (l) => votePath(l, vote.uuid!),
   });
+}
+
+/**
+ * A vote's embed page, /upota/aanestykset/<uuid>/?v=parties|result|ballots
+ * (src/render/share.ts): the result as a small card for another site's
+ * iframe, every link opening on Vahti. Kept out of search engines; its
+ * canonical address is the vote's own page.
+ */
+export function renderVoteEmbed(locale: Locale, data: VoteData, view: string | null): string {
+  const dict = getDictionary(locale);
+  const t = dict.votePage;
+  const shown: EmbedView = EMBED_VIEWS.includes(view as EmbedView) ? (view as EmbedView) : 'parties';
+  const { vote, ballots, meeting } = data;
+  const sides = sidesOf(vote);
+  const seen = new Set<string>();
+  const page = `${SITE_ORIGIN}${votePath(locale, vote.uuid!)}`;
+  const body = localisedName({ name_fi: meeting.body_fi, name_sv: meeting.body_sv }, locale);
+  const org = localisedName({ name_fi: meeting.organisation_fi, name_sv: meeting.organisation_sv }, locale);
+  const date = formatDate(meeting.held_on, locale);
+  const parties = (c: 'yes' | 'no') => {
+    const groups = byParty(ballots.filter((b) => b.choice === c && partyKey(b) !== '')).sort((a, b) => b.length - a.length);
+    return (
+      groups.length > 0 &&
+      html`<ul class="side-parties">${groups.map(
+        (g) =>
+          html`<li title="${partyLabel(g[0]!, locale)}"><i style="background:${partyColour(g[0]!.party_row)}"></i>${shortParty(g[0]!, locale)} <b>${formatNumber(g.length, locale)}</b></li>`,
+      )}</ul>`
+    );
+  };
+  const side = (c: 'yes' | 'no') => html`<div class="vote-side${vote.outcome === c ? ' won' : ''}">
+<p class="side-what">${sides[c] ? withTerms(sides[c]!, locale, seen) : dict.votes[c]}</p>
+<p class="side-n">${vote.outcome === c ? html`<strong>${countText(vote.counts[c], locale)}</strong>` : countText(vote.counts[c], locale)}</p>
+${shown === 'parties' && parties(c)}${shown === 'ballots' && squares(ballots.filter((b) => b.choice === c), locale)}
+</div>`;
+  const blank = vote.counts.blank ?? 0;
+  const absent = vote.counts.absent ?? 0;
+  const rest = [
+    blank > 0 && (blank === 1 ? t.blankOne : t.blankMany.replace('{n}', formatNumber(blank, locale))),
+    absent > 0 && (absent === 1 ? t.absentOne : t.absentMany.replace('{n}', formatNumber(absent, locale))),
+  ].filter((x): x is string => Boolean(x));
+  const doc = html`<!doctype html>
+<html lang="${LOCALE_TAGS[locale]}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${voteTitle(vote)} · ${dict.meeting.vote} ${vote.seq} · ${dict.site.name}</title>
+<link rel="canonical" href="${page}">
+${THEME_BOOT}
+<link rel="stylesheet" href="/assets/style.css">
+<base target="_blank">
+${shown === 'ballots' && html`<script type="module" src="/assets/vote-page.js"></script>\n`}</head>
+<body class="embed">
+<article class="embed-card">
+<p class="embed-where">${org !== body ? `${org} · ` : ''}${body} · ${date} · ${dict.meeting.vote} ${vote.seq}</p>
+<p class="embed-title"><a href="${page}">${vote.item_title ?? vote.question}</a></p>
+${(vote.counts.yes !== null || vote.counts.no !== null) && html`<div class="vote-sides">${side('yes')}${side('no')}</div>`}
+<p class="embed-foot"><span>${rest.join(' · ')}</span><a href="${page}">${dict.share.embedLink}</a></p>
+</article>
+</body>
+</html>
+`;
+  return doc.__html;
 }

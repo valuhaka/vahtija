@@ -7,9 +7,11 @@ import type { Choice } from '../db/index.ts';
 import { formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import { cohesion, isParliamentaryGroup, seatCount, type PartyData, type PartyGroup } from '../parties.ts';
 import { LEVELS, levelOf } from '../levels.ts';
+import { recordedTip } from './recorded.ts';
+import { columns, contentPage, tablePanel } from './content-page.ts';
 import { html, type SafeHtml } from './html.ts';
 import { peek } from './card-table.ts';
-import { layout, levelPath, meetingPath, partiesPath, partyPath, personPath, regionPath, voteHref } from './layout.ts';
+import { absolute, layout, levelPath, meetingPath, partiesPath, partyPath, personPath, regionPath, voteHref } from './layout.ts';
 import { partyAbbreviationShown, partyName } from './person.ts';
 import { countyFigure, parliamentFigure, seatLegend } from './seat-figures.ts';
 import type { CountyMapFile, FigureSeat } from '../seat-figures.ts';
@@ -60,11 +62,11 @@ function membersSection(data: PartyData, locale: Locale): SafeHtml {
 <td data-sort="${familyFirst(m.name)}">${m.slug ? html`<a href="${personPath(locale, m.slug)}">${m.name}</a>` : m.name}${
       m.bodies && m.bodies.length > 0 && html` <span class="muted member-bodies">(${m.bodies.map((b) => localisedName(b, locale).toLowerCase()).join(', ')})</span>`
     }</td>
-<td data-sort="${level ? LEVELS.indexOf(level) : 9}">${levelName}</td>
+<td data-sort="${level ? LEVELS.length - LEVELS.indexOf(level) : 0}">${levelName}</td>
 <td>${g.organisation_slug ? html`<a href="${regionPath(locale, g.organisation_slug)}">${org}</a>` : org}</td>
-<td class="num" data-sort="${b?.votes ?? 0}">${b ? formatNumber(b.votes, locale) : ''}</td>
-<td class="num" data-sort="${b && b.votes > 0 ? b.present / b.votes : -1}">${shareText(b?.present ?? 0, b?.votes ?? 0, locale)}</td>
-<td class="num" data-sort="${b && b.withMajorityOf > 0 ? b.withMajority / b.withMajorityOf : -1}">${shareText(b?.withMajority ?? 0, b?.withMajorityOf ?? 0, locale)}</td>
+<td class="num" data-label="${q.votes}" data-sort="${b?.votes ?? 0}">${b ? formatNumber(b.votes, locale) : ''}</td>
+<td class="num" data-label="${p.attendance}" data-sort="${b && b.votes > 0 ? b.present / b.votes : -1}">${shareText(b?.present ?? 0, b?.votes ?? 0, locale)}</td>
+<td class="num" data-label="${q.withMajority}" data-sort="${b && b.withMajorityOf > 0 ? b.withMajority / b.withMajorityOf : -1}">${shareText(b?.withMajority ?? 0, b?.withMajorityOf ?? 0, locale)}</td>
 </tr>
 `;
     });
@@ -75,7 +77,7 @@ function membersSection(data: PartyData, locale: Locale): SafeHtml {
 <th scope="col" data-type="text">${p.name}</th>
 <th scope="col" data-type="number">${q.level}</th>
 <th scope="col" data-type="text">${q.region}</th>
-<th scope="col" class="num" data-type="number">${q.votes}</th>
+<th scope="col" class="num" data-type="number">${q.votes}${recordedTip(locale, 'table')}</th>
 <th scope="col" class="num" data-type="number">${p.attendance}</th>
 <th scope="col" class="num" data-type="number">${q.withMajority}</th>
 </tr></thead>
@@ -150,11 +152,11 @@ ${CHOICES.map((c) => html`<td class="num count" data-label="${t.votes[c]}" data-
 `;
   });
   return html`<section id="votes" aria-labelledby="votes-heading">
-<h2 id="votes-heading">${q.votesHeading}</h2>
+<h2 id="votes-heading">${q.votesHeading}${recordedTip(locale)}</h2>
 ${
   data.votes.length === 0
     ? html`<p class="muted">${q.votesEmpty}</p>`
-    : peek(
+    : tablePanel(peek(
         html`<form class="vote-filters" aria-label="${p.filter}" hidden data-person-filter>
 <input type="search" name="q" placeholder="${p.search}" aria-label="${p.search}">
 ${
@@ -186,7 +188,7 @@ ${rows}</tbody>
 </div>`,
         locale,
         { title: `${partyName(data.party, locale)}: ${q.votesHeading}` },
-      )
+      ))
 }
 </section>`;
 }
@@ -213,18 +215,19 @@ ${isParliamentaryGroup(data.party) && html`<p class="muted">${q.groupNote}</p>`}
 </div>
 ${logo && html`<img class="party-logo" src="${logo}" alt="${q.logo}: ${name}">`}
 <dl class="hero-figures" aria-label="${q.figures}">
-${figures.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>\n`)}</dl>
+${figures.map(([label, value]) => html`<div><dt>${label}${label === q.votes && recordedTip(locale)}</dt><dd>${value}</dd></div>\n`)}</dl>
 </section>
-${membersSection(data, locale)}
-${formerSection(data, locale)}
-${votesSection(data, locale)}`;
+${columns(votesSection(data, locale), html`${membersSection(data, locale)}
+${formerSection(data, locale)}`)}`;
 
-  return layout({
+  return contentPage({
+    share: { url: absolute(partyPath(locale, data.party.slug)), title: name },
+    wide: true,
     locale,
     title: name,
     body,
     description: getDictionary(locale).seo.party.replace('{name}', name),
-    scripts: ['table-sort', 'peek', ...(data.votes.length > 0 ? ['person-filter'] : [])],
+    scripts: ['table-sort', 'peek', 'share', ...(data.votes.length > 0 ? ['person-filter'] : [])],
     breadcrumbs: [
       { href: partiesPath(locale), label: q.indexTitle },
       { href: '', label: name },
@@ -328,7 +331,6 @@ ${seatLegend(councillors, locale)}
 ${missing && html`<p class="muted seat-sources">${t.countyEmpty}</p>`}
 </section>`
 }
-<p class="muted seat-sources">${t.sources}</p>
 </div>
 `;
 }

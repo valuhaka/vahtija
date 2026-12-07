@@ -1,0 +1,236 @@
+/**
+ * The share box of a vote page: one button ("Jaa" above "Viittaa", the
+ * share symbol beside them) that opens a dialog with four tabs:
+ *
+ *   Jaa      the permanent link to copy, and the services to share it to;
+ *            on a phone the system's own share sheet instead
+ *   Viittaa  the citation in APA 7, Chicago, MLA 9, Harvard, Vancouver,
+ *            BibTeX and RIS, to copy or download
+ *   Upota    an iframe of the vote's embed page (src/render/vote-embed.ts),
+ *            in three sizes, with a live preview
+ *   Lataa    the named ballots as CSV, the vote as JSON (src/api.ts), and
+ *            the whole open data
+ *
+ * Everything is in the page; src/client/share.ts opens the dialog, swaps
+ * the tabs and copies. Without JavaScript the button stays hidden. Every
+ * service link is a plain share address of that service: nothing is
+ * loaded from them until the reader clicks, and nothing is counted.
+ */
+import { formatDate, getDictionary, type Locale } from '../i18n/index.ts';
+import { html, raw, type SafeHtml } from './html.ts';
+
+/** What a citation names. Strings are plain text. */
+export interface CiteParts {
+  /** Who decided: "Eduskunta", "Pirkanmaan hyvinvointialue". */
+  org: string;
+  /** The body that voted: "Täysistunto", "Aluevaltuusto". */
+  body: string;
+  /** The meeting's date, YYYY-MM-DD. */
+  date: string;
+  /** The matter, with its § where it has one. */
+  title: string;
+  seq: number;
+  uuid: string;
+  /** The vote page's absolute address. */
+  url: string;
+}
+
+export interface Download {
+  label: string;
+  links: readonly { label: string; href: string; download?: string }[];
+}
+
+export interface ShareBox {
+  /** The page's absolute address and its name, for the share tab. */
+  url: string;
+  title: string;
+  /** Each tab below is left out when its part is. */
+  cite?: CiteParts;
+  /** The embed page's absolute address, without a view. */
+  embedUrl?: string;
+  downloads?: readonly Download[];
+}
+
+export const CITE_STYLES = ['APA 7', 'Chicago', 'MLA 9', 'Harvard', 'Vancouver', 'BibTeX', 'RIS'] as const;
+export type CiteStyle = (typeof CITE_STYLES)[number];
+
+/** The view an embed shows, as its ?v= value. */
+export const EMBED_VIEWS = ['parties', 'result', 'ballots'] as const;
+export type EmbedView = (typeof EMBED_VIEWS)[number];
+/** Each view's iframe height, in pixels: what it needs at 600px wide, with room to spare. */
+export const EMBED_HEIGHTS: Record<EmbedView, number> = { parties: 290, result: 230, ballots: 360 };
+
+const capital = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
+const lower = (s: string, locale: Locale) => s.toLocaleLowerCase(locale);
+const esc = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+const bibEscape = (s: string) => s.replace(/[{}\\]/g, '').replace(/([&%$#_])/g, '\\$1');
+
+/**
+ * A citation in each style, as HTML (italics where the style has them). The
+ * access date is `accessed` (YYYY-MM-DD) inside `<span data-today>`, which
+ * the reader's browser sets to their own day.
+ */
+export function citations(parts: CiteParts, locale: Locale, accessed: string): Record<CiteStyle, SafeHtml> {
+  const t = getDictionary(locale).share;
+  const date = formatDate(parts.date, locale);
+  const year = parts.date.slice(0, 4);
+  const day = raw(`<span data-today="${accessed}">${esc(formatDate(accessed, locale))}</span>`);
+  const iso = raw(`<span data-today-iso="${accessed}">${accessed}</span>`);
+  const name = `${parts.title}, ${t.vote} ${parts.seq}`;
+  const where = `${parts.body} ${date}`;
+  const { org, url } = parts;
+  const bare = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  const retrieved = t.retrieved.split(/(\{date\}|\{url\})/).map((p) => (p === '{date}' ? day : p === '{url}' ? url : p));
+  const key = `vahti-${parts.uuid.slice(0, 8)}`;
+  return {
+    'APA 7': html`${org}. (${year}). <i>${name}</i> [${t.kind.replace('{body}', lower(parts.body, locale))} ${date}]. Vahti. ${retrieved}`,
+    Chicago: html`${org}. “${name}.” ${where}. Vahti. ${t.accessed} ${day}. ${url}.`,
+    'MLA 9': html`${org}. “${name}.” <i>Vahti</i>, ${date}, ${bare}. ${t.accessed} ${day}.`,
+    Harvard: html`${org} (${year}) <i>${name}</i>. ${where}. Vahti. ${t.available}: ${url} (${t.accessed}: ${day}).`,
+    Vancouver: html`${org}. ${name} [${t.online}]. ${where}. Vahti; ${year} [${lower(t.accessed, locale)} ${day}]. ${t.available}: ${url}`,
+    BibTeX: html`<pre>@misc{${key},
+  author       = {{${bibEscape(org)}}},
+  title        = {${bibEscape(name)}},
+  howpublished = {Vahti},
+  note         = {${bibEscape(where)}},
+  year         = {${year}},
+  url          = {${url}},
+  urldate      = {${iso}}
+}</pre>`,
+    RIS: html`<pre>TY  - DATA
+AU  - ${org}
+TI  - ${name}
+DA  - ${parts.date.replaceAll('-', '/')}
+PB  - Vahti
+N1  - ${where}
+UR  - ${url}
+Y2  - ${iso}
+ID  - ${parts.uuid}
+ER  - </pre>`,
+  };
+}
+
+const ICON_PATHS: Record<string, string> = {
+  share:
+    '<circle cx="15" cy="4.5" r="2.5"/><circle cx="5" cy="10" r="2.5"/><circle cx="15" cy="15.5" r="2.5"/><path d="M7.2 8.8l5.6-3.1M7.2 11.2l5.6 3.1" stroke="currentColor" stroke-width="1.6" fill="none"/>',
+  x: '<path d="M3 3h4.2l3.3 4.6L14.6 3H17l-5.4 6.2L17.5 17h-4.2l-3.6-5-4.4 5H3l5.8-6.6z"/>',
+  linkedin:
+    '<path fill-rule="evenodd" d="M3 3h14v14H3zM5.5 8v6.5h2V8zm1-3.2a1.1 1.1 0 100 2.2 1.1 1.1 0 000-2.2zM9 8v6.5h2v-3.4c0-1 .5-1.5 1.2-1.5s1.1.5 1.1 1.5v3.4h2v-3.9c0-1.9-1-2.7-2.3-2.7-1 0-1.6.5-2 1V8z"/>',
+  mastodon:
+    '<path d="M16.6 6.4c0-3-2-3.9-2-3.9-1-.5-2.8-.7-4.6-.7S6.4 2 5.4 2.5c0 0-2 .9-2 3.9 0 3.5-.2 7.7 3.3 8.6 1.3.3 2.4.4 3.3.4 1.6-.1 2.5-.6 2.5-.6v-1.2s-1.2.4-2.5.3c-1.3 0-2.6-.1-2.8-1.7v-.4s1.2.3 2.8.4c.9 0 1.8 0 2.7-.1 1.8-.2 3.3-1.3 3.5-2.2.4-1.4.4-3.5.4-3.5zM14 10.6h-1.6V6.8c0-.8-.3-1.2-1-1.2-.8 0-1.1.5-1.1 1.4v2h-1.6V7c0-.9-.4-1.4-1.1-1.4s-1 .4-1 1.2v3.8H5V6.7c0-.8.2-1.4.6-1.9.4-.4 1-.7 1.6-.7.8 0 1.4.3 1.8.9l.4.7.4-.7c.4-.6 1-.9 1.8-.9.6 0 1.2.2 1.6.7.4.5.6 1.1.6 1.9z"/>',
+  bluesky:
+    '<path d="M5.4 3.6C7.3 5 9.3 7.9 10 9.4c.7-1.5 2.7-4.4 4.6-5.8 1.4-1 3.6-1.8 3.6.7 0 .5-.3 4.2-.5 4.8-.6 2.1-2.8 2.7-4.8 2.3 3.5.6 4.3 2.6 2.4 4.5-3.7 3.7-5.3-.9-5.7-2.1L10 13l-.1.4c-.4 1.2-2 5.8-5.7 2.1-1.9-1.9-1-3.9 2.4-4.5-2 .4-4.2-.2-4.8-2.3-.2-.6-.5-4.3-.5-4.8 0-2.5 2.2-1.7 3.6-.7z"/>',
+  facebook:
+    '<path d="M11.2 18v-7h2.3l.4-2.8h-2.7V6.5c0-.8.2-1.3 1.4-1.3H14V2.7c-.3 0-1.1-.1-2.1-.1-2.1 0-3.5 1.3-3.5 3.6v2H6.1V11h2.3v7z"/>',
+  whatsapp:
+    '<path d="M10 2a8 8 0 00-6.9 12L2 18l4.1-1.1A8 8 0 1010 2zm0 14.5a6.5 6.5 0 01-3.4-1l-.2-.1-2.4.6.6-2.4-.2-.2A6.5 6.5 0 1110 16.5zm3.6-4.9c-.2-.1-1.2-.6-1.4-.6s-.3-.1-.4.1l-.6.8c-.1.1-.2.2-.4.1a5.3 5.3 0 01-2.6-2.3c-.2-.3.2-.3.6-1 .1-.1 0-.2 0-.3l-.6-1.5c-.2-.4-.3-.3-.4-.3h-.4a.8.8 0 00-.6.3 2.4 2.4 0 00-.7 1.8 4.2 4.2 0 00.9 2.2 9.5 9.5 0 003.7 3.2c1.4.6 1.9.6 2.6.5a2.2 2.2 0 001.4-1c.2-.5.2-.9.1-1z"/>',
+  telegram:
+    '<path d="M17.7 3.3L2.6 9.1c-1 .4-1 1 0 1.3l3.8 1.2 1.5 4.5c.2.5.4.6.8.6.3 0 .5-.1.7-.3l1.9-1.8 3.9 2.9c.7.4 1.2.2 1.4-.7l2.6-12.1c.3-1.1-.4-1.6-1.5-1.4zM7.1 11.3l8.3-5.2c.4-.2.7-.1.4.2l-6.9 6.2-.3 3z"/>',
+  email: '<path fill-rule="evenodd" d="M2 4h16v12H2zm1.5 1.5v.3L10 10.4l6.5-4.6v-.3zm13 2.1L10 12.2 3.5 7.6v6.9h13z"/>',
+};
+
+export function icon(name: keyof typeof ICON_PATHS | string, size = 16): SafeHtml {
+  return raw(`<svg viewBox="0 0 20 20" width="${size}" height="${size}" fill="currentColor" aria-hidden="true">${ICON_PATHS[name]}</svg>`);
+}
+
+/** The services to share to, in the order the dialog shows them, with each one's share address. */
+export function shareTargets(url: string, title: string, locale: Locale): { id: string; label: string; href: string }[] {
+  const u = encodeURIComponent(url);
+  const both = encodeURIComponent(`${title} ${url}`);
+  const text = encodeURIComponent(title);
+  return [
+    { id: 'x', label: 'X', href: `https://x.com/intent/post?text=${text}&url=${u}` },
+    { id: 'linkedin', label: 'LinkedIn', href: `https://www.linkedin.com/sharing/share-offsite/?url=${u}` },
+    // Mastodon has no one address; Share₂Fedi asks for the reader's server.
+    { id: 'mastodon', label: 'Mastodon', href: `https://s2f.kytta.dev/?text=${both}` },
+    { id: 'bluesky', label: 'Bluesky', href: `https://bsky.app/intent/compose?text=${both}` },
+    { id: 'facebook', label: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
+    { id: 'whatsapp', label: 'WhatsApp', href: `https://wa.me/?text=${both}` },
+    { id: 'telegram', label: 'Telegram', href: `https://t.me/share/url?url=${u}&text=${text}` },
+    { id: 'email', label: getDictionary(locale).share.email, href: `mailto:?subject=${text}&body=${both}` },
+  ];
+}
+
+export function embedCode(embedUrl: string, title: string, view: EmbedView): string {
+  return `<iframe src="${esc(`${embedUrl}?v=${view}`)}" title="${esc(title)}" width="100%" height="${EMBED_HEIGHTS[view]}" loading="lazy" style="border:0;max-width:640px"></iframe>`;
+}
+
+const dataUri = (type: string, text: string) => `data:${type};charset=utf-8,${encodeURIComponent(text)}`;
+
+/** The button that opens the box, and the box. */
+export function shareBox(locale: Locale, box: ShareBox, accessed = new Date().toISOString().slice(0, 10)): SafeHtml {
+  const t = getDictionary(locale).share;
+  const { cite, embedUrl, downloads, url, title } = box;
+  const cites = cite && citations(cite, locale, accessed);
+  const shown = [true, !!cite, !!embedUrl, !!downloads?.length];
+  const tabs = shown.filter(Boolean).length;
+  const plain = (h: SafeHtml) =>
+    h.__html
+      .replace(/<[^>]+>/g, '')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&amp;/g, '&');
+  const tab = (i: number, label: string) =>
+    html`<button type="button" role="tab" id="share-tab-${i}" aria-controls="share-panel-${i}" aria-selected="${i === 0 ? 'true' : 'false'}"${
+      i === 0 ? '' : raw(' tabindex="-1"')
+    } data-tab="${i}">${label}</button>`;
+  const panel = (i: number, body: SafeHtml) =>
+    html`<div class="share-panel" role="tabpanel" id="share-panel-${i}" aria-labelledby="share-tab-${i}"${i === 0 ? '' : raw(' hidden')}>
+${body}
+</div>`;
+  const views: [EmbedView, string][] = [
+    ['parties', t.viewParties],
+    ['result', t.viewResult],
+    ['ballots', t.viewBallots],
+  ];
+  const labels = [t.share, t.cite, t.embed, t.download];
+  return html`<button type="button" class="share-open${cite ? '' : ' share-open-one'}" hidden data-share-open>${icon('share', 26)}<span class="share-open-labels"><span data-open-tab="0">${t.share}</span>${cite && html`<span data-open-tab="1">${t.cite}</span>`}</span></button>
+<dialog class="share-dialog" aria-labelledby="share-heading" data-share-box data-done="${t.copied}">
+<div class="share-head"><h2 id="share-heading">${cite ? t.heading : t.share}</h2><button type="button" class="share-close" aria-label="${t.close}" data-share-close>×</button></div>
+${tabs > 1 && html`<div class="share-tabs" role="tablist">${labels.map((label, i) => shown[i] && tab(i, label))}</div>`}
+${panel(
+  0,
+  html`<button type="button" class="button share-native" hidden data-native-share data-url="${url}" data-title="${title}">${icon('share')}${t.native}</button>
+<div class="share-field"><input readonly aria-label="${t.link}" value="${url}" data-copy-source="link"><button type="button" class="button" data-copy="link">${t.copyLink}</button></div>
+<ul class="share-services">${shareTargets(url, title, locale).map(
+    (s) => html`<li><a class="button" href="${s.href}" target="_blank" rel="noopener external">${icon(s.id)}${s.label}</a></li>`,
+  )}</ul>`,
+)}
+${cite && cites && panel(
+  1,
+  html`<div class="cite-styles" role="group" aria-label="${t.cite}">${CITE_STYLES.map(
+    (s, i) => html`<button type="button" aria-pressed="${i === 0 ? 'true' : 'false'}" data-style="${i}">${s}</button>`,
+  )}</div>
+${CITE_STYLES.map(
+  (s, i) => html`<div class="cite-box" data-style-text="${i}" data-copy-source="cite-${i}"${i === 0 ? '' : raw(' hidden')}>${cites[s]}</div>`,
+)}
+<div class="share-row"><button type="button" class="button" data-copy="cite">${t.copy}</button><a class="button" href="${dataUri('application/x-bibtex', plain(cites.BibTeX))}" download="vahti-${cite.uuid}.bib">.bib</a><a class="button" href="${dataUri('application/x-research-info-systems', plain(cites.RIS))}" download="vahti-${cite.uuid}.ris">.ris</a></div>`,
+)}
+${embedUrl && panel(
+  2,
+  html`<div class="embed-views" role="radiogroup">${views.map(
+    ([v, label], i) =>
+      html`<label><input type="radio" name="embed-view" value="${v}" data-height="${EMBED_HEIGHTS[v]}"${i === 0 ? raw(' checked') : ''}> ${label}</label>`,
+  )}</div>
+<textarea class="embed-code" readonly rows="5" aria-label="${t.embedCode}" data-copy-source="embed" data-embed-url="${embedUrl}" data-embed-title="${title}">${embedCode(
+    embedUrl,
+    title,
+    'parties',
+  )}</textarea>
+<div class="share-row"><button type="button" class="button" data-copy="embed">${t.copyEmbed}</button></div>
+<iframe class="embed-preview" title="${title}" data-embed-preview data-src="${embedUrl}?v=parties" height="${EMBED_HEIGHTS.parties}" loading="lazy"></iframe>`,
+)}
+${downloads && downloads.length > 0 && panel(
+  3,
+  html`<ul class="share-downloads">${downloads.map(
+    (d) =>
+      html`<li><span>${d.label}</span><span class="share-row">${d.links.map(
+        (l) => html`<a class="button" href="${l.href}"${l.download ? html` download="${l.download}"` : ''}>${l.label}</a>`,
+      )}</span></li>`,
+  )}</ul>`,
+)}
+</dialog>`;
+}

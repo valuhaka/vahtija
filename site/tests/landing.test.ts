@@ -154,8 +154,9 @@ describe('sources', () => {
 
   it('builds without the table when the file is missing', () => {
     const page = renderAbout('en', { counties: null, meetings: null, regions: new Set() });
-    assert.doesNotMatch(page, /<table/);
+    assert.doesNotMatch(page, /<table class="sortable/);
     assert.match(page, /About Vahti/);
+    assert.match(page, /<section id="images"[\s\S]*<td>Portraits of MPs<\/td><td>Parliament of Finland, eduskunta.fi<\/td>/);
   });
 
   it('reserves the about segment', () => {

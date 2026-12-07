@@ -6,6 +6,7 @@ import { levelOf, type Level } from '../levels.ts';
 import { layout, levelPath, meetingPath, regionPath } from './layout.ts';
 import { voteRows as voteRows_, voteTable } from './vote.ts';
 import { peek } from './card-table.ts';
+import { recordedTip } from './recorded.ts';
 import type { Interest } from '../interest.ts';
 import { levelCoverage, type Coverage } from '../coverage.ts';
 import type { CountyMapFile, FigureSeat, MunicipalityMapFile } from '../seat-figures.ts';
@@ -167,7 +168,7 @@ function figures(meetings: number, votes: number, locale: Locale): SafeHtml {
   const t = getDictionary(locale).stats;
   return html`<dl class="figures" aria-label="${t.heading}">
 <div><dt>${t.meetings}</dt><dd>${formatNumber(meetings, locale)}</dd></div>
-<div><dt>${t.votes}</dt><dd>${formatNumber(votes, locale)}</dd></div>
+<div><dt>${t.votes}${recordedTip(locale)}</dt><dd>${formatNumber(votes, locale)}</dd></div>
 </dl>`;
 }
 
@@ -455,9 +456,9 @@ ${
   !emptyLevel &&
   !councilOnly &&
   html`<section id="votes" aria-labelledby="votes-heading">
-<h2 id="votes-heading">${t.votes.heading} <span class="muted count">${formatNumber(voteRows.length, locale)}</span></h2>
+<h2 id="votes-heading">${t.stats.votes}${recordedTip(locale)} <span class="muted count">${formatNumber(voteRows.length, locale)}</span></h2>
 ${peek(votes, locale, {
-  title: `${title}: ${t.votes.heading}`,
+  title: `${title}: ${t.stats.votes}`,
   ...(hasRest && data.overview ? { rest: `${scopePath(locale, scope)}${REST_FILE}`, total: voteRows.length } : {}),
 })}
 </section>
