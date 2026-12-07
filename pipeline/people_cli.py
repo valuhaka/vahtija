@@ -7,6 +7,10 @@
     vahti-people list [--org pirha] [--q name]
     vahti-people show <uuid | slug | eduskunta:1093>
     vahti-people merge <keep> <drop>    one human recorded as two people
+    vahti-people twins [--write]        people split across councils (into people.yaml)
+    vahti-people same <who> <other>...  record in people.yaml that they are one human
+    vahti-people alias <who> <name>...  record another name (a maiden name, ...)
+    vahti-people unlink <who>           let a person's council ballots link again
 
 See pipeline/people.py for how identities are built.
 """
@@ -141,6 +145,26 @@ def main(argv: list[str] | None = None) -> int:
     ls.add_argument("--q", help="part of a name")
     show = sub.add_parser("show", help="everything stored about one person")
     show.add_argument("ref", help="uuid, slug or identity (eduskunta:1093)")
+    twins = sub.add_parser(
+        "twins",
+        help="list people split between a county and its municipalities, or an MP and a"
+        " council (pipeline/people_twins.py)",
+    )
+    twins.add_argument(
+        "--write", action="store_true", help="add them to people.yaml (same_as) and merge"
+    )
+    same = sub.add_parser("same", help="record in people.yaml that people are one human")
+    same.add_argument("who", help="the person kept: slug, uuid or identity")
+    same.add_argument("others", nargs="+", help="the people folded into them")
+    same.add_argument("--note", help="why, e.g. who told you")
+    alias = sub.add_parser("alias", help="record another name of a person in people.yaml")
+    alias.add_argument("who")
+    alias.add_argument("names", nargs="+", help="e.g. a maiden name: 'Maija Mehiläinen'")
+    alias.add_argument("--note")
+    unlink = sub.add_parser(
+        "unlink", help="put a person's council ballots back to unlinked (then: just people update)"
+    )
+    unlink.add_argument("who")
     merge = sub.add_parser("merge", help="fold one person into another")
     merge.add_argument("keep")
     merge.add_argument("drop")
@@ -207,6 +231,45 @@ def main(argv: list[str] | None = None) -> int:
             return _list(db, args)
         elif args.command == "show":
             return _show(db, args.ref)
+        elif args.command == "twins":
+            from . import people_links, people_twins
+
+            found, ambiguous = people_twins.find(db)
+            print(people_twins.report(found, ambiguous))
+            if args.write and found:
+                people_links.append(people_twins.entries(db, found))
+                stats = people.apply_overrides(db)
+                db.commit()
+                print(
+                    f"Added {len(found)} entries to {people.PEOPLE_YAML} and merged"
+                    f" {stats.get('merged', 0)} people. Commit the file."
+                )
+            elif found:
+                print("Nothing changed. Run again with --write to add them to people.yaml.")
+        elif args.command in ("same", "alias"):
+            from . import people_links
+
+            fn = people_links.same if args.command == "same" else people_links.alias
+            try:
+                entry = fn(db, args.who, args.others if args.command == "same" else args.names,
+                           note=args.note)  # fmt: skip
+            except LookupError as exc:
+                print(exc, file=sys.stderr)
+                return 1
+            print(f"Added to {people.PEOPLE_YAML} and applied:\n{people_links._entry_yaml(entry)}")
+            print("Commit the file, so a rebuilt database does the same.")
+        elif args.command == "unlink":
+            from . import people_links
+
+            try:
+                _print_stats("unlink", people_links.unlink(db, args.who))
+            except LookupError as exc:
+                print(exc, file=sys.stderr)
+                return 1
+            print(
+                "Take out any people.yaml entry that joined them, then run"
+                " just people update to link the ballots again."
+            )
         elif args.command == "merge":
             keep, drop = people.find_person(db, args.keep), people.find_person(db, args.drop)
             if keep is None or drop is None:
@@ -215,8 +278,8 @@ def main(argv: list[str] | None = None) -> int:
             people.merge_people(db, keep, drop)
             db.commit()
             print(
-                f"Merged {args.drop} into {args.keep}. Add it to pipeline/config/people.yaml"
-                " (same_as) so a rebuilt database does the same."
+                f"Merged {args.drop} into {args.keep}. Use just people same instead to"
+                " record it in pipeline/config/people.yaml, so a rebuilt database does the same."
             )
         return 0
     finally:
