@@ -198,3 +198,25 @@ def test_people_yaml_remembers_addresses_of_earlier_merges(tmp_path):
     }
     assert before - {slug} <= old
     index.close()
+
+
+def test_family_name_alone_joins_the_one_full_name_in_the_same_council(tmp_path):
+    index = Index(tmp_path / "vahti.sqlite")
+    db = index.db
+    satasote = _org(db, "satasote", "county")
+    pekka = _person(db, ("aluevaalit-2025", "06:1"), "Pekka", "Uusitalo", "election")
+    _seat(db, pekka, satasote, "county")
+    short = _person(db, ("ballot:satasote", "uusitalo"), None, "Uusitalo", "ballot")
+    # Two Korhonens with full names: 'Korhonen' alone stays as it is.
+    for n, given in enumerate(["Liisa", "Pekka"]):
+        pid = _person(db, ("aluevaalit-2025", f"06:{n + 2}"), given, "Korhonen", "election")
+        _seat(db, pid, satasote, "county")
+    _person(db, ("ballot:satasote", "korhonen"), None, "Korhonen", "ballot")
+    # An Uusitalo in another county is not a candidate.
+    _person(db, ("ballot:pirha", "uusitalo"), None, "Uusitalo", "ballot")
+
+    twins, _ = people_twins.find(db, {})
+    assert [(t.keep.id, [d.id for d in t.drop], t.why) for t in twins] == [
+        (pekka, [short], ["family name only, same council"])
+    ]
+    index.close()

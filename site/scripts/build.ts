@@ -80,7 +80,7 @@ import { renderParties, renderParty, type SeatFigures } from '../src/render/part
 import { boardOutsiders, councilSeats, loadFigureData, parliamentSeats } from '../src/seat-figures.ts';
 
 /** The front page's Edustajat picture, written by the build from data/eduskunta-seating.json. */
-import { personParty, renderPeople, renderPerson, type PersonData } from '../src/render/person.ts';
+import { hasFullName, personParty, renderPeople, renderPerson, type PersonData } from '../src/render/person.ts';
 import { SEARCH_DIR, partySplits, searchRecords, writeSearchIndex } from '../src/search.ts';
 import {
   MAX_ASSET_BYTES,
@@ -497,7 +497,7 @@ export async function build(): Promise<void> {
     ...LEVELS.map((level): PagePath => (l) => levelPath(l, level)),
     ...data.regions.filter(regionHasOwnPage).map((r): PagePath => (l) => regionPath(l, r.slug)),
     peoplePath,
-    ...data.people.map((p): PagePath => (l) => personPath(l, p.slug)),
+    ...data.people.filter(hasFullName).map((p): PagePath => (l) => personPath(l, p.slug)),
     partiesPath,
     ...parties.map((p): PagePath => (l) => partyPath(l, p.party.slug)),
     ...data.meetings.map((m): PagePath => (l) => meetingPath(l, m.id)),
