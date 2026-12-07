@@ -2028,6 +2028,11 @@ main > .hero {
   font-size: 18px;
 }
 
+.search-builder .combo-free {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .search-add {
   flex: 0 0 auto;
   min-height: 44px;
@@ -2173,7 +2178,8 @@ main > .hero {
     flex-wrap: wrap;
   }
 
-  .search-builder input[name='term'] {
+  .search-builder input[name='term'],
+  .search-builder .combo-free {
     flex: 1 1 100%;
     order: -1;
   }
@@ -2768,6 +2774,11 @@ h2 .count {
 .vote-filters .combo .combo-input { width: auto; max-width: 100%; }
 .combo.open .combo-input { border-color: var(--focus); }
 .combo-input { cursor: text; text-overflow: ellipsis; }
+/* A drop-down's default choice ("Kaikki puolueet") is ghost text, not text in the box. */
+.combo-input::placeholder { color: var(--muted); opacity: 1; }
+/* A text box's suggestions (a <datalist>) in the same list. */
+.combo-free { width: auto; }
+.combo-free > input { width: 100%; }
 .combo-list {
   position: absolute;
   z-index: 30;
@@ -3833,4 +3844,262 @@ main.content-page > :first-child {
 .contact code {
   font-size: 0.8125rem;
   word-break: break-all;
+}
+
+/* ---------------------------------------------------------------------------
+ * The header's search (src/client/site-search.ts): the magnifying glass
+ * opens a box under the header, right-aligned with the header's icons; the
+ * list under it goes to the votes first, then pages, parties and people.
+ */
+.site-search {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  right: max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter)));
+  width: min(480px, calc(100vw - 2 * var(--gutter)));
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  background: var(--page);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.18);
+  overflow: hidden;
+}
+.site-search[hidden] { display: none; }
+.site-search form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  color: var(--muted);
+}
+.site-search form svg { flex: none; width: 20px; height: 20px; }
+.site-search input[type='search'] {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  background: none;
+  font-size: 18px;
+}
+.site-search-list {
+  max-height: min(440px, 70vh);
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px 0 6px;
+  border-top: 1px solid var(--rule);
+  list-style: none;
+}
+.site-search-list[hidden] { display: none; }
+.site-search-list a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  color: var(--text);
+}
+.site-search-list a:hover,
+.site-search-list a.active {
+  background: var(--rule);
+  text-decoration: none;
+}
+.site-search-list a.all-votes { color: var(--link); }
+.site-search-list svg { flex: none; color: var(--muted); }
+.site-search-list a.all-votes svg { color: var(--link); }
+.site-search-list .party-chip,
+.site-hit .party-chip { flex: none; min-width: 34px; }
+.hit-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hit-extra { flex: none; margin-left: auto; color: var(--muted); font-size: 14px; }
+.site-search-none { padding: 8px 14px 8px 42px; color: var(--muted); }
+.site-header.searching .site-search-open { color: var(--text); }
+
+@media (max-width: 600px) {
+  .site-search {
+    top: 100%;
+    right: 0;
+    width: 100vw;
+    border-width: 0 0 1px;
+    border-radius: 0;
+  }
+  .hit-extra { max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* ---------------------------------------------------------------------------
+ * The search page (src/render/search-page.ts): the query box with share and
+ * report in the top right; the filters on the left, the results on the
+ * right. On a phone the filters fold behind the button left of the box.
+ */
+main.content-page > .search-page-top:nth-child(2) { margin-top: 32px; }
+.search-page-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.search-page-form {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.search-page-box {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0 18px;
+  border: 1px solid var(--control-border);
+  border-radius: 28px;
+  color: var(--muted);
+  cursor: text;
+}
+.search-page-box:focus-within { border-color: var(--text); }
+.search-page-box svg { flex: none; width: 22px; height: 22px; }
+.search-page-box input[type='search'] {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  background: none;
+  font-size: 20px;
+}
+.search-page-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+/* Share and report as icons: the share button keeps its label for screen readers only. */
+.search-page-tools .share-open,
+.search-page-tools .icon-btn {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  justify-content: center;
+  border: 0;
+  border-radius: 22px;
+  color: var(--muted);
+}
+.search-page-tools .share-open[hidden] { display: none; }
+.search-page-tools .share-open:hover,
+.search-page-tools .icon-btn:hover { background: var(--rule); color: var(--text); }
+.search-page-tools .share-open svg { width: 22px; height: 22px; }
+.search-page-tools .share-open-labels {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  border: 0;
+}
+.search-filters-toggle { position: relative; }
+.search-filters-toggle .filter-count {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--link);
+  color: var(--page);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.search-filters-toggle .filter-count[hidden] { display: none; }
+
+.search-page-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 40px;
+  margin-top: 28px;
+}
+.search-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-self: start;
+  position: sticky;
+  top: 16px;
+}
+.search-filters .combo,
+.search-filters select { width: 100%; }
+.search-filters .combo .combo-input { width: 100%; }
+.search-side[hidden] { display: none; }
+.search-years {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.search-years > .combo,
+.search-years > select { flex: 1 1 0; min-width: 0; }
+.search-reset { align-self: flex-start; margin-top: 4px; font-size: 15px; }
+.search-reset[hidden] { display: none; }
+
+.site-hits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.site-hits[hidden] { display: none; }
+.site-hit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 6px 12px 6px 10px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 18px;
+  color: var(--text);
+}
+.site-hit:hover { border-color: var(--link); color: var(--link); text-decoration: none; }
+.site-hit svg { flex: none; color: var(--muted); }
+.site-hit .hit-extra { margin-left: 0; font-size: 13px; }
+.search-page-results thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--page);
+  box-shadow: inset 0 -1px var(--rule-strong);
+}
+
+@media (max-width: 900px) {
+  .search-page-layout { display: block; margin-top: 16px; }
+  html.js .search-filters { display: none; }
+  html.js body.filters-open .search-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    position: static;
+    margin-bottom: 20px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--rule);
+  }
+  body.filters-open .search-filters-toggle { color: var(--text); }
+  .search-filters-toggle { flex: none; width: 44px; height: 44px; margin: 0; }
+}
+@media (min-width: 901px) {
+  .search-filters-toggle { display: none !important; }
+}
+@media (max-width: 600px) {
+  .search-page-top { gap: 4px; }
+  .search-page-box { min-height: 48px; padding: 0 14px; gap: 8px; }
+  .search-page-box input[type='search'] { min-height: 44px; font-size: 17px; }
+  .search-page-tools .share-open,
+  .search-page-tools .icon-btn,
+  .search-filters-toggle { width: 38px; height: 38px; }
+  html.js body.filters-open .search-filters { grid-template-columns: 1fr 1fr; }
+  .search-years { grid-column: 1 / -1; }
 }

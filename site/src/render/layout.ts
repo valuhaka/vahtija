@@ -23,6 +23,7 @@ export const SEGMENT = {
   people: 'edustajat',
   parties: 'puolueet',
   about: 'tietoa',
+  search: 'haku',
 } as const;
 
 /**
@@ -44,6 +45,7 @@ export const OLD_SEGMENT: Record<keyof typeof SEGMENT, string> = {
   people: 'person',
   parties: 'party',
   about: 'about',
+  search: 'search',
 };
 import { html, raw, type SafeHtml } from './html.ts';
 import { VERSION } from '../version.ts';
@@ -160,6 +162,24 @@ export function aboutPath(locale: Locale): string {
   return `${localePath(locale)}${SEGMENT.about}/`;
 }
 
+/** URL path of the search page, e.g. /sv/haku/; with a query, /haku/?q=sote. In every language, like the front page. */
+export function searchPath(locale: Locale, query?: string): string {
+  return `${localePath(locale)}${SEGMENT.search}/${query ? `?q=${encodeURIComponent(query)}` : ''}`;
+}
+
+/**
+ * The header search's list of pages, parties and representatives in a
+ * language (src/site-index.ts), e.g. /assets/site-index/fi.json.
+ */
+export function siteIndexPath(locale: Locale): string {
+  return `/assets/site-index/${locale}.json`;
+}
+
+/** Where the search page goes, relative to dist/. */
+export function searchFile(locale: Locale): string {
+  return `${locale === 'fi' ? '' : `${locale}/`}${SEGMENT.search}/index.html`;
+}
+
 /** Where the About page goes, relative to dist/. */
 export function aboutFile(locale: Locale): string {
   return `${locale === 'fi' ? '' : `${locale}/`}${SEGMENT.about}/index.html`;
@@ -215,7 +235,7 @@ export function pausedRedirectOf(pathname: string): string | null {
   if (!m || hasData(m[1] as Locale)) return null;
   const rest = m[2] ?? '/';
   const segment = rest.split('/')[1] ?? '';
-  if (segment === '' || segment === SEGMENT.about || segment === OLD_SEGMENT.about || segment.endsWith('.html')) return null;
+  if (segment === '' || segment === SEGMENT.about || segment === OLD_SEGMENT.about || segment === SEGMENT.search || segment.endsWith('.html')) return null;
   return `${rest}?lang=${m[1]}`;
 }
 
@@ -242,7 +262,7 @@ export interface Crumb {
 }
 
 /** Which main menu entry a page belongs to. */
-export type Section = 'home' | Level | 'people' | 'parties' | 'about';
+export type Section = 'home' | Level | 'people' | 'parties' | 'about' | 'search';
 
 export interface LayoutProps {
   locale: Locale;
@@ -387,6 +407,22 @@ const THEME_ICONS = raw(
     '<svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></g></svg>',
 );
 
+/** The site search's icon, a magnifying glass (after Lucide's search, ISC). */
+export const MAGNIFIER_ICON = raw(
+  '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></svg>',
+);
+
+/**
+ * The header's search: a magnifying glass that links to the search page,
+ * and with JavaScript opens a box under the header that finds pages,
+ * parties and representatives as you type (src/client/site-search.ts).
+ * What that script needs to say is in the link's data attributes.
+ */
+function siteSearch(locale: Locale): SafeHtml {
+  const t = getDictionary(locale);
+  return html`<a class="icon-btn site-search-open" href="${searchPath(locale)}" aria-label="${t.nav.search}" title="${t.nav.search}" aria-haspopup="dialog" data-site-search="${siteIndexPath(locale)}" data-votes="${localePath(locale)}" data-placeholder="${t.siteSearch.placeholder}" data-all-votes="${t.siteSearch.allVotes}" data-none="${t.siteSearch.none}">${MAGNIFIER_ICON}</a>`;
+}
+
 /** The language menu's icon (Lucide's globe, ISC). */
 const GLOBE_ICON = raw(
   '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></g></svg>',
@@ -485,7 +521,7 @@ export function layout({
   const data = [...structuredData, ...(breadcrumbs.length > 0 ? [breadcrumbData(locale, breadcrumbs, self)] : [])];
   // Every drop-down can be typed into (src/client/combo-select.ts); last, after the scripts that set them.
   const languages = LOCALES.map((l) => ({ locale: l, path: pathFor(l), available: l === locale || pathFor(l) !== self }));
-  const allScripts = ['theme', 'menu', 'language-note', ...scripts, ...(body.__html.includes('<select') ? ['combo-select'] : [])];
+  const allScripts = ['theme', 'menu', 'language-note', 'site-search', ...scripts, ...(/<select|<datalist/.test(body.__html) ? ['combo-select'] : [])];
   const current = section ?? sectionOf(locale, pathFor(locale));
   const page = html`<!doctype html>
 <html lang="${LOCALE_TAGS[locale]}">
@@ -514,6 +550,7 @@ ${data.map(jsonLd)}${allScripts.map(
 </ul>
 </nav>
 <div class="header-tools">
+${siteSearch(locale)}
 ${languageMenu(locale, languages)}
 <button type="button" id="theme-toggle" class="icon-btn" hidden aria-label="${t.theme.toDark}" title="${t.theme.toDark}" data-to-dark="${t.theme.toDark}" data-to-light="${
     t.theme.toLight

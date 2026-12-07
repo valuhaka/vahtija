@@ -2,7 +2,20 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Region, VoteSummary } from '../src/db/index.ts';
 import { LOCALES } from '../src/i18n/index.ts';
-import { RESERVED_SEGMENTS } from '../src/render/layout.ts';
+
+const party: Party = {
+  slug: 'kesk',
+  name_fi: 'Suomen Keskusta',
+  name_sv: 'Centern i Finland',
+  name_en: 'Centre Party',
+  abbreviation_fi: 'KESK',
+  abbreviation_sv: 'C',
+};
+import { RESERVED_SEGMENTS, pausedRedirectOf, redirectOf, searchPath } from '../src/render/layout.ts';
+import { renderSearchPage } from '../src/render/search-page.ts';
+import { siteIndex } from '../src/site-index.ts';
+import type { Party, Person } from '../src/db/index.ts';
+import { getDictionary } from '../src/i18n/index.ts';
 import { renderLanding } from '../src/render/landing.ts';
 import { parseQuery } from '../src/client/search-query.ts';
 import { isLight, searchBox, searchHref } from '../src/render/search.ts';
@@ -223,10 +236,78 @@ describe('search box on the front page', () => {
     assert.equal(isLight('#006288'), false);
   });
 
-  it('has no page of its own', () => {
+  it('stays a card on the front page; the search page is /haku/', () => {
     assert.ok(searchBox('fi').__html.includes('data-search-card'));
     assert.ok(RESERVED_SEGMENTS.includes('pagefind'));
-    assert.ok(!RESERVED_SEGMENTS.includes('search'));
-    assert.doesNotMatch(renderLanding('fi'), /href="\/search\/"/);
+    assert.ok(RESERVED_SEGMENTS.includes('haku'));
+    assert.equal(redirectOf('/search/'), '/haku/');
+    assert.equal(redirectOf('/en/search'), '/en/haku/');
+  });
+});
+
+describe('search page', () => {
+  for (const locale of LOCALES) {
+    it(`has the box, the filters, the corner buttons and the results (${locale})`, () => {
+      const page = renderSearchPage(locale, { parties: [party], regions: [pirha], years: ['2024', '2025'] });
+      const t = getDictionary(locale);
+      assert.match(page, /<form class="search-page-form" id="search-form" role="search" action="[^"]*haku\/" method="get">/);
+      // The filters' default choices are the ghost text of their drop-downs (src/client/combo-select.ts).
+      for (const name of ['party', 'side', 'level', 'place', 'from', 'to']) {
+        assert.match(page, new RegExp(`<select name="${name}" form="search-form" aria-label="[^"]+">\n<option value="">`));
+      }
+      assert.ok(page.includes(`<option value="">${t.searchPage.allParties}</option>`));
+      assert.match(page, /<option value="kesk">/);
+      assert.match(page, /<optgroup label="[^"]+">\n<option value="pirha">/);
+      // Newest year first.
+      assert.match(page, /<option>2025<\/option>\n<option>2024<\/option>/);
+      // Share and report in the top right corner, before the results.
+      assert.ok(page.indexOf('data-share-open') < page.indexOf('data-search-page'));
+      assert.match(page, /data-share-box[^>]*data-live-url="https:\/\/[^"]*haku\/"/);
+      assert.match(page, /class="icon-btn report-icon" href="[^"]*\/virheilmoitus\/"/);
+      assert.match(page, /data-search-rows/);
+      assert.match(page, /<script type="module" src="\/assets\/search-page.js">/);
+      assert.match(page, /<script type="application\/json" id="search-strings">/);
+    });
+  }
+
+  it('is not sent to Finnish in a language without data pages', () => {
+    assert.equal(pausedRedirectOf('/sv/haku/'), null);
+    assert.equal(pausedRedirectOf('/en/haku/'), null);
+    assert.equal(searchPath('sv', 'sote ja'), '/sv/haku/?q=sote%20ja');
+  });
+});
+
+describe('header search', () => {
+  it('is a magnifying glass on every page, linked to the search page', () => {
+    for (const locale of LOCALES) {
+      const page = renderLanding(locale);
+      assert.match(page, new RegExp(`<a class="icon-btn site-search-open" href="${searchPath(locale).replace(/\//g, '\\/')}"[^>]*data-site-search="\\/assets\\/site-index\\/${locale}\\.json"`));
+      assert.match(page, /data-all-votes="[^"]*\{q\}[^"]*"/);
+      assert.match(page, /<script type="module" src="\/assets\/site-search.js">/);
+    }
+  });
+
+  it('lists pages, regions, parties and people, people by slug', () => {
+    const person = {
+      slug: 'aino-esimerkki',
+      display_name: 'Aino Esimerkki',
+      names: ['Aino Esimerkki', 'Aino Maria Esimerkki'],
+      party,
+      seats: [],
+    } as unknown as Person;
+    const index = siteIndex('sv', { regions: [pirha], parties: [party], people: [person] });
+    assert.equal(index.people, '/edustajat/');
+    const kinds = index.entries.map((e) => e[0]);
+    assert.deepEqual([...new Set(kinds)], ['p', 'r', 'y', 'h']);
+    const region = index.entries.find((e) => e[0] === 'r')!;
+    assert.equal(region[2], '/pirha/');
+    const p = index.entries.find((e) => e[0] === 'y')!;
+    assert.equal(p[1], 'Centern i Finland');
+    assert.equal(p[3], 'C');
+    assert.match(p[4], /keskusta/);
+    const h = index.entries.find((e) => e[0] === 'h')!;
+    assert.deepEqual(h.slice(0, 4), ['h', 'Aino Esimerkki', 'aino-esimerkki', 'C']);
+    assert.equal(h[4], 'aino maria esimerkki');
+    assert.ok(index.entries.some((e) => e[0] === 'p' && e[2] === '/sv/haku/'));
   });
 });

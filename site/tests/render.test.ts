@@ -399,7 +399,7 @@ describe('levels', () => {
   it('filters a level page and its drop-down to that level', () => {
     const page = renderHome('fi', data, { kind: 'level', level: 'county' });
     assert.match(page, /<title>Hyvinvointialueet · Vahti<\/title>/);
-    assert.match(page, /<option value="\/hyvinvointialueet\/" selected>Kaikki hyvinvointialueet<\/option>/);
+    assert.match(page, /<option value="\/hyvinvointialueet\/" selected data-placeholder>Kaikki hyvinvointialueet<\/option>/);
     assert.match(page, /<option value="\/luvn\/" data-aliases="Västra Nylands välfärdsområde">Länsi-Uudenmaan hyvinvointialue<\/option>/);
     assert.doesNotMatch(page, /<option value="\/eduskunta\/"/);
     // Its drop-down can be typed into.
@@ -451,7 +451,7 @@ describe('levels', () => {
 
   it('lists only the level of a region page', () => {
     const page = renderHome('sv', data, { kind: 'region', region: luvn });
-    assert.match(page, /<option value="\/sv\/hyvinvointialueet\/">Alla välfärdsområden<\/option>/);
+    assert.match(page, /<option value="\/sv\/hyvinvointialueet\/" data-placeholder>Alla välfärdsområden<\/option>/);
     assert.match(page, /<option value="\/sv\/luvn\/" data-aliases="Länsi-Uudenmaan hyvinvointialue" selected>Västra Nylands välfärdsområde<\/option>/);
     assert.doesNotMatch(page, /<option value="\/sv\/eduskunta\/"/);
   });

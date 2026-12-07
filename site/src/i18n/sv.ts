@@ -29,6 +29,7 @@ export const sv: Dictionary = {
     people: 'Ledamöter',
     parties: 'Partier',
     about: 'Om',
+    search: 'Sök',
   },
   theme: {
     toDark: 'Mörkt läge',
@@ -582,6 +583,24 @@ export const sv: Dictionary = {
     none: 'Inga träffar.',
     more: 'Visa fler',
     unavailable: 'Sökningen är inte tillgänglig just nu.',
+  },
+  siteSearch: {
+    placeholder: 'Sök sidor, partier och ledamöter',
+    /** The first row of the header's search; {q} is what was typed. */
+    allVotes: 'Sök i alla omröstningar efter ”{q}”',
+    none: 'Inga träffar',
+  },
+  searchPage: {
+    title: 'Sök',
+    description: 'Sök i Vahtis omröstningar, partier och ledamöter.',
+    filters: 'Filter',
+    allParties: 'Alla partier',
+    anySide: 'Alla ståndpunkter',
+    allLevels: 'Alla nivåer',
+    allPlaces: 'Alla platser',
+    from: 'Från',
+    to: 'Till',
+    reset: 'Rensa filtren',
   },
   report: {
     link: 'Rapportera ett fel',

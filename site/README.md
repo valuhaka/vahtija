@@ -34,6 +34,8 @@ dist/
   kokoukset/{id}/     one page per meeting (and under sv/, en/)
   edustajat/          representatives index, and edustajat/{slug}/ per person
   puolueet/           parties index, and puolueet/{slug}/ per party
+  haku/               the search page (and under sv/, en/)
+  assets/site-index/  the header search's pages, parties and representatives, one JSON per language
   pagefind/           the search index of every vote (src/search.ts), searched in the browser
   assets/style.css    copied from static/
   assets/*.js         compiled from src/client/ by tsc
@@ -66,8 +68,8 @@ scripts/
   serve.ts      local static server for dist/ (not used in production)
   dev.ts        build + serve; `npm run dev` restarts it on changes
 src/
-  render/       html.ts (escaping tagged template), layout.ts, landing.ts (front page), home.ts (level and region pages), about.ts, meeting.ts, search.ts (the front page's search box), card-table.ts (long tables: folded, opened in a card with a pager)
-  client/       browser code, vanilla TypeScript (table-sort.ts, item-filter.ts, peek.ts: table cards and paging, menu.ts: the narrow-screen menu, ballots.ts: a vote's ballots by party)
+  render/       html.ts (escaping tagged template), layout.ts, landing.ts (front page), home.ts (level and region pages), about.ts, meeting.ts, search.ts (the front page's search box), search-page.ts (/haku/: the search page), card-table.ts (long tables: folded, opened in a card with a pager)
+  client/       browser code, vanilla TypeScript (table-sort.ts, item-filter.ts, peek.ts: table cards and paging, menu.ts: the narrow-screen menu, ballots.ts: a vote's ballots by party, site-search.ts: the header's search over src/site-index.ts, vote-search.ts: the vote search shared by the front page's card and the search page, combo-select.ts: every drop-down, its default choice as ghost text)
   i18n/         dictionaries
   db/           SQL data layer
 static/         CSS and other files copied as-is

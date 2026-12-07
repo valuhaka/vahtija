@@ -182,6 +182,12 @@ function headlineSeats(person: Person): PersonSeat[] {
   return main.length > 0 ? main : current.slice(0, 1);
 }
 
+/** Where the person sits now, for the site search: their first main seat's organisation ("Tampere", "Eduskunta"). */
+export function personPlace(person: Person, locale: Locale): string | null {
+  const seat = headlineSeats(person)[0];
+  return seat ? organisationName(seat, locale) : null;
+}
+
 /** Share of `part` in `whole` as a whole percent, or empty with no data. */
 function percent(part: number, whole: number, locale: Locale): string {
   return whole === 0 ? '' : `${formatNumber(Math.round((100 * part) / whole), locale)} %`;

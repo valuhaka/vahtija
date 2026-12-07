@@ -38,6 +38,8 @@ import type { HomeData } from '../src/render/home.ts';
 import { REST_FILE, renderHome, renderVoteRest } from '../src/render/home.ts';
 import { AUTHOR_THUMBNAIL, renderAbout, sourceKey } from '../src/render/about.ts';
 import { renderLanding } from '../src/render/landing.ts';
+import { renderSearchPage } from '../src/render/search-page.ts';
+import { siteIndex } from '../src/site-index.ts';
 import { loadCountySources } from '../src/sources.ts';
 import { computeCoverage } from '../src/coverage.ts';
 import { listInventory, type InventoryRows } from '../src/db/inventory.ts';
@@ -67,6 +69,9 @@ import {
   peoplePath,
   personPath,
   regionPath,
+  searchFile,
+  searchPath,
+  siteIndexPath,
 } from '../src/render/layout.ts';
 import { renderMeeting, type MeetingData } from '../src/render/meeting.ts';
 import { notFoundFile, renderNotFound } from '../src/render/not-found.ts';
@@ -421,6 +426,13 @@ export async function build(): Promise<void> {
     : Promise.resolve(0);
   let pages = 0;
   for (const locale of LOCALES) {
+    // The search page and the header search's list, in every language (src/render/search-page.ts, src/site-index.ts).
+    await write(searchFile(locale), renderSearchPage(locale, landing));
+    await write(
+      siteIndexPath(locale).slice(1),
+      JSON.stringify(siteIndex(locale, { regions: data.regions, parties: listed.map((p) => p.party), people: data.people })),
+    );
+    pages += 1;
     // A language without data pages (DATA_LOCALES) has the front page, About and the 404 page only.
     if (!hasData(locale)) {
       await write(localeFile(locale), renderLanding(locale, landing));
@@ -473,6 +485,7 @@ export async function build(): Promise<void> {
   const sitemapPages: PagePath[] = [
     localePath,
     aboutPath,
+    (l) => searchPath(l),
     ...LEVELS.map((level): PagePath => (l) => levelPath(l, level)),
     ...data.regions.filter(regionHasOwnPage).map((r): PagePath => (l) => regionPath(l, r.slug)),
     peoplePath,

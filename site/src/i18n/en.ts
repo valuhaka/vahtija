@@ -30,6 +30,7 @@ export const en: Dictionary = {
     people: 'Representatives',
     parties: 'Parties',
     about: 'About',
+    search: 'Search',
   },
   theme: {
     toDark: 'Night mode',
@@ -583,6 +584,24 @@ export const en: Dictionary = {
     none: 'No matches.',
     more: 'Show more',
     unavailable: 'Search is not available right now.',
+  },
+  siteSearch: {
+    placeholder: 'Search pages, parties and representatives',
+    /** The first row of the header's search; {q} is what was typed. */
+    allVotes: 'Search all votes for “{q}”',
+    none: 'No matches',
+  },
+  searchPage: {
+    title: 'Search',
+    description: 'Search Vahti\'s votes, parties and representatives.',
+    filters: 'Filters',
+    allParties: 'All parties',
+    anySide: 'Any stance',
+    allLevels: 'All levels',
+    allPlaces: 'All places',
+    from: 'From',
+    to: 'To',
+    reset: 'Clear filters',
   },
   report: {
     link: 'Report an error',

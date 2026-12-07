@@ -33,6 +33,7 @@ export const fi = {
     people: 'Edustajat',
     parties: 'Puolueet',
     about: 'Tietoa',
+    search: 'Hae',
   },
   theme: {
     toDark: 'Yötila',
@@ -586,6 +587,24 @@ export const fi = {
     none: 'Ei osumia.',
     more: 'Näytä lisää',
     unavailable: 'Haku ei ole juuri nyt käytettävissä.',
+  },
+  siteSearch: {
+    placeholder: 'Hae sivuja, puolueita ja edustajia',
+    /** The first row of the header's search; {q} is what was typed. */
+    allVotes: 'Hae kaikista äänestyksistä ”{q}”',
+    none: 'Ei osumia',
+  },
+  searchPage: {
+    title: 'Haku',
+    description: 'Hae Vahdin äänestyksistä, puolueista ja edustajista.',
+    filters: 'Suodattimet',
+    allParties: 'Kaikki puolueet',
+    anySide: 'Mikä tahansa kanta',
+    allLevels: 'Kaikki tasot',
+    allPlaces: 'Kaikki paikat',
+    from: 'Alkaen',
+    to: 'Asti',
+    reset: 'Tyhjennä suodattimet',
   },
   report: {
     link: 'Ilmoita virheestä',
