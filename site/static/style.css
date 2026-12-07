@@ -3675,15 +3675,13 @@ body.embed {
   text-align: left;
   text-wrap: wrap;
   white-space: normal;
-  visibility: hidden;
-  opacity: 0;
-  transition: opacity 0.12s;
+  display: none;
   pointer-events: none;
 }
+/* Drawn only while shown: a hidden tip near the right edge would still widen a phone's page. */
 .recorded-tip a:hover::after,
 .recorded-tip a:focus-visible::after {
-  visibility: visible;
-  opacity: 1;
+  display: block;
 }
 
 
@@ -3858,9 +3856,8 @@ main.content-page > :first-child {
   }
 }
 
-/* A person's ids under their contact details: the long Vahtija-ID small, in the text's own weight. */
+/* A person's ids under their contact details, in the text's own font; the long Vahtija-ID may break anywhere. */
 .contact .vahtija-id {
-  font-size: 0.8125rem;
   word-break: break-all;
 }
 
@@ -4133,8 +4130,10 @@ main.content-page > .search-page-top:nth-child(2) { margin-top: 32px; }
   display: flex;
   align-items: center;
   gap: 16px;
+  max-width: 100%;
   margin: 0;
 }
+.person-charts figcaption { min-width: 0; }
 .ring { flex: none; overflow: visible; }
 .ring circle { fill: none; stroke-width: 6; }
 .ring .arc-track { stroke: var(--rule); }
