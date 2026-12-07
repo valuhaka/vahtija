@@ -345,7 +345,7 @@ export function renderParties(
   // Parties and Eduskunta's other groups (parties.ts PARLIAMENTARY_GROUPS) in one table, ordered by seats.
   const rows = all;
   // Figures first in the source, so a narrow screen shows them above the
-  // table; a wide one puts them in the right-hand column (style.css).
+  // table; a wide one puts them in the left-hand column, the table in the middle (style.css).
   const body = html`<h1>${q.indexTitle}</h1>
 <div class="parties-layout">
 ${figures && seatFigures(figures, locale)}
@@ -358,6 +358,7 @@ ${rows.length === 0 ? html`<p class="muted">${q.indexEmpty}</p>` : partiesTable(
     title: q.indexTitle,
     body,
     description: getDictionary(locale).seo.parties,
+    content: 'wide',
     scripts: all.length > 0 ? ['table-sort'] : [],
     pathFor: partiesPath,
   });
