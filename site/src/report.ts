@@ -161,5 +161,11 @@ export async function storeReport(env: ReportStore, report: ReportInput, fetcher
       p_email: report.email,
     }),
   });
+  if (!res.ok) {
+    // Visible in `npx wrangler tail`: PostgREST says why (a missing
+    // function means the migration has not run; 401 a wrong key).
+    const detail = (await res.text().catch(() => '')).slice(0, 300);
+    console.error(`error report not stored: Supabase answered ${res.status}`, detail);
+  }
   return res.ok;
 }

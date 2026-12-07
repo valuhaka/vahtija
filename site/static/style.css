@@ -31,14 +31,15 @@
 
 /*
  * Colours. One accent (the suomi.fi link blue), near-black text, one grey
- * for secondary text and one for rules. No shadows, no tinted panels: parts
- * of a page are separated by space and thin rules.
+ * for secondary text and one for rules. No shadows. Besides the page colour
+ * (main) there is one tint (alt): the footer, table stripes, a person's
+ * profile and the search page's filters.
  */
 :root {
-  /* How a representative voted (src/render/person-charts.ts). */
-  --vote-yes: #2f8a4c;
-  --vote-no: #c4473a;
-  --vote-blank: #8b9499;
+  /* How a representative voted (src/render/person-charts.ts): blue and orange, told apart with any colour vision. */
+  --vote-yes: #0072b2;
+  --vote-no: #e69f00;
+  --vote-blank: #6f777c;
   --vote-absent: #d7dbde;
   --text: #1f2326;
   --muted: #5f686d;
@@ -47,7 +48,8 @@
   --page: #ffffff;
   --rule: #e2e5e7;
   --rule-strong: #c8cdd0;
-  --stripe: #f3f5f6;
+  --alt: #eef3f8;
+  --stripe: var(--alt);
   --control-border: #a5acb0;
   --focus: #1a99c7;
   --warn: #b3541e;
@@ -61,8 +63,8 @@
 }
 
 html.night-mode {
-  --vote-yes: #5cbf7a;
-  --vote-no: #e8776b;
+  --vote-yes: #56b4e9;
+  --vote-no: #f0a830;
   --vote-blank: #8f989d;
   --vote-absent: #3d4449;
   --text: #e8ebed;
@@ -72,7 +74,8 @@ html.night-mode {
   --page: #141618;
   --rule: #2b3034;
   --rule-strong: #3d4449;
-  --stripe: #1c1f22;
+  --alt: #1f2327;
+  --stripe: var(--alt);
   --control-border: #5c656b;
   --focus: #4cc0eb;
   --warn: #e98a4a;
@@ -2259,7 +2262,7 @@ details.more section {
 /* Footer ----------------------------------------------------------------- */
 
 .site-footer {
-  border-top: 1px solid var(--rule);
+  background: var(--alt);
   color: var(--muted);
   font-size: 15px;
 }
@@ -4150,3 +4153,47 @@ main.content-page > .search-page-top:nth-child(2) { margin-top: 32px; }
 .ring-legend li { display: flex; align-items: center; gap: 6px; line-height: 1.6; }
 .ring-legend b { margin-left: auto; padding-left: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+
+/* ---------------------------------------------------------------------------
+ * Alt panels: a person's profile as a band the width of the window, and the
+ * search page's filters (on a phone, the panel the filter button opens).
+ */
+main > .person-hero {
+  margin-top: 0 !important;
+  padding-top: 32px;
+  padding-bottom: 36px;
+  background: var(--alt);
+  box-shadow: 0 0 0 100vmax var(--alt);
+  clip-path: inset(0 -100vmax);
+}
+.search-filters {
+  padding: 20px;
+  border-radius: 8px;
+  background: var(--alt);
+}
+
+/* The current party's logo, top right of a person's profile, over their ids. */
+.hero-side {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: 16px;
+}
+.hero-side .contact { justify-self: stretch; }
+.person-party-logo { display: block; line-height: 0; }
+.person-party-logo img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+@media (max-width: 720px) {
+  main > .person-hero { position: relative; }
+  .hero-side { display: contents; }
+  .person-party-logo {
+    position: absolute;
+    top: 16px;
+    right: var(--gutter);
+  }
+  .person-party-logo img { width: 44px; height: 44px; }
+  .person-hero:has(.person-party-logo) .hero-text { padding-right: 52px; }
+}

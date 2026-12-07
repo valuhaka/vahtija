@@ -645,6 +645,12 @@ describe('representative page', () => {
     assert.doesNotMatch(page, /role="tablist"|data-open-tab="1"/);
   });
 
+  it("shows the current party's logo top right, linked to the party, and none without one", () => {
+    const page = renderPerson('fi', { person: aino, ballots: [], logo: '/assets/party-logos/kok.svg' });
+    assert.match(page, /<div class="hero-side">\n<a class="person-party-logo" href="\/puolueet\/kok\/"><img src="\/assets\/party-logos\/kok.svg" alt="Puolueen logo: Kansallinen Kokoomus"><\/a>\n<dl class="contact"/);
+    assert.doesNotMatch(renderPerson('fi', { person: aino, ballots: [] }), /person-party-logo/);
+  });
+
   it('shows the profile: names, party, seats, party history, links and ids', () => {
     const page = renderPerson('fi', { person: aino, ballots: [] });
     assert.match(page, /<h1 id="person-heading">Aino Esimerkki<\/h1>/);
@@ -660,7 +666,7 @@ describe('representative page', () => {
     assert.doesNotMatch(page, /Parliamentary Group/);
     assert.match(page, /<dt>Kirjoitettu myös<\/dt><dd>Maria Esimerkki<\/dd>/);
     // The ids sit under the contact details, not in the folded box.
-    assert.match(page, /<dl class="contact"[^>]*>[\s\S]*<dt>Eduskunnan henkilönumero<\/dt><dd>9001<\/dd>[\s\S]*<\/dl>\n<\/section>/);
+    assert.match(page, /<dl class="contact"[^>]*>[\s\S]*<dt>Eduskunnan henkilönumero<\/dt><dd>9001<\/dd>[\s\S]*<\/dl>\n<\/div>\n<\/section>/);
     assert.doesNotMatch(page, /identity-heading/);
     assert.match(page, /<dt>Vahtija-ID<\/dt><dd class="vahtija-id">6f1c1a52-0000-5000-8000-000000000007<\/dd>/);
     assert.doesNotMatch(page, /<details class="more">/);
