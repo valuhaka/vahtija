@@ -83,6 +83,7 @@ function constituency(seat: PersonSeat, locale: Locale): string | null {
 
 function period(row: { starts_on: string | null; ends_on: string | null }, locale: Locale): string {
   const day = (d: string | null) => (d ? formatDate(d, locale) : '');
+  if (!row.starts_on && !row.ends_on) return '';
   return `${day(row.starts_on)}–${day(row.ends_on)}`;
 }
 
@@ -386,7 +387,7 @@ function identityRows(person: Person, locale: Locale): SafeHtml {
   const others = person.identifiers.filter((i) => i.scheme !== 'eduskunta');
   return html`${other.length > 0 && html`<div><dt>${p.alsoWritten}</dt><dd>${other.join(', ')}</dd></div>\n`}${
     eduskunta && html`<div><dt>${p.eduskuntaId}</dt><dd>${eduskunta.value}</dd></div>\n`
-  }${others.map((i) => html`<div><dt>${i.scheme}</dt><dd>${i.value}</dd></div>\n`)}<div><dt>${p.vahtiId}</dt><dd><code>${person.uuid}</code></dd></div>
+  }${others.map((i) => html`<div><dt>${i.scheme}</dt><dd>${i.value}</dd></div>\n`)}<div><dt>${p.vahtiId}</dt><dd class="vahtija-id">${person.uuid}</dd></div>
 `;
 }
 
@@ -419,20 +420,20 @@ ${
 <h1 id="person-heading">${person.display_name}</h1>
 ${party && html`<p>${party}</p>`}
 ${former.length > 0 && html`<p class="muted">${p.formerParties}: ${former.map((f, i) => html`${i > 0 ? ', ' : ''}<a href="${partyPath(locale, f.party.slug)}">${partyName(f.party, locale)}</a>${f.until ? ` (${formatDate(f.until, locale)})` : ''}`)}</p>`}
-${headlineSeats(person).map((s) => html`<p>${seatSummary(s, locale)}</p>\n`)}</div>
+${headlineSeats(person).map((s) => html`<p>${seatSummary(s, locale)}</p>\n`)}${
+  about.length > 0 && html`<dl class="facts">
+${about.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>\n`)}</dl>`
+}</div>
 <dl class="contact" aria-label="${p.contact}">
 ${[...contact, ...sites].map(
   (l) =>
     html`<div><dt>${linkLabel(l, locale)}</dt><dd><a href="${currentUrl(l.url)}"${l.kind === 'email' || l.kind === 'phone' ? '' : html` rel="external"`}>${l.label ?? l.url}</a></dd></div>\n`,
 )}${identityRows(person, locale)}</dl>
 </section>
-${columns(votesSection(ballots, locale, `${person.display_name}: ${p.votesHeading}`), seatsSection(person, ballots, locale))}
-<details class="more">
-<summary>${p.aboutHeading}</summary>
-${about.length > 0 && html`<dl class="facts">
-${about.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>\n`)}</dl>`}
-${partiesSection(person, locale)}
-</details>`;
+${columns(
+  votesSection(ballots, locale, `${person.display_name}: ${p.votesHeading}`),
+  html`${seatsSection(person, ballots, locale)}${partiesSection(person, locale)}`,
+)}`;
 
   const shownParty = personParty(person);
   const seo = getDictionary(locale).seo;
@@ -480,7 +481,7 @@ function areaOf(seat: PersonSeat): string {
  * pages can link to /person/?q=<name>. The filters are hidden in the HTML
  * and shown by that script; without it the whole list is shown.
  */
-export function renderPeople(locale: Locale, people: readonly Person[]): string {
+export function renderPeople(locale: Locale, people: readonly Person[], ballotsOf: ReadonlyMap<number, readonly PersonBallot[]> = new Map()): string {
   const p = getDictionary(locale).person;
 
   const parties = new Map<string, Party>();
@@ -524,6 +525,17 @@ export function renderPeople(locale: Locale, people: readonly Person[]): string 
     ),
   })).filter((g) => g.options.length > 0);
 
+  /** Attendance and votes with the party majority over all the person's recorded votes: [sort key, text]; -1 sorts an empty one last. */
+  const shares = (cast: readonly PersonBallot[]): [number, string][] => {
+    const present = cast.filter((b) => b.choice !== 'absent');
+    const withParty = present.filter((b) => b.party_majority !== null);
+    const same = withParty.filter((b) => b.choice === b.party_majority).length;
+    return [
+      [cast.length > 0 ? present.length / cast.length : -1, percent(present.length, cast.length, locale)],
+      [withParty.length > 0 ? same / withParty.length : -1, percent(same, withParty.length, locale)],
+    ];
+  };
+
   const row = (person: Person) => {
     const party = personParty(person);
     const current = currentSeats(person).length > 0;
@@ -537,6 +549,7 @@ export function renderPeople(locale: Locale, people: readonly Person[]): string 
 <td>${party ? html`<a href="${partyPath(locale, party.slug)}"><abbr title="${partyName(party, locale)}">${partyAbbreviation(party, locale)}</abbr></a>` : ''}</td>
 <td>${headline.length > 0 ? headline.map((s, i) => html`${i > 0 && html`<br>`}${seatSummary(s, locale)}`) : html`<span class="muted">${p.former}</span>`}</td>
 <td data-sort="${person.ballot_count}" class="num">${formatNumber(person.ballot_count, locale)}</td>
+${shares(ballotsOf.get(person.id) ?? []).map(([sort, text], i) => html`<td data-sort="${sort}" class="num" data-label="${[p.attendance, p.partyLine][i]}">${text}</td>`)}
 </tr>
 `;
   };
@@ -581,6 +594,8 @@ ${byName(districts, (d) => d).map(([value, d]) => html`<option value="${value}">
 <th scope="col" data-type="text">${p.party}</th>
 <th scope="col" data-type="text">${p.where}</th>
 <th scope="col" data-type="number">${p.voteCount}${recordedTip(locale, 'table')}</th>
+<th scope="col" data-type="number">${p.attendance}</th>
+<th scope="col" data-type="number">${p.partyLine}</th>
 </tr>
 </thead>
 <tbody>

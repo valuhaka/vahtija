@@ -662,7 +662,8 @@ describe('representative page', () => {
     // The ids sit under the contact details, not in the folded box.
     assert.match(page, /<dl class="contact"[^>]*>[\s\S]*<dt>Eduskunnan henkilönumero<\/dt><dd>9001<\/dd>[\s\S]*<\/dl>\n<\/section>/);
     assert.doesNotMatch(page, /identity-heading/);
-    assert.match(page, /<code>6f1c1a52-0000-5000-8000-000000000007<\/code>/);
+    assert.match(page, /<dt>Vahtija-ID<\/dt><dd class="vahtija-id">6f1c1a52-0000-5000-8000-000000000007<\/dd>/);
+    assert.doesNotMatch(page, /<details class="more">/);
     assert.match(page, /ensimmäinen ja viimeinen havaittu äänestys/);
     assert.doesNotMatch(page, /class="mock-note"/);
     assert.doesNotMatch(page, /hero-figures/);
@@ -712,6 +713,7 @@ describe('representative page', () => {
 
   it('lists everyone in the browser, with the data the filters need', () => {
     const page = renderPeople('fi', [aino, councillor]);
+    assert.match(page, /<th scope="col" data-type="number">Läsnäolo<\/th>\n<th scope="col" data-type="number">Puolueen linjassa<\/th>/);
     assert.match(page, /<form class="vote-filters people-filters" role="search"[^>]* hidden data-people-filter>/);
     assert.match(page, /<tr data-search="aino esimerkki maria aino[^"]*esimerkki aino" data-party="kok" data-areas="eduskunta pirha" data-levels="parliament county" data-districts="pirkanmaan vaalipiiri" data-current="1">/);
     assert.match(page, /<a href="\/edustajat\/aino-esimerkki\/">Aino Esimerkki<\/a>/);

@@ -3840,8 +3840,8 @@ main.content-page > :first-child {
   }
 }
 
-/* A person's ids under their contact details: the long Vahti id in a small monospace. */
-.contact code {
+/* A person's ids under their contact details: the long Vahtija-ID small, in the text's own weight. */
+.contact .vahtija-id {
   font-size: 0.8125rem;
   word-break: break-all;
 }

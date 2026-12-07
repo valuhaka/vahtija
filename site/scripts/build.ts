@@ -457,7 +457,7 @@ export async function build(): Promise<void> {
       pages += 1;
     }
     // Representatives: the browser, and one page per person.
-    await write(personFile(locale, null), renderPeople(locale, data.people));
+    await write(personFile(locale, null), renderPeople(locale, data.people, ballotsOf));
     pages += 1;
     for (const input of staticPeople) {
       await write(personFile(locale, input.person.slug), renderPerson(locale, input));

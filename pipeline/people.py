@@ -1127,6 +1127,15 @@ def _spans(el: ET.Element, name: str | None, **extra) -> list[Span]:
     return out
 
 
+def _span_of(spans: list[Span]) -> Span:
+    """One span from the first start to the last end of ``spans``; open
+    (no end) while any of them is, and wholly unknown with none."""
+    starts = [s.starts_on for s in spans if s.starts_on]
+    ends = [s.ends_on for s in spans if s.ends_on]
+    still = any(s.ends_on is None for s in spans)
+    return Span(None, min(starts) if starts else None, None if still or not ends else max(ends))
+
+
 EMAIL = re.compile(r"^[\w.+-]+@[\w-]+(\.[\w-]+)+$")
 
 
@@ -1326,7 +1335,9 @@ def save_member(db: Connection, m: Member, parties: PartyBook, today: str | None
             ),
         )
 
-    terms = m.terms or [Span(None, None, None)]
+    # A member whose document lists no term: the seat spans their constituency
+    # and group memberships, so it still has dates where the source has any.
+    terms = m.terms or [_span_of(m.constituencies + m.groups)]
     for t in terms:
         on = t.starts_on if t.ends_on else None
         district = next((c.name for c in m.constituencies if _overlaps(c, on)), None)
