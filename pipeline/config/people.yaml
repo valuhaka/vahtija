@@ -27,4 +27,382 @@
 #     links:
 #       - {kind: website, url: 'https://example.org/', label: example.org, checked_on: 2026-11-22}
 
-people: []
+people:
+  - person: kuntavaalit-2025:531:18
+    same_as:
+    - ballot:satasote:aalto harri
+    note: 'just people twins: nakkila is in satasote'
+  - person: kuntavaalit-2025:858:188
+    same_as:
+    - ballot:keusote:aarno jarvinen
+    note: 'just people twins: tuusula is in keusote'
+  - person: kuntavaalit-2025:684:36
+    same_as:
+    - ballot:satasote:ahvenjarvi sauli
+    note: 'just people twins: rauma is in satasote'
+  - person: kuntavaalit-2025:143:35
+    same_as:
+    - ballot:pirha:aijo matti
+    note: 'just people twins: ikaalinen is in pirha'
+  - person: eduskunta:914
+    same_as:
+    - kuntavaalit-2025:091:708
+    note: 'just people twins: MP'
+  - person: eduskunta:1513
+    same_as:
+    - ballot:pirha:aleksi jantti
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:297:327
+    same_as:
+    - ballot:pshva:allu koskinen
+    note: 'just people twins: kuopio is in pshva'
+  - person: eduskunta:1421
+    same_as:
+    - ballot:pirha:anna ikonen kaisa
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:214:42
+    same_as:
+    - ballot:satasote:anssi joutsenlahti
+    note: 'just people twins: kankaanpaa is in satasote'
+  - person: eduskunta:1274
+    same_as:
+    - ballot:keusote:antti rinne
+    note: 'just people twins: MP'
+  - person: eduskunta:917
+    same_as:
+    - kuntavaalit-2025:091:95
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:609:89
+    same_as:
+    - ballot:satasote:ari nordstrom
+    note: 'just people twins: pori is in satasote'
+  - person: kuntavaalit-2025:543:77
+    same_as:
+    - ballot:keusote:arto hagg
+    note: 'just people twins: nurmijarvi is in keusote'
+  - person: eduskunta:1101
+    same_as:
+    - kuntavaalit-2025:508:18
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:297:388
+    same_as:
+    - ballot:pshva:auvinen harri
+    note: 'just people twins: kuopio is in pshva'
+  - person: eduskunta:1514
+    same_as:
+    - ballot:pirha:bergbom miko
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:092:397
+    same_as:
+    - aluevaalit-2025:04:2105
+    note: 'just people twins: vantaa is in vakehyva'
+  - person: kuntavaalit-2025:297:6
+    same_as:
+    - ballot:pshva:bjorn cederberg
+    note: 'just people twins: kuopio is in pshva'
+  - person: eduskunta:923
+    same_as:
+    - kuntavaalit-2025:710:80
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:915:6
+    same_as:
+    - ballot:pshva:brandt elina
+    note: 'just people twins: varkaus is in pshva'
+  - person: kuntavaalit-2025:598:12
+    same_as:
+    - ballot:pohjanmaa:brannkarr friberg nina
+    note: 'just people twins: pietarsaari is in pohjanmaa'
+  - person: kuntavaalit-2025:499:42
+    same_as:
+    - ballot:pohjanmaa:carola lithen
+    note: 'just people twins: mustasaari is in pohjanmaa'
+  - person: eduskunta:1496
+    same_as:
+    - ballot:keusote:eemeli peltonen
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:858:242
+    same_as:
+    - ballot:keusote:elisa laitila
+    note: 'just people twins: tuusula is in keusote'
+  - person: eduskunta:1336
+    same_as:
+    - kuntavaalit-2025:091:737
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:245:180
+    same_as:
+    - ballot:vakehyva:erkki kauranen
+    note: 'just people twins: kerava is in vakehyva'
+  - person: eduskunta:357
+    same_as:
+    - kuntavaalit-2025:091:941
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:420:51
+    same_as:
+    - aluevaalit-2025:13:2131
+    note: 'just people twins: leppavirta is in pshva'
+  - person: kuntavaalit-2025:245:25
+    same_as:
+    - ballot:vakehyva:eskelinen toni
+    note: 'just people twins: kerava is in vakehyva'
+  - person: kuntavaalit-2025:050:45
+    same_as:
+    - ballot:satasote:eveliina lehto
+    note: 'just people twins: eura is in satasote'
+  - person: kuntavaalit-2025:608:10
+    same_as:
+    - ballot:satasote:gronman minna
+    note: 'just people twins: pomarkku is in satasote'
+  - person: eduskunta:116
+    same_as:
+    - kuntavaalit-2025:837:7
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:545:39
+    same_as:
+    - ballot:pohjanmaa:gustav karl svedjeback
+    note: 'just people twins: narpio is in pohjanmaa'
+  - person: kuntavaalit-2025:297:47
+    same_as:
+    - ballot:pshva:hakokivi nina
+    note: 'just people twins: kuopio is in pshva'
+  - person: eduskunta:1276
+    same_as:
+    - kuntavaalit-2025:678:92
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:684:163
+    same_as:
+    - ballot:satasote:hatakka lotta
+    note: 'just people twins: rauma is in satasote'
+  - person: kuntavaalit-2025:857:37
+    same_as:
+    - ballot:pshva:heikki smolander
+    note: 'just people twins: tuusniemi is in pshva'
+  - person: kuntavaalit-2025:980:166
+    same_as:
+    - ballot:pirha:heiska mauri
+    note: 'just people twins: ylojarvi is in pirha'
+  - person: kuntavaalit-2025:531:73
+    same_as:
+    - ballot:satasote:heli lukka
+    note: 'just people twins: nakkila is in satasote'
+  - person: kuntavaalit-2025:837:205
+    same_as:
+    - ballot:pirha:helimo matti
+    note: 'just people twins: tampere is in pirha'
+  - person: kuntavaalit-2025:837:210
+    same_as:
+    - ballot:pirha:hiltunen kari matti
+    note: 'just people twins: tampere is in pirha'
+  - person: eduskunta:1386
+    same_as:
+    - kuntavaalit-2025:091:725
+    note: 'just people twins: MP'
+  - person: eduskunta:1394
+    same_as:
+    - ballot:keusote:huovinen keto pihla
+    note: 'just people twins: MP'
+  - person: eduskunta:1423
+    same_as:
+    - ballot:pirha:iiris suomela
+    note: 'just people twins: MP'
+  - person: eduskunta:1302
+    same_as:
+    - ballot:pirha:ilmari nurminen
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:051:24
+    same_as:
+    - ballot:satasote:ilona sjoman
+    note: 'just people twins: eurajoki is in satasote'
+  - person: kuntavaalit-2025:837:342
+    same_as:
+    - ballot:pirha:jaakko mustakallio
+    note: 'just people twins: tampere is in pirha'
+  - person: eduskunta:1098
+    same_as:
+    - kuntavaalit-2025:091:306
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:051:36
+    same_as:
+    - ballot:satasote:jalonen vesa
+    note: 'just people twins: eurajoki is in satasote'
+  - person: eduskunta:1105
+    same_as:
+    - kuntavaalit-2025:233:94
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:604:111
+    same_as:
+    - ballot:pirha:jarva marko
+    note: 'just people twins: pirkkala is in pirha'
+  - person: kuntavaalit-2025:079:50
+    same_as:
+    - ballot:satasote:jenni tuomi
+    note: 'just people twins: harjavalta is in satasote'
+  - person: eduskunta:1318
+    same_as:
+    - ballot:pohjanmaa:joakim strand
+    note: 'just people twins: MP'
+  - person: eduskunta:1515
+    same_as:
+    - ballot:pirha:joakim vigelius
+    note: 'just people twins: MP'
+  - person: eduskunta:1446
+    same_as:
+    - kuntavaalit-2025:179:451
+    - ballot:hyvaks:joonas kontta
+    note: 'just people twins: MP; jyvaskyla is in hyvaks'
+  - person: kuntavaalit-2025:905:80
+    same_as:
+    - ballot:pohjanmaa:jorma kivimaki
+    note: 'just people twins: vaasa is in pohjanmaa'
+  - person: eduskunta:1499
+    same_as:
+    - ballot:keusote:jorma piisinen
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:420:47
+    same_as:
+    - ballot:pshva:juha tykkylainen
+    note: 'just people twins: leppavirta is in pshva'
+  - person: eduskunta:1438
+    same_as:
+    - kuntavaalit-2025:905:334
+    note: 'just people twins: MP'
+  - person: eduskunta:1400
+    same_as:
+    - ballot:vakehyva:jussi saramo
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:050:95
+    same_as:
+    - ballot:satasote:jyri sarin
+    note: 'just people twins: eura is in satasote'
+  - person: kuntavaalit-2025:905:180
+    same_as:
+    - ballot:pohjanmaa:kai luoma
+    note: 'just people twins: vaasa is in pohjanmaa'
+  - person: kuntavaalit-2025:092:69
+    same_as:
+    - ballot:vakehyva:kaimio tuire
+    note: 'just people twins: vantaa is in vakehyva'
+  - person: kuntavaalit-2025:837:234
+    same_as:
+    - ballot:pirha:kalervo kummola
+    note: 'just people twins: tampere is in pirha'
+  - person: kuntavaalit-2025:418:163
+    same_as:
+    - ballot:pirha:kari virtanen
+    note: 'just people twins: lempaala is in pirha'
+  - person: aluevaalit-2025:13:2396
+    same_as:
+    - kuntavaalit-2025:239:18
+    note: 'just people twins: keitele is in pshva'
+  - person: kuntavaalit-2025:092:71
+    same_as:
+    - ballot:vakehyva:kauppinen sirpa siru
+    note: 'just people twins: vantaa is in vakehyva'
+  - person: eduskunta:1432
+    same_as:
+    - ballot:pshva:kilpi marko
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:140:127
+    same_as:
+    - ballot:pshva:kirsti puurunen
+    note: 'just people twins: iisalmi is in pshva'
+  - person: eduskunta:1374
+    same_as:
+    - kuntavaalit-2025:235:84
+    note: 'just people twins: MP'
+  - person: eduskunta:1442
+    same_as:
+    - kuntavaalit-2025:743:142
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:418:36
+    same_as:
+    - ballot:pirha:kosola satu
+    note: 'just people twins: lempaala is in pirha'
+  - person: kuntavaalit-2025:858:243
+    same_as:
+    - ballot:keusote:lehtinen mira
+    note: 'just people twins: tuusula is in keusote'
+  - person: eduskunta:1399
+    same_as:
+    - ballot:vakehyva:lohikoski pia
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:858:276
+    same_as:
+    - ballot:keusote:margita winqvist
+    note: 'just people twins: tuusula is in keusote'
+  - person: eduskunta:1265
+    same_as:
+    - ballot:satasote:marttinen matias
+    note: 'just people twins: MP'
+  - person: eduskunta:414
+    same_as:
+    - kuntavaalit-2025:543:174
+    - ballot:keusote:matti vanhanen
+    note: 'just people twins: MP; nurmijarvi is in keusote'
+  - person: eduskunta:1441
+    same_as:
+    - ballot:pohjanmaa:mikko ollikainen
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:837:512
+    same_as:
+    - ballot:pirha:minkkinen minna
+    note: 'just people twins: tampere is in pirha'
+  - person: eduskunta:1435
+    same_as:
+    - ballot:pshva:minna reijonen
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:402:15
+    same_as:
+    - ballot:pshva:minna rissanen
+    note: 'just people twins: lapinlahti is in pshva'
+  - person: eduskunta:1299
+    same_as:
+    - ballot:vakehyva:multala sari
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:297:107
+    same_as:
+    - ballot:pshva:neeta roppanen
+    note: 'just people twins: kuopio is in pshva'
+  - person: kuntavaalit-2025:599:91
+    same_as:
+    - ballot:pohjanmaa:niclas sjoskog
+    note: 'just people twins: pedersoren-kunta is in pohjanmaa'
+  - person: eduskunta:1500
+    same_as:
+    - ballot:keusote:onni rostila
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:106:218
+    same_as:
+    - ballot:keusote:pentti puhakka
+    note: 'just people twins: hyvinkaa is in keusote'
+  - person: eduskunta:1497
+    same_as:
+    - ballot:keusote:perholehto pinja
+    note: 'just people twins: MP'
+  - person: eduskunta:1393
+    same_as:
+    - kuntavaalit-2025:444:32
+    note: 'just people twins: MP'
+  - person: kuntavaalit-2025:858:259
+    same_as:
+    - ballot:keusote:reinikainen tuija
+    note: 'just people twins: tuusula is in keusote'
+  - person: kuntavaalit-2025:604:18
+    same_as:
+    - ballot:pirha:repo sirpa
+    note: 'just people twins: pirkkala is in pirha'
+  - person: kuntavaalit-2025:092:282
+    same_as:
+    - ballot:vakehyva:sade tahvanainen
+    note: 'just people twins: vantaa is in vakehyva'
+  - person: kuntavaalit-2025:749:107
+    same_as:
+    - ballot:pshva:santti ulla
+    note: 'just people twins: siilinjarvi is in pshva'
+  - person: kuntavaalit-2025:297:210
+    same_as:
+    - ballot:pshva:tapio tolppanen
+    note: 'just people twins: kuopio is in pshva'
+  - person: eduskunta:1420
+    same_as:
+    - ballot:pirha:vallin veikko
+    note: 'just people twins: MP'
