@@ -171,6 +171,7 @@ export function renderAbout(locale: Locale, data: AboutData): string {
     },
     ...(data.dumps ? [{ id: 'open-data', label: a.openDataHeading }] : []),
     { id: 'ranking', label: a.rankingHeading },
+    { id: 'images', label: a.imagesHeading },
   ];
   const body = html`<div class="about-layout">
 ${toc(entries, a.contents)}
@@ -231,6 +232,16 @@ ${data.dumps && dataSection(data.dumps, locale)}
 </ul>
 <p class="formula">${a.rankingFormula}</p>
 <p>${a.rankingNote}</p>
+</section>
+<section id="images" aria-labelledby="images-heading">
+<h2 id="images-heading">${a.imagesHeading}</h2>
+<div class="scroll">
+<table class="image-sources">
+<thead><tr>${a.images.columns.map((c) => html`<th scope="col">${c}</th>`)}</tr></thead>
+<tbody>
+${a.images.rows.map(([what, source]) => html`<tr><td>${what}</td><td>${source}</td></tr>\n`)}</tbody>
+</table>
+</div>
 </section>
 </article>
 </div>`;

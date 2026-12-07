@@ -5,8 +5,10 @@ import { withTerms } from '../src/glossary.ts';
 import { VOTE_SHARDS, ShardWriter, routeOf, shardFileOf, voteShard } from '../src/pages.ts';
 import { PartyBook } from '../src/parties.ts';
 import { votePath } from '../src/render/layout.ts';
-import { renderVotePage, sidesOf, type VoteData } from '../src/render/vote-page.ts';
+import { CITE_STYLES, citations } from '../src/render/share.ts';
+import { blockRows, effectOf, renderVoteEmbed, renderVotePage, sidesOf, type VoteData } from '../src/render/vote-page.ts';
 import { handle, type Env } from '../src/worker.ts';
+import { renderMeeting } from '../src/render/meeting.ts';
 
 const UUID = '7fb0bca1-ebfd-57c4-ab26-57e57a57c18e';
 
@@ -87,9 +89,10 @@ function assets(files: Record<string, string>): Env['ASSETS'] {
 
 describe('vote pages', () => {
   it('reads vote addresses in every language, with or without a readable name', () => {
-    assert.deepEqual(routeOf(`/aanestykset/${UUID}/`), { kind: 'vote', locale: 'fi', uuid: UUID, slash: true, named: false });
-    assert.deepEqual(routeOf(`/sv/aanestykset/${UUID}`), { kind: 'vote', locale: 'sv', uuid: UUID, slash: false, named: false });
-    assert.deepEqual(routeOf(`/en/aanestykset/${UUID}/sote-laki`), { kind: 'vote', locale: 'en', uuid: UUID, slash: false, named: true });
+    assert.deepEqual(routeOf(`/aanestykset/${UUID}/`), { kind: 'vote', locale: 'fi', uuid: UUID, slash: true, named: false, embed: false });
+    assert.deepEqual(routeOf(`/sv/aanestykset/${UUID}`), { kind: 'vote', locale: 'sv', uuid: UUID, slash: false, named: false, embed: false });
+    assert.deepEqual(routeOf(`/en/aanestykset/${UUID}/sote-laki`), { kind: 'vote', locale: 'en', uuid: UUID, slash: false, named: true, embed: false });
+    assert.deepEqual(routeOf(`/upota/aanestykset/${UUID}/`), { kind: 'vote', locale: 'fi', uuid: UUID, slash: true, named: false, embed: true });
     assert.equal(routeOf('/aanestykset/not-a-uuid/'), null);
     assert.equal(votePath('fi', UUID), `/aanestykset/${UUID}/`);
     assert.equal(votePath('en', UUID), `/en/aanestykset/${UUID}/`);
@@ -98,7 +101,7 @@ describe('vote pages', () => {
   it('keeps the shard of a uuid fixed, as built and deployed', () => {
     const shard = voteShard(UUID);
     assert.ok(shard >= 0 && shard < VOTE_SHARDS);
-    assert.equal(shardFileOf({ kind: 'vote', locale: 'fi', uuid: UUID, slash: true, named: false }), `_pages/votes/${shard}.json`);
+    assert.equal(shardFileOf({ kind: 'vote', locale: 'fi', uuid: UUID, slash: true, named: false, embed: false }), `_pages/votes/${shard}.json`);
     const spread = new Set(Array.from({ length: 4000 }, (_, i) => voteShard(`${i}-${UUID.slice(4)}`)));
     assert.ok(spread.size > VOTE_SHARDS / 2, 'uuids spread over the shards');
   });
@@ -112,6 +115,21 @@ describe('vote pages', () => {
     assert.equal(old.no, 'Arto Satonen');
     const council = sidesOf({ ...vote, extracted_by: 'codex', yes_means: 'pohjaehdotus', no_means: 'Virtasen ehdotus' });
     assert.deepEqual([council.yes, council.no], ['Pohjaehdotus', 'Virtasen ehdotus']);
+  });
+
+  it('says in plain words what the winning side did, or nothing', () => {
+    const s = (yes: string, no: string, context: string | null = null) => ({ yes, no, context });
+    const q = { outcome: 'yes' as const, question: '' };
+    assert.equal(effectOf(q, s('Mietintö', 'Mattilan ehdotus (vl)')), 'kept');
+    assert.equal(effectOf({ ...q, outcome: 'no' }, s('Mietintö', 'Mattilan ehdotus (vl)')), 'changed');
+    assert.equal(effectOf(q, s('Asian käsittelyä jatketaan', 'Asia palautetaan valmisteluun')), 'decidedNow');
+    assert.equal(effectOf({ ...q, outcome: 'no' }, s('Asian käsittelyä jatketaan', 'Asia palautetaan valmisteluun')), 'returned');
+    assert.equal(effectOf(q, s('Luottamus', 'Epäluottamus')), 'confidence');
+    assert.equal(effectOf({ ...q, outcome: 'no' }, s('Luottamus', 'Epäluottamus')), 'noConfidence');
+    assert.equal(effectOf({ ...q, question: 'Käsittelyn pohja' }, s('Mietintö', 'Vastalause')), 'basis');
+    assert.equal(effectOf(q, s('Hylkäävä ehdotus', 'Hyväksyvä ehdotus')), 'rejected');
+    assert.equal(effectOf(q, s('Virtasen ehdotus', 'Korhosen ehdotus')), null);
+    assert.equal(effectOf({ ...q, outcome: 'tie' }, s('Mietintö', 'Vastalause')), null);
   });
 
   it('explains each procedure word once, in the page language', () => {
@@ -128,8 +146,80 @@ describe('vote pages', () => {
     assert.match(page, /class="vote-side won"/);
     assert.match(page, /<dfn class="term"[^>]*>Mietintö<\/dfn>/);
     assert.match(page, /class="rebel"/);
+    assert.match(page, /<strong>Ei muutosta valmisteltuun ehdotukseen/);
+    assert.doesNotMatch(page, /side-parties|side-badge/);
+    assert.match(page, /<div class="vote-side won">[\s\S]*?<div class="seat-squares" aria-hidden="true"><span class="seat-block" style="--cols:\d+"><i[^>]* style="background:#[0-9a-f]{6}"/);
+    assert.match(page, /<details class="vote-more">\n<summary>Puolueittain, nimetyt äänet ja lähteet<\/summary>/);
+    assert.match(page, /<div class="page-end-tools">\n<button type="button" class="share-open" hidden data-share-open>[\s\S]*<\/dialog>\n<a class="page-end-button report-button"/);
     assert.match(page, new RegExp(`https://havain.org/aanestykset/${UUID}/`));
     assert.match(page, /data:text\/csv/);
+  });
+
+  it('stacks each party in a block of the fewest rows that fit the width', () => {
+    // 43 + 33 + 8 + 4 squares at 14px a column, 8px between blocks.
+    assert.equal(blockRows([43, 33, 8, 4], 472), 3);
+    assert.equal(blockRows([43, 33, 8, 4], 160), 11);
+    assert.equal(blockRows([5], 1000), 1);
+    assert.equal(blockRows([5, 5], 10), 5);
+    const page = renderVotePage('fi', data());
+    assert.match(page, /<span class="seat-block" style="--cols:\d+">/);
+    assert.match(page, /<p class="side-n"><strong>/);
+  });
+
+  it('puts sharing, citing, embedding and downloads in one box', () => {
+    const page = renderVotePage('fi', data());
+    for (const tab of ['Jaa', 'Viittaa', 'Upota', 'Lataa']) assert.match(page, new RegExp(`role="tab"[^>]*>${tab}</button>`));
+    for (const style of CITE_STYLES) assert.match(page, new RegExp(`data-style="\\d">${style}</button>`));
+    assert.match(page, /https:\/\/bsky\.app\/intent\/compose\?text=/);
+    assert.match(page, new RegExp(`/upota/aanestykset/${UUID}/\\?v=parties`));
+    assert.match(page, new RegExp(`/api/v1/votes/${UUID}\\.json`));
+    assert.match(page, /download="vahti-[^"]+\.bib"/);
+    const cites = citations(
+      { org: 'Eduskunta', body: 'Täysistunto', date: '2025-11-04', title: 'HE 1/2025 vp', seq: 2, uuid: UUID, url: `https://havain.org/aanestykset/${UUID}/` },
+      'fi',
+      '2026-12-07',
+    );
+    assert.equal(
+      cites['APA 7'].__html.replace(/<[^>]+>/g, ''),
+      `Eduskunta. (2025). HE 1/2025 vp, äänestys 2 [Äänestys, täysistunto 4.11.2025]. Vahti. Haettu 7.12.2026 osoitteesta https://havain.org/aanestykset/${UUID}/`,
+    );
+    assert.match(cites.BibTeX.__html, /urldate {6}= \{<span data-today-iso="2026-12-07">2026-12-07<\/span>\}/);
+  });
+
+  it('renders the embed page in three views, and the vote as JSON', async () => {
+    const parties = renderVoteEmbed('fi', data(), null);
+    assert.match(parties, /<body class="embed">/);
+    assert.match(parties, /<ul class="side-parties">/);
+    assert.match(parties, /<base target="_blank">/);
+    assert.doesNotMatch(renderVoteEmbed('fi', data(), 'result'), /side-parties|seat-squares/);
+    assert.match(renderVoteEmbed('fi', data(), 'ballots'), /seat-squares/);
+    const writer = new ShardWriter();
+    writer.addVote(data());
+    const env = { ASSETS: assets(Object.fromEntries(writer.files())) };
+    const res = await handle(new Request(`https://havain.org/upota/aanestykset/${UUID}/?v=result`), env);
+    assert.equal(res.status, 200);
+    assert.match(await res.text(), /class="embed-card"/);
+    const api = await handle(new Request(`https://havain.org/api/v1/votes/${UUID}.json`), env);
+    assert.equal(api.status, 200);
+    const body = (await api.json()) as { vote: { uuid: string }; ballots: unknown[] };
+    assert.equal(body.vote.uuid, UUID);
+    assert.ok(body.ballots.length > 0);
+  });
+
+  it('links its meeting from the line above the title, with no visible breadcrumbs', () => {
+    const page = renderVotePage('fi', data());
+    assert.doesNotMatch(page, /<nav class="breadcrumbs"/);
+    assert.match(page, /"@type":"BreadcrumbList"/);
+    assert.match(page, /<div class="crumb-bar with-context"><p class="page-context">.*<a href="\/kokoukset\/\d+\/">[^<]+ · <time datetime="[^"]+">[^<]+<\/time><\/a>/);
+  });
+
+  it('links each vote from its item on the meeting page, keeping its old anchor', () => {
+    const d = data();
+    const item = { id: 9, section_no: '3', title: vote.item_title, text: '', source: 'item_page' as const, source_url: 'https://example.org', minutes_url: null, minutes_page: null, vote_candidate: 1, vote_terms: [] };
+    const page = renderMeeting('fi', { meeting, items: [item], votes: [vote], ballots: d.ballots });
+    assert.match(page, new RegExp(`<a id="v2" href="/aanestykset/${UUID}/">Äänestys 1</a>`));
+    assert.match(page, new RegExp(`<td class="vote-name" data-sort="[^"]*"><a href="/aanestykset/${UUID}/"`));
+    assert.doesNotMatch(page, /ballot-table|ballot-groups/);
   });
 
   it('serves the page from its shard and sends other forms to the canonical address', async () => {

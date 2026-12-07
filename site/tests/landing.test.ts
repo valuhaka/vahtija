@@ -14,19 +14,17 @@ import { VERSION, parseVersion } from '../src/version.ts';
 const REPO = new URL('../..', import.meta.url).pathname;
 
 describe('front page', () => {
-  it('is five cards in order, with no data', () => {
+  it('is the search bar, then text links to the levels, parties, people and data', () => {
     const page = renderLanding('fi');
-    const hrefs = [...page.matchAll(/<a class="landing-card" href="([^"]+)">/g)].map((m) => m[1]);
-    assert.deepEqual(hrefs, ['/eduskunta/', '/hyvinvointialueet/', '/kunnat/', '/puolueet/', '/edustajat/']);
-    // The search results' table is there, empty, for src/client/search.ts to fill.
-    assert.doesNotMatch(page, /id="votes"|<select|<td/);
-    assert.match(page, /<tbody data-search-results><\/tbody>/);
-  });
-
-  it('ends with a full-width link to the open data', () => {
-    assert.match(renderLanding('fi'), /<li class="landing-wide"><a class="landing-card landing-data" href="\/tietoa\/#open-data">[\s\S]*?Lataa data<\/span>/);
-    assert.match(renderLanding('sv'), /href="\/sv\/tietoa\/#open-data">[\s\S]*?Ladda ner data/);
-    assert.match(renderLanding('en'), /href="\/en\/tietoa\/#open-data">[\s\S]*?Get the data/);
+    const links = page.match(/<p class="home-links">([^]*?)<\/p>/)?.[1] ?? '';
+    const hrefs = [...links.matchAll(/<a href="([^"]+)">/g)].map((m) => m[1]);
+    assert.deepEqual(hrefs, ['/eduskunta/', '/hyvinvointialueet/', '/kunnat/', '/puolueet/', '/edustajat/', '/tietoa/#open-data']);
+    assert.ok(page.indexOf('data-search-bar') < page.indexOf('class="home-links"'));
+    assert.match(renderLanding('sv'), /href="\/sv\/tietoa\/#open-data">Ladda ner data</);
+    assert.match(renderLanding('en'), /href="\/en\/tietoa\/#open-data">Get the data</);
+    // The results' table is there, empty, for src/client/search.ts to fill.
+    assert.match(page, /<tbody data-search-rows><\/tbody>/);
+    assert.doesNotMatch(page, /landing-card|<td/);
   });
 
   it('links within its language, or to the Finnish data pages while it has none', () => {
@@ -156,8 +154,9 @@ describe('sources', () => {
 
   it('builds without the table when the file is missing', () => {
     const page = renderAbout('en', { counties: null, meetings: null, regions: new Set() });
-    assert.doesNotMatch(page, /<table/);
+    assert.doesNotMatch(page, /<table class="sortable/);
     assert.match(page, /About Vahti/);
+    assert.match(page, /<section id="images"[\s\S]*<td>Portraits of MPs<\/td><td>Parliament of Finland, eduskunta.fi<\/td>/);
   });
 
   it('reserves the about segment', () => {

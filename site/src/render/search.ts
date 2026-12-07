@@ -1,22 +1,26 @@
 /**
- * The search box at the top of the front page (src/render/landing.ts): a
- * keyword search over the Pagefind index of every vote (src/search.ts),
- * narrowed by level, with three example searches under it. The results are
- * found and drawn in the browser by src/client/search.ts, as rows of a vote
- * table like the level pages' one, in place of the front page's cards while a search is open.
+ * Search on the front page (src/render/landing.ts): one big search bar.
+ * Clicking it opens the search card over the page, with the query box on
+ * top, a helper bar under it that adds a field, a term and an operator to
+ * the query (field menu, term box, AND / OR / NOT), and under that the
+ * reader's earlier searches or, once there is a query, the results as a
+ * sortable vote table. src/client/search.ts runs it against the Pagefind
+ * index the build writes (src/search.ts); src/client/search-query.ts reads
+ * the query.
  *
- * The box starts from the URL (?q=, ?level=), so a search can be linked:
- * /?q=ukraina. Everything here is hidden in the HTML and shown by the
- * script, so without JavaScript no dead control appears.
+ * The bar is a plain form, so /?q=… links work; the card opens on such a
+ * link. The card and its script need JavaScript; without it the bar submits
+ * to the front page and nothing more happens.
  */
-import { LOCALE_TAGS, getDictionary, type Locale } from '../i18n/index.ts';
-import type { Level } from '../levels.ts';
+import { fold } from '../client/fold.ts';
+import type { Party, Region } from '../db/index.ts';
+import { LOCALE_TAGS, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
+import { levelOf } from '../levels.ts';
+import { PARTY_ORDER, partyColour } from '../party-colours.ts';
 import { SEARCH_DIR } from '../search.ts';
 import { html, raw, type SafeHtml } from './html.ts';
 import { localePath } from './layout.ts';
-
-/** The example searches under the box, the same in every language: the votes are in Finnish. */
-export const SEARCH_EXAMPLES = ['alijäämä', 'ukraina', 'maahanmuutto'] as const;
+import { partyAbbreviation, partyName } from './person.ts';
 
 /** JSON for a <script type="application/json">: "<" escaped so no string can close the element. */
 function scriptJson(value: unknown): string {
@@ -28,16 +32,52 @@ export function searchHref(locale: Locale, query: string): string {
   return `${localePath(locale)}?q=${encodeURIComponent(query)}`;
 }
 
-/**
- * The search form, the example links and the (empty) results. `levels` are
- * the levels that have votes, for the level menu; with one or none the menu
- * is left out.
- */
-export function searchBox(locale: Locale, levels: readonly Level[]): SafeHtml {
+/** Dark text on a light party colour: by its relative luminance. */
+export function isLight(colour: string): boolean {
+  const m = colour.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+  if (!m) return false;
+  const [r, g, b] = [m[1], m[2], m[3]].map((h) => {
+    const c = parseInt(h!, 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! > 0.4;
+}
+
+/** What the search needs beyond the dictionary; all optional, so the page renders on its own. */
+export interface SearchData {
+  parties?: readonly Party[];
+  /** Regions that have votes, for paikka: and its suggestions. */
+  regions?: readonly Region[];
+  /** Years that have votes, oldest first. */
+  years?: readonly string[];
+}
+
+/** The fields of the helper bar's menu: what each adds to the query. */
+const FIELDS = [
+  ['', 'all'],
+  ['asia', 'title'],
+  ['puolue', 'party'],
+  ['puolue=jaa', 'partyYes'],
+  ['puolue=ei', 'partyNo'],
+  ['puolue=hajaantui', 'partySplit'],
+  ['vuosi', 'year'],
+  ['ennen', 'before'],
+  ['jälkeen', 'after'],
+  ['taso', 'level'],
+  ['paikka', 'place'],
+] as const;
+
+/** The search bar and the card it opens, with the strings and lists src/client/search.ts needs. */
+export function searchBox(locale: Locale, data: SearchData = {}): SafeHtml {
   const t = getDictionary(locale);
   const s = t.search;
+  const order = (slug: string) => {
+    const i = PARTY_ORDER.indexOf(slug);
+    return i < 0 ? PARTY_ORDER.length : i;
+  };
+  const parties = [...(data.parties ?? [])].sort((a, b) => order(a.slug) - order(b.slug) || a.name_fi.localeCompare(b.name_fi, 'fi'));
 
-  // What src/client/search.ts needs to draw results in this language.
+  // What src/client/search.ts needs to search and draw results in this language.
   const strings = {
     locale,
     tag: LOCALE_TAGS[locale],
@@ -45,43 +85,94 @@ export function searchBox(locale: Locale, levels: readonly Level[]): SafeHtml {
     bundle: `/${SEARCH_DIR}/`,
     yes: t.votes.yes,
     no: t.votes.no,
+    split: s.split,
+    absent: s.absent,
     review: t.votes.needsReview,
     none: s.none,
     unavailable: s.unavailable,
+    parties: parties.map((p) => {
+      const colour = partyColour(p);
+      return {
+        slug: p.slug,
+        abbr: partyAbbreviation(p, locale),
+        name: partyName(p, locale),
+        colour,
+        light: isLight(colour),
+        // Every way to name it in a query, folded: puolue:kesk, puolue:keskusta, parti:centern.
+        aliases: [...new Set([p.slug, p.abbreviation_fi, p.abbreviation_sv, p.name_fi, p.name_sv, p.name_en].filter((n): n is string => Boolean(n)).map(fold))],
+      };
+    }),
+    places: (data.regions ?? []).map((r) => ({
+      slug: r.slug,
+      name: localisedName(r, locale),
+      level: levelOf(r.kind),
+      aliases: [...new Set([r.slug, r.name_fi, r.name_sv].filter((n): n is string => Boolean(n)).map(fold))],
+    })),
+    years: data.years ?? [],
   };
 
-  return html`<div class="landing-search" hidden data-search-box>
-<form class="search-form" role="search" action="${localePath(locale)}" method="get" data-search>
-<input type="search" name="q" placeholder="${s.placeholder}" aria-label="${s.label}" autocomplete="off" enterkeyhint="search">
-${
-  levels.length > 1 &&
-  html`<select name="level" aria-label="${s.level}">
-<option value="">${s.allLevels}</option>
-${levels.map((level) => html`<option value="${level}">${t.levels[level].name}</option>\n`)}</select>`
-}
+  const close = raw(
+    `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>`,
+  );
+  const magnifier = raw(
+    `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></svg>`,
+  );
+
+  return html`<form class="search-bar" role="search" action="${localePath(locale)}" method="get" data-search-bar>
+${magnifier}<input type="search" name="q" placeholder="${s.placeholder}" aria-label="${s.label}" autocomplete="off" enterkeyhint="search" aria-haspopup="dialog">
 </form>
-<p class="search-examples">${s.examples} ${SEARCH_EXAMPLES.map(
-    (q, i) => html`${i > 0 && ', '}<a href="${searchHref(locale, q)}" data-search-example="${q}"><em>${q}</em></a>`,
-  )}</p>
-<div class="search-results" hidden data-search-results-box>
-<p class="muted search-status" aria-live="polite" data-search-status></p>
-<div class="scroll search-table">
-<table class="stack vote-table">
+<dialog class="search-card" aria-label="${s.label}" data-search-card>
+<div class="search-card-head">
+<div class="search-row">
+<input class="search-query" type="search" name="q" placeholder="${s.placeholder}" aria-label="${s.label}" autocomplete="off" enterkeyhint="search" data-search-query>
+<button type="button" class="icon-btn" aria-label="${s.close}" title="${s.close}" data-search-close>${close}</button>
+</div>
+<form class="search-row search-builder" data-search-builder>
+<select name="field" aria-label="${s.field}">
+${FIELDS.map(([value, key]) => html`<option value="${value}">${s.fields[key]}</option>\n`)}</select>
+<input type="text" name="term" aria-label="${s.term}" autocomplete="off" list="search-suggest">
+<datalist id="search-suggest"></datalist>
+<select name="op" aria-label="${s.operator}">
+<option>AND</option>
+<option>OR</option>
+<option>NOT</option>
+</select>
+<button type="submit" class="search-add">${s.add}</button>
+</form>
+</div>
+<div class="search-card-body">
+<div hidden data-search-history>
+<table class="search-history">
 <thead>
 <tr>
-<th scope="col">${t.votes.question}</th>
-<th scope="col" class="num count">${t.votes.yes}</th>
-<th scope="col" class="num count">${t.votes.no}</th>
-<th scope="col">${t.votes.date}</th>
-<th scope="col">${t.votes.body}</th>
+<th scope="col">${s.history}</th>
+<th scope="col" class="num">${s.hits}</th>
+<th scope="col">${s.time}</th>
+<th scope="col" class="num"><button type="button" class="link-btn" data-search-clear>${s.clear}</button></th>
 </tr>
 </thead>
-<tbody data-search-results></tbody>
+<tbody data-search-history-rows></tbody>
+</table>
+</div>
+<div hidden data-search-results>
+<p class="muted search-status" aria-live="polite" data-search-status></p>
+<div class="scroll search-table">
+<table class="vote-table sortable search-results-table">
+<thead>
+<tr>
+<th scope="col" data-sort-key="title"><button type="button">${t.votes.question}</button></th>
+<th scope="col" class="num" hidden data-sort-key="party" data-search-party><button type="button"></button></th>
+<th scope="col" class="num" data-sort-key="yes"><button type="button">${t.votes.yes}–${t.votes.no}</button></th>
+<th scope="col" data-sort-key="date"><button type="button">${t.votes.date}</button></th>
+</tr>
+</thead>
+<tbody data-search-rows></tbody>
 </table>
 </div>
 <button type="button" class="peek-toggle" hidden data-search-more>${s.more}</button>
 </div>
-<script type="application/json" id="search-strings">${raw(scriptJson(strings))}</script>
 </div>
+</dialog>
+<script type="application/json" id="search-strings">${raw(scriptJson(strings))}</script>
 `;
 }

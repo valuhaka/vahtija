@@ -13,8 +13,9 @@
  */
 import { robotsTxt, sitemapFiles, type PagePath } from '../src/sitemap.ts';
 import { existsSync } from 'node:fs';
-import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { loadPortraits, portraitOf, publicPortrait } from '../src/portraits.ts';
 import { fileURLToPath } from 'node:url';
 import type { AgendaItem, CoverageSpan, Party, Person, VoteBallot, VoteSummary } from '../src/db/index.ts';
 import {
@@ -48,6 +49,7 @@ import {
   HSTS,
   RESERVED_SEGMENTS,
   SITE_ORIGIN,
+  personRedirects,
   redirectRules,
   aboutFile,
   levelFile,
@@ -70,14 +72,11 @@ import { renderMeeting, type MeetingData } from '../src/render/meeting.ts';
 import { notFoundFile, renderNotFound } from '../src/render/not-found.ts';
 import { renderParties, renderParty, type SeatFigures } from '../src/render/party.ts';
 import { boardOutsiders, councilSeats, loadFigureData, parliamentSeats } from '../src/seat-figures.ts';
-import { parliamentImage } from '../src/render/seat-figures.ts';
 
 /** The front page's Edustajat picture, written by the build from data/eduskunta-seating.json. */
-const LANDER_HALL = 'assets/lander/eduskunta.svg';
 import { renderPeople, renderPerson, type PersonData } from '../src/render/person.ts';
-import { SEARCH_DIR, searchRecords, writeSearchIndex } from '../src/search.ts';
+import { SEARCH_DIR, partySplits, searchRecords, writeSearchIndex } from '../src/search.ts';
 import {
-  COMPACT_PAGE_BYTES,
   MAX_ASSET_BYTES,
   STATIC_ROWS,
   ShardWriter,
@@ -272,17 +271,13 @@ export async function build(): Promise<void> {
     parliament: figures.parliament,
   };
 
-  // Front page: the Edustajat card's picture is our own Eduskunta figure, as a file.
-  let images: { seating?: string } = {};
-  if (figures.parliament && figures.parliament.length > 0) {
-    await write(LANDER_HALL, parliamentImage(figures.parliament));
-    images = { seating: `/${LANDER_HALL}` };
-  }
-  // The search box's level menu: the levels that have votes.
-  const kindOf = new Map(data.regions.map((r) => [r.slug, r.kind]));
-  const votedLevels = new Set(data.votes.map((v) => levelOf(kindOf.get(v.organisation_slug) ?? '')));
-  const levels = LEVELS.filter((l) => votedLevels.has(l));
-  const landing = { images, parties: book.bySlug, logo: partyLogo, levels };
+  // Front page: the search card's lists of parties, places and years that have votes.
+  const votedSlugs = new Set(data.votes.map((v) => v.organisation_slug));
+  const landing = {
+    parties: [...book.bySlug.values()],
+    regions: data.regions.filter((r) => votedSlugs.has(r.slug)),
+    years: [...new Set(data.votes.map((v) => v.held_on.slice(0, 4)))].sort(),
+  };
 
   const votesByMeeting = new Map<number, VoteSummary[]>();
   for (const v of data.votes) {
@@ -341,9 +336,18 @@ export async function build(): Promise<void> {
     if (meetingRows(input) > STATIC_ROWS) staticMeetings.push(input);
     else shards.addMeeting(input);
   }
+  // Portraits (src/portraits.ts): only the people with one get a frame, and only their files are copied.
+  const portraits = loadPortraits(process.env.VAHTI_PORTRAITS_DIR ?? join(SITE, '..', 'data', 'portraits'));
+  let portraitCount = 0;
   const staticPeople: PersonData[] = [];
   for (const person of data.people) {
-    const input: PersonData = { person, ballots: ballotsOf.get(person.id) ?? [] };
+    const found = portraitOf(person.identifiers, portraits);
+    if (found) {
+      await mkdir(dirname(join(DIST, found.out)), { recursive: true });
+      await copyFile(found.file, join(DIST, found.out));
+      portraitCount++;
+    }
+    const input: PersonData = { person, ballots: ballotsOf.get(person.id) ?? [], portrait: found && publicPortrait(found) };
     if (personRows(input) > STATIC_ROWS) staticPeople.push(input);
     else shards.addPerson(input);
   }
@@ -408,14 +412,14 @@ export async function build(): Promise<void> {
   // Only with a database, like the dumps; the search box then says search is unavailable.
   // Pagefind indexes in its own process, beside the rendering below.
   const searchDone: Promise<number> = data.overview
-    ? writeSearchIndex(join(DIST, SEARCH_DIR), searchRecords(data.votes, data.regions)).then(() =>
+    ? writeSearchIndex(
+        join(DIST, SEARCH_DIR),
+        searchRecords(data.votes, data.regions, new Map([...ballotsByVote].map(([id, list]) => [id, partySplits(list)]))),
+      ).then(() =>
         countFiles(join(DIST, SEARCH_DIR)),
       )
     : Promise.resolve(0);
   let pages = 0;
-  const compactMeetings: number[] = [];
-  // A meeting too big in one language is too big in the others: build it compact straight away.
-  const compactIds = new Set<number>();
   for (const locale of LOCALES) {
     // A language without data pages (DATA_LOCALES) has the front page, About and the 404 page only.
     if (!hasData(locale)) {
@@ -453,16 +457,7 @@ export async function build(): Promise<void> {
       pages += 1;
     }
     for (const input of staticMeetings) {
-      const id = input.meeting.id;
-      let page = compactIds.has(id) ? null : renderMeeting(locale, input);
-      if (page === null || Buffer.byteLength(page) > COMPACT_PAGE_BYTES) {
-        page = renderMeeting(locale, input, { compact: true });
-        if (!compactIds.has(id)) {
-          compactIds.add(id);
-          compactMeetings.push(id);
-        }
-      }
-      await write(meetingFile(locale, input.meeting.id), page);
+      await write(meetingFile(locale, input.meeting.id), renderMeeting(locale, input));
       pages += 1;
     }
   }
@@ -490,7 +485,8 @@ export async function build(): Promise<void> {
   await write('robots.txt', robotsTxt());
 
   // The old addresses (/meetings/12/, /party/, /parliament/, /wellbeing-counties/, ...) redirect to the new ones.
-  const redirects = redirectRules();
+  // People merged into others: their old pages go to the one that stays.
+  const redirects = [...redirectRules(), ...personRedirects(data.people)];
   await write('_redirects', `${redirects.join('\n')}\n`);
 
   // HSTS: once a browser has had a page over https, it asks for https on the site's
@@ -510,11 +506,8 @@ export async function build(): Promise<void> {
   const peak = Math.round(process.resourceUsage().maxRSS / 1024);
   const files = await countFiles(DIST);
   console.log(
-    `[vahti] ${pages} static pages, ${shards.pageCount * LOCALES.length} rendered on request from ${shardFiles} shard files, search index of ${data.votes.length} votes in ${searchFiles} files, ${apiFiles} API files; ${files} files in all`,
+    `[vahti] ${pages} static pages, ${shards.pageCount * LOCALES.length} rendered on request from ${shardFiles} shard files, search index of ${data.votes.length} votes in ${searchFiles} files, ${apiFiles} API files, ${portraitCount} portraits; ${files} files in all`,
   );
-  if (compactMeetings.length > 0) {
-    console.log(`[vahti] meetings built compact (pages over ${COMPACT_PAGE_BYTES / 2 ** 20} MiB): ${compactMeetings.join(', ')}`);
-  }
   if (files > FREE_PLAN_FILES) {
     console.warn(
       `::warning::dist/ has ${files} files; Cloudflare's free plan deploys at most ${FREE_PLAN_FILES} (docs/storage.md)`,

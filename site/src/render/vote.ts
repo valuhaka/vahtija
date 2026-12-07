@@ -56,53 +56,6 @@ export function tally(vote: VoteSummary, locale: Locale): SafeHtml {
   return html`<span class="tally">${side('yes')} – ${side('no')}</span>`;
 }
 
-/**
- * One vote in a list: the item, linking to the vote on its meeting page,
- * then one quiet line with the date, the body and the yes / no tally.
- * `place` adds the date and body (left out on the meeting page itself), and
- * `organisation` the organisation's name (left out on a region's own page).
- */
-export function voteCard(
-  vote: VoteSummary,
-  locale: Locale,
-  {
-    place = true,
-    organisation = true,
-    repeated = false,
-  }: { place?: boolean; organisation?: boolean; repeated?: boolean } = {},
-): SafeHtml {
-  // An item voted on several times (Eduskunta often) reads the same on every
-  // card; the vote's number and question tell them apart.
-  const which =
-    repeated &&
-    html`<p class="card-meta">${getDictionary(locale).meeting.vote} ${vote.seq}${
-      vote.question && !voteLabel(vote).endsWith(vote.question) ? `: ${vote.question}` : ''
-    }</p>`;
-  const where = [
-    localisedName({ name_fi: vote.body_fi, name_sv: vote.body_sv }, locale),
-    organisation && localisedName({ name_fi: vote.organisation_fi, name_sv: vote.organisation_sv }, locale),
-  ].filter(Boolean);
-  return html`<li class="vote-card">
-<h3><a href="${voteHref(locale, vote)}">${voteLabel(vote)}</a>${reviewBadge(vote, locale)}</h3>
-<p class="card-meta">${
-    place && html`<time datetime="${vote.held_on.slice(0, 10)}">${formatDate(vote.held_on, locale)}</time> · ${where.join(', ')} · `
-  }${tally(vote, locale)}</p>
-${which}</li>
-`;
-}
-
-/** Votes as a list of cards. */
-export function voteList(
-  votes: readonly VoteSummary[],
-  locale: Locale,
-  options?: { place?: boolean; organisation?: boolean },
-): SafeHtml {
-  const perItem = new Map<number, number>();
-  for (const v of votes) perItem.set(v.agenda_item_id, (perItem.get(v.agenda_item_id) ?? 0) + 1);
-  return html`<ul class="vote-list">
-${votes.map((v) => voteCard(v, locale, { ...options, repeated: (perItem.get(v.agenda_item_id) ?? 0) > 1 }))}</ul>`;
-}
-
 /** The order of the count columns in the votes table. */
 const TABLE_CHOICES: readonly Choice[] = ['yes', 'no', 'absent', 'blank'];
 
@@ -122,7 +75,8 @@ export function voteTable(
     organisation = true,
     interest,
     all = votes,
-  }: { organisation?: boolean; interest?: ReadonlyMap<number, Interest>; all?: readonly VoteSummary[] } = {},
+    place = true,
+  }: { organisation?: boolean; interest?: ReadonlyMap<number, Interest>; all?: readonly VoteSummary[]; place?: boolean } = {},
 ): SafeHtml {
   const t = getDictionary(locale).votes;
   return html`<div class="scroll">
@@ -131,15 +85,15 @@ export function voteTable(
 <tr>
 <th scope="col" data-type="text">${t.question}</th>
 ${TABLE_CHOICES.map((c) => html`<th scope="col" class="num count" data-type="number">${t[c]}</th>`)}
-<th scope="col" data-type="text">${t.date}</th>
-<th scope="col" data-type="text">${t.body}</th>
+${place && html`<th scope="col" data-type="text">${t.date}</th>
+<th scope="col" data-type="text">${t.body}</th>`}
 ${
   interest &&
   html`<th scope="col" class="num interest" data-type="number" aria-sort="descending">${t.interest}<sup class="th-help"><a href="${aboutPath(locale)}#ranking" aria-label="${t.interestHelp}" data-tip="${t.interestHelp}">?</a></sup></th>\n`
 }</tr>
 </thead>
 <tbody>
-${voteRows(votes, locale, { organisation, interest, all })}</tbody>
+${voteRows(votes, locale, { organisation, interest, all, place })}</tbody>
 </table>
 </div>`;
 }
@@ -157,7 +111,8 @@ export function voteRows(
     organisation = true,
     interest,
     all = votes,
-  }: { organisation?: boolean; interest?: ReadonlyMap<number, Interest>; all?: readonly VoteSummary[] } = {},
+    place = true,
+  }: { organisation?: boolean; interest?: ReadonlyMap<number, Interest>; all?: readonly VoteSummary[]; place?: boolean } = {},
 ): SafeHtml {
   const dict = getDictionary(locale);
   const t = dict.votes;
@@ -177,11 +132,14 @@ ${TABLE_CHOICES.map((c) => {
   const text = countText(n, locale);
   return html`<td class="num count" data-label="${t[c]}" data-sort="${n ?? -1}">${v.outcome === c ? html`<strong>${text}</strong>` : text}</td>`;
 })}
-<td class="nowrap meta" data-sort="${v.held_on}"><time datetime="${v.held_on.slice(0, 10)}">${formatDate(v.held_on, locale)}</time></td>
+${
+  place &&
+  html`<td class="nowrap meta" data-sort="${v.held_on}"><time datetime="${v.held_on.slice(0, 10)}">${formatDate(v.held_on, locale)}</time></td>
 <td class="meta">${localisedName({ name_fi: v.body_fi, name_sv: v.body_sv }, locale)}${
-      organisation &&
-      html`<span class="vote-org">${localisedName({ name_fi: v.organisation_fi, name_sv: v.organisation_sv }, locale)}</span>`
-    }</td>
+    organisation &&
+    html`<span class="vote-org">${localisedName({ name_fi: v.organisation_fi, name_sv: v.organisation_sv }, locale)}</span>`
+  }</td>`
+}
 ${
   interest &&
   html`<td class="num interest" data-label="${t.interest}" data-sort="${interest.get(v.id)?.score ?? 0}">${formatNumber(interest.get(v.id)?.score ?? 0, locale)}</td>\n`
@@ -369,67 +327,23 @@ ${withParty && html`<td class="against" data-sort="${dissents(b) ? 0 : 1}">${dis
 }
 
 /**
- * The named ballots: by party, each party opening to its members, with a
- * button above that swaps in every member in one list (the table that folds
- * and opens in a card, src/render/card-table.ts). With fewer than two known
- * parties only the list shows. Without JavaScript both show, the parties
- * open.
- *
- * `compact` leaves the members out of the parties' table, so each member is
- * written once instead of twice. A meeting page that would be too big
- * otherwise is built that way (scripts/build.ts, COMPACT_PAGE_BYTES).
+ * The named ballots on a vote's page: by party, each party opening to its
+ * members, with a switch in the header that swaps in every member in one
+ * list (the table that folds and opens in a card, src/render/card-table.ts).
+ * With fewer than two known parties only the list shows. Without JavaScript
+ * both show, the parties open.
  */
-export function ballotsSection(ballots: readonly PartyBallot[], locale: Locale, title: string, compact = false): SafeHtml {
+export function ballotsSection(ballots: readonly PartyBallot[], locale: Locale, title: string): SafeHtml {
   const t = getDictionary(locale).votes;
   const groups = partyGroups(ballots);
   if (!groups) return ballotTable(ballots, locale, title);
   return html`<div class="ballots" data-ballots>
 <div class="ballots-view" data-view="parties">
-${groupedTable(groups, locale, { members: !compact })}
+${groupedTable(groups, locale)}
 </div>
 <div class="ballots-view" data-view="members">
 ${ballotTable(ballots, locale, title, true)}
 </div>
 <p class="ballots-count">${t.ballotsCount.replace('{n}', formatNumber(ballots.length, locale))}</p>
 </div>`;
-}
-
-export function voteBlock(
-  vote: VoteSummary,
-  ballots: readonly PartyBallot[],
-  locale: Locale,
-  { compact = false }: { compact?: boolean } = {},
-): SafeHtml {
-  const dict = getDictionary(locale);
-  const t = dict.votes;
-  const outcome = outcomeText(vote, locale);
-  const means = [
-    vote.yes_means && html`${t.yes}: ${vote.yes_means}`,
-    vote.no_means && html`${t.no}: ${vote.no_means}`,
-  ].filter((x): x is SafeHtml => Boolean(x));
-  return html`<section class="vote" id="v${vote.id}">
-${reportFlag(locale, reportHref(locale, voteHref(locale, vote)), 'report-flag report-flag-small')}
-<h4>${dict.meeting.vote} ${vote.seq}: ${vote.question}${reviewBadge(vote, locale)}</h4>
-${means.length > 0 && html`<p class="means">${means.map((m, i) => html`${i > 0 && ' · '}${m}`)}</p>`}
-${outcome && html`<p class="outcome">${t.outcome}: <strong>${outcome}</strong></p>`}
-${vote.uuid && html`<p class="own-page"><a href="${votePath(locale, vote.uuid)}">${dict.votePage.ownPage}</a></p>`}
-<table class="counts">
-<thead><tr>${CHOICES.map((c) => html`<th scope="col" class="num">${t[c]}</th>`)}</tr></thead>
-<tbody><tr>${CHOICES.map((c) => html`<td class="num count-${c}">${countText(vote.counts[c], locale)}</td>`)}</tr></tbody>
-</table>
-${
-  vote.status === 'needs_review' &&
-  html`<p class="review">${t.needsReviewNote}${
-    vote.problems.length > 0 && html` ${t.problems}: ${vote.problems.map((p) => problemText(p, locale)).join('; ')}.`
-  }</p>`
-}
-${vote.source_quote && html`<blockquote><span class="muted">${t.quote}:</span> ${vote.source_quote}</blockquote>`}
-${
-  ballots.length > 0
-    ? ballotsSection(ballots, locale, `${dict.meeting.vote} ${vote.seq}: ${t.ballots}`, compact)
-    : html`<p class="muted">${t.ballotsMissing}</p>`
-}
-<p class="muted provenance">${vote.extracted_by === 'source' ? t.fromSource : t.extracted}.</p>
-</section>
-`;
 }

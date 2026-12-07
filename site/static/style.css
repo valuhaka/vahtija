@@ -496,24 +496,21 @@ main > .crumb-bar + * {
   min-width: 220px;
 }
 
-/* The front page's question and cards sit in the middle of the window. */
+/* The front page: the search bar in the middle of the window, its links at the bottom. */
 main:has(> .home-head) {
   display: flex;
   flex-direction: column;
-  justify-content: center;
   padding-bottom: 0;
 }
 
 .home-head {
-  display: block;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   margin-top: 0;
-  padding-top: 40px;
-  padding-bottom: 40px;
-}
-
-.home-head h1 {
-  font-size: 40px;
-  margin-bottom: 32px;
+  padding-top: 48px;
+  padding-bottom: 64px;
 }
 
 .region-select label {
@@ -582,153 +579,6 @@ select,
   padding: 0;
   list-style: none;
   columns: 2 12em;
-}
-
-/*
- * Front page cards: the three levels on the first row, parties and
- * representatives on the second. Each is one link with a thin outline,
- * the only boxes on the site; the outline takes the link colour on hover.
- */
-.landing-cards {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.landing-cards li {
-  grid-column: span 2;
-  display: flex;
-  /* Without these the party logos' row sets the column's width, and on a phone the cards run off the screen. */
-  min-width: 0;
-}
-
-.landing-cards li:nth-child(n + 4) {
-  grid-column: span 3;
-}
-
-.landing-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 100%;
-  min-width: 0;
-  padding: 20px 22px 22px;
-  border: 1px solid var(--rule-strong);
-  border-radius: 2px;
-  color: var(--text);
-  text-decoration: none;
-}
-
-/* The open data link: one row across the grid under the cards, its icon beside the title. */
-.landing-cards li.landing-wide {
-  grid-column: 1 / -1;
-}
-
-.landing-card.landing-data {
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 14px 22px;
-}
-
-.landing-data-icon {
-  flex: none;
-  width: 28px;
-  height: 28px;
-}
-
-.landing-card:hover {
-  border-color: var(--link);
-  color: var(--text);
-  text-decoration: none;
-}
-
-.landing-card-title {
-  color: var(--link);
-  /* Smaller on mid-width screens, so "Hyvinvointialueet" fits whole. */
-  font-size: clamp(19px, 2.5vw, 24px);
-  overflow-wrap: normal;
-  /* Break between words, never inside one ("Wellbeing services counties"),
-     except on the very narrowest screens below. */
-  hyphens: manual;
-  text-wrap: balance;
-  font-weight: 400;
-}
-
-@media (max-width: 360px) {
-  .landing-card-title { hyphens: auto; }
-}
-
-.landing-card:hover .landing-card-title {
-  color: var(--link-hover);
-}
-
-/* Each card's picture fills a box of the same height, centred under the title. */
-.landing-card-image {
-  /* Pushed to the bottom, so pictures in a row line up when a title wraps. */
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 128px;
-  color: var(--text);
-}
-
-.landing-img,
-.landing-icon {
-  display: block;
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-}
-
-.landing-img.seating {
-  height: 120px;
-}
-
-.landing-icon {
-  width: 112px;
-  height: 112px;
-}
-
-/* Party logos (or tiles in the party's colour) in Eduskunta's seating order. */
-.party-collage {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  width: 100%;
-}
-
-.party-collage img,
-.party-tile {
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: 52px;
-  height: 52px;
-}
-
-.party-collage img {
-  object-fit: contain;
-}
-
-.party-tile {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  border-radius: 2px;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.party-tile.light {
-  color: #1f2326;
 }
 
 /* About page ------------------------------------------------------------- */
@@ -1612,23 +1462,6 @@ input[type='checkbox'] {
   accent-color: var(--link);
 }
 
-.items {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--rule);
-}
-
-.items > li {
-  padding: 20px 0;
-  border-bottom: 1px solid var(--rule);
-  scroll-margin-top: 16px;
-}
-
-.items h3 {
-  margin: 0 0 4px 0;
-}
-
 .flag,
 .links {
   margin: 0 0 8px 0;
@@ -2053,76 +1886,336 @@ main > .hero {
   gap: 8px;
 }
 
+
 /*
- * The search box on top of the front page (src/render/search.ts,
- * src/client/search.ts): the box and the level menu on one line, the
- * example searches under it, and while a search is open its results in the
- * cards' place.
+ * The front page's search (src/render/search.ts, src/client/search.ts): one
+ * big bar in the middle of the window, and the card it opens over the page.
+ * The card is only as tall as its content until there are results, and
+ * then fills the window; its query box and helper bar stay on top and the
+ * history or results scroll under them.
  */
-.landing-search[hidden],
-.landing-cards[hidden],
-.search-results[hidden],
-.search-results .peek-toggle[hidden] {
-  display: none;
-}
-
-/* With results open the page starts at the top instead of the middle, so the box stays put as results come and go. */
-main:has(> .home-head .search-results:not([hidden])) {
-  justify-content: flex-start;
-}
-
-.search-form {
+.search-bar {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 0 18px;
+  border: 1px solid var(--control-border);
+  border-radius: 30px;
+  background: var(--page);
+  color: var(--muted);
+  cursor: text;
 }
 
-.search-form input[type='search'] {
+.search-bar:hover,
+.search-bar:focus-within {
+  border-color: var(--text);
+}
+
+.search-bar svg {
+  flex: none;
+}
+
+.search-bar input[type='search'] {
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 52px;
-  padding: 8px 16px;
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
   font-size: 20px;
 }
 
-.search-form select,
-.search-form .combo {
+.home-links {
+  max-width: none;
+  margin: 0;
+  padding-top: 20px;
+  padding-bottom: 28px;
+  text-align: center;
+  font-size: 17px;
+}
+
+.home-links a {
+  display: inline-block;
+  margin: 4px 10px;
+  white-space: nowrap;
+}
+
+.search-card {
+  width: min(1000px, calc(100vw - 32px));
+  max-width: none;
+  height: min(800px, calc(100dvh - 48px));
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--rule-strong);
+  border-radius: 14px;
+  background: var(--page);
+  color: var(--text);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.28);
+  overflow: hidden;
+}
+
+.search-card[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Before a search: as tall as the query box, helper bar and history, its top where the bar was. */
+.search-card.compact {
+  height: fit-content;
+  max-height: calc(100dvh - 48px);
+  margin-top: var(--search-top, 18vh);
+}
+
+.search-card::backdrop {
+  background: rgb(20 22 24 / 0.55);
+}
+
+.search-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 16px 14px 20px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.search-card.compact .search-card-head:has(+ .search-card-body > [data-search-history][hidden]) {
+  border-bottom: 0;
+}
+
+.search-card.compact .search-card-body:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-query {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 56px;
+  padding: 8px 16px;
+  font-size: 21px;
+}
+
+.search-builder select,
+.search-builder .combo {
   flex: 0 0 auto;
   width: auto;
 }
 
-/* The level menu as tall as the box, so their tops and bottoms line up. */
-.search-form select,
-.search-form .combo-input {
-  min-height: 52px;
+.search-builder .combo .combo-input {
+  width: auto;
+  max-width: 100%;
 }
 
-.search-examples {
-  margin: 10px 0 32px 0;
-  text-align: right;
-  color: var(--muted);
-  font-size: 17px;
+.search-builder input[name='term'] {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+  background: var(--page);
+  color: var(--text);
+  font: inherit;
+  font-size: 18px;
+}
+
+.search-add {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+  background: var(--page);
+  color: var(--link);
+  font: inherit;
+  cursor: pointer;
+}
+
+.search-add:hover {
+  border-color: var(--link);
+}
+
+.search-card-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 20px 20px;
+  overscroll-behavior: contain;
+}
+
+.search-card-body .scroll {
+  overflow: visible;
+}
+
+.search-card-body thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-top: 14px;
+  background: var(--page);
+  box-shadow: inset 0 -1px var(--rule-strong);
+}
+
+.search-history td {
+  vertical-align: middle;
+}
+
+.link-btn {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  color: var(--link-hover);
+  text-decoration: underline;
 }
 
 .search-status:empty,
-.search-results .search-table:has(tbody:empty) {
+.search-table:has(tbody:empty) {
   display: none;
 }
 
-.search-results .peek-toggle {
-  margin-top: 16px;
+.search-results-table td {
+  vertical-align: top;
+}
+
+/* The parties under a vote's title, by the side they took; a hatched chip split. */
+.party-sides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.party-side {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+
+.party-side b {
+  margin-right: 2px;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.party-chip {
+  display: inline-block;
+  min-width: 30px;
+  padding: 0 4px;
+  border-radius: 3px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.party-chip.light {
+  color: #1f2326;
+}
+
+.party-chip.split {
+  background-image: repeating-linear-gradient(135deg, transparent 0 3px, rgb(255 255 255 / 0.45) 3px 5px);
+}
+
+.party-chip.focus {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.party-count {
+  white-space: nowrap;
+}
+
+.party-count .meta {
+  display: block;
+  font-size: 13px;
 }
 
 @media (max-width: 720px) {
-  /* The level menu under the box on a phone. */
-  .search-form {
+  .search-card,
+  .search-card.compact {
+    width: 100vw;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .search-card-head {
+    padding: 12px;
+  }
+
+  .search-card-body {
+    padding: 0 12px 16px;
+  }
+
+  .search-builder {
     flex-wrap: wrap;
   }
 
-  .search-form select,
-  .search-form .combo {
+  .search-builder input[name='term'] {
     flex: 1 1 100%;
+    order: -1;
+  }
+
+  .search-builder select,
+  .search-builder .combo {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .search-builder .combo .combo-input {
+    width: 100%;
+  }
+
+  .search-results-table thead {
+    display: none;
+  }
+
+  .search-results-table tr {
+    display: block;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .search-results-table td {
+    display: block;
+    padding: 2px 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .search-results-table td[data-label]::before {
+    content: attr(data-label) ': ';
+    color: var(--muted);
+  }
+
+  .party-count .meta {
+    display: inline;
+    margin-left: 6px;
   }
 }
+
 
 details.more > summary {
   font-size: 18px;
@@ -2213,25 +2306,8 @@ details.more section {
     margin-top: 40px;
   }
 
-  .landing-cards {
-    grid-template-columns: 1fr;
-  }
-
-  .landing-card-image {
-    height: 104px;
-  }
-
   .home-head {
     padding-top: 24px;
-  }
-
-  .landing-cards li,
-  .landing-cards li:nth-child(n + 4) {
-    grid-column: auto;
-  }
-
-  .landing-cards li.landing-wide {
-    grid-column: 1 / -1;
   }
 
   main > section,
@@ -2689,8 +2765,7 @@ h2 .count {
 /* --- Drop-downs you can type into (src/client/combo-select.ts) --- */
 .combo { position: relative; width: 100%; }
 .combo .combo-native { display: none; }
-.vote-filters .combo .combo-input,
-.search-form .combo .combo-input { width: auto; max-width: 100%; }
+.vote-filters .combo .combo-input { width: auto; max-width: 100%; }
 .combo.open .combo-input { border-color: var(--focus); }
 .combo-input { cursor: text; text-overflow: ellipsis; }
 .combo-list {
@@ -2735,10 +2810,6 @@ html.night-mode {
 .vote-page {
   padding: 24px 0 56px;
 }
-.vote-where {
-  color: var(--muted);
-  margin: 0 0 8px;
-}
 .vote-page h1 {
   font-size: clamp(1.625rem, 4vw, 2.25rem);
   line-height: 1.2;
@@ -2761,15 +2832,29 @@ html.night-mode {
 .vote-sides {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  gap: 0 16px;
   margin: 0 0 8px;
 }
+.vote-figure {
+  margin: 0 0 28px;
+}
 .vote-side {
-  border-top: 4px solid var(--rule-strong);
-  padding-top: 10px;
+  border-top: 3px solid var(--rule-strong);
+  padding-top: 12px;
 }
 .vote-side.won {
-  border-top-color: var(--win);
+  border-top: 9px solid var(--win);
+  padding-top: 6px;
+}
+.vote-side {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  align-content: start;
+}
+.vote-side .seat-squares {
+  margin-top: 14px;
+  align-self: start;
 }
 .vote-side p {
   margin: 0;
@@ -2778,18 +2863,6 @@ html.night-mode {
   font-size: 1.1875rem;
   font-weight: 600;
   line-height: 1.35;
-}
-.side-badge {
-  display: inline-block;
-  vertical-align: 2px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--page);
-  background: var(--win);
-  border-radius: 4px;
-  padding: 1px 7px;
-  white-space: nowrap;
 }
 .side-n {
   font-size: 2.75rem;
@@ -2805,32 +2878,40 @@ html.night-mode {
 .vote-rest {
   color: var(--muted);
   font-size: 0.9375rem;
-  margin: 4px 0 28px;
+  margin: 18px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
 }
-
-.vote-seats {
-  margin: 0 0 32px;
-}
-.seat-row {
-  display: grid;
-  grid-template-columns: 9rem 1fr;
-  gap: 12px;
+.rest-row {
+  display: flex;
+  flex-wrap: wrap;
   align-items: start;
-  margin: 0 0 10px;
+  gap: 4px 10px;
 }
-.seat-label {
-  font-size: 0.9375rem;
-  color: var(--muted);
-}
-.seat-label b {
+.rest-row b {
   color: var(--text);
   font-weight: 600;
 }
+.rest-row .seat-squares {
+  padding-top: 4px;
+}
+
 .seat-squares {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px;
+  align-items: flex-start;
+  gap: 8px;
   padding-top: 3px;
+}
+/* A party's voters as a rectangle, filled row by row (src/render/vote-page.ts blockRows). */
+.seat-block {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 4), max-content);
+  gap: 3px;
+}
+.side-n strong {
+  font-weight: 600;
 }
 .seat-squares i,
 .seat-legend i {
@@ -2839,9 +2920,6 @@ html.night-mode {
   border-radius: 2px;
   display: inline-block;
 }
-.seat-squares i.gap {
-  width: 6px;
-}
 .seat-squares i.rebel,
 .seat-legend i.rebel {
   outline: 2px solid var(--text);
@@ -2849,6 +2927,25 @@ html.night-mode {
 }
 .seat-legend i.rebel {
   outline-offset: -1px;
+}
+.vote-more {
+  margin: 8px 0 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.vote-more > summary {
+  cursor: pointer;
+  color: var(--link);
+  padding: 12px 0;
+}
+.vote-more[open] > summary {
+  margin-bottom: 8px;
+}
+.vote-more > :last-child {
+  margin-bottom: 20px;
+}
+.vote-more > * + * {
+  margin-top: 24px;
 }
 .seat-legend {
   display: flex;
@@ -2905,41 +3002,6 @@ html.night-mode {
 .vote-sources {
   line-height: 1.7;
 }
-.vote-cite {
-  border: 1px solid var(--rule-strong);
-  border-radius: 6px;
-  padding: 14px 16px;
-  max-width: 720px;
-  margin: 16px 0 0;
-}
-.vote-cite p {
-  margin: 0 0 10px;
-  font-size: 0.9375rem;
-  line-height: 1.5;
-}
-.cite-text {
-  overflow-wrap: anywhere;
-}
-.cite-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.cite-buttons button,
-.cite-buttons .button {
-  font: inherit;
-  font-size: 0.9375rem;
-  border: 1px solid var(--control-border);
-  background: var(--page);
-  color: var(--link);
-  border-radius: 4px;
-  padding: 5px 12px;
-  cursor: pointer;
-  text-decoration: none;
-}
-.cite-buttons button[hidden] {
-  display: none;
-}
 
 /* Glossary words (src/glossary.ts): dotted underline, the tip on hover or focus (a tap focuses). */
 dfn.term {
@@ -2983,10 +3045,6 @@ dfn.term:focus {
   }
   .vote-lead {
     font-size: 1.125rem;
-  }
-  .seat-row {
-    grid-template-columns: 1fr;
-    gap: 4px;
   }
   .seat-squares i {
     width: 9px;
@@ -3112,4 +3170,667 @@ dfn.term:focus {
   width: 1px;
   height: 1px;
   overflow: hidden;
+}
+
+.vote-lead strong {
+  font-weight: 500;
+}
+
+/* A page whose context line takes the breadcrumbs' place (a vote page). */
+.page-context {
+  margin: 0;
+  color: var(--muted);
+}
+/* Share, cite and report, at the end of a vote page. */
+.page-end-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 40px;
+}
+.page-end-tools .report-flag {
+  margin-left: 0;
+}
+
+/*
+ * The share box of a vote page (src/render/share.ts): one button that opens
+ * a dialog of four tabs. The tabs and citation styles are the underlined
+ * switch of the ballot tables (.view-switch); every other control is the
+ * site's .button.
+ */
+.share-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px 8px 12px;
+  border: 1px solid var(--link);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  cursor: pointer;
+}
+.share-open[hidden] {
+  display: none;
+}
+.share-open svg {
+  flex: none;
+}
+.share-open-labels {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding-left: 12px;
+  border-left: 1px solid var(--rule-strong);
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+.share-open-one {
+  gap: 8px;
+  padding: 6px 14px 6px 10px;
+}
+.share-open-one .share-open-labels {
+  padding-left: 0;
+  border-left: 0;
+}
+.share-open-one svg {
+  width: 20px;
+  height: 20px;
+}
+.share-open-labels span:hover {
+  color: var(--link-hover);
+  text-decoration: underline;
+}
+.share-dialog {
+  width: min(600px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  background: var(--page);
+  color: var(--text);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+.share-dialog::backdrop {
+  background: rgba(20, 22, 24, 0.45);
+}
+.share-dialog .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 6px 14px;
+  font-size: 0.9375rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.share-dialog .button[hidden] {
+  display: none;
+}
+.share-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px 0;
+}
+.share-head h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.share-close {
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.share-tabs {
+  display: flex;
+  gap: 18px;
+  padding: 12px 20px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.share-tabs button,
+.cite-styles button {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  cursor: pointer;
+}
+.share-tabs button {
+  margin-bottom: -1px;
+}
+.share-tabs button[aria-selected='true'],
+.cite-styles button[aria-pressed='true'] {
+  box-shadow: inset 0 -2px var(--text);
+  color: var(--text);
+  font-weight: 500;
+  cursor: default;
+}
+.share-tabs button:hover:not([aria-selected='true']),
+.cite-styles button:hover:not([aria-pressed='true']) {
+  color: var(--link-hover);
+}
+.share-panel {
+  padding: 18px 20px 20px;
+}
+.share-panel[hidden],
+[data-style-text][hidden] {
+  display: none;
+}
+.share-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.share-field {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+.share-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--control-border);
+  border-radius: 2px;
+  background: var(--page);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9375rem;
+}
+.share-services {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.share-services .button {
+  box-sizing: border-box;
+  width: 100%;
+}
+.share-native {
+  justify-content: center;
+  width: 100%;
+  min-height: 44px !important;
+  margin: 0 0 14px;
+}
+.has-native-share .share-services {
+  display: none;
+}
+.cite-styles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 12px;
+}
+.cite-box {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.cite-box pre {
+  margin: 0;
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+}
+.embed-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0 0 10px;
+  font-size: 0.9375rem;
+}
+.embed-views label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.embed-code {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 8px;
+  border: 1px solid var(--control-border);
+  border-radius: 2px;
+  background: var(--page);
+  color: var(--text);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  resize: none;
+}
+.embed-preview {
+  display: block;
+  width: 100%;
+  margin: 16px 0 0;
+  border: 1px dashed var(--rule-strong);
+}
+.share-downloads {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.share-downloads li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.share-downloads li:first-child {
+  padding-top: 0;
+}
+.share-downloads li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+@media (max-width: 720px) {
+  .share-dialog {
+    width: 100vw;
+    max-width: 100vw;
+    margin: auto 0 0;
+    border-radius: 12px 12px 0 0;
+    max-height: 88vh;
+  }
+  .share-services {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .share-head,
+  .share-tabs,
+  .share-panel {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+/* A vote's embed page (src/render/vote-page.ts renderVoteEmbed), in another site's iframe. */
+body.embed {
+  margin: 0;
+  background: transparent;
+}
+.embed-card {
+  padding: 12px 14px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  background: var(--page);
+  font-size: 0.875rem;
+}
+.embed-card p {
+  margin: 0;
+}
+.embed-where {
+  color: var(--muted);
+}
+.embed-title {
+  margin: 2px 0 12px !important;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.embed-title a {
+  color: var(--text);
+  text-decoration: none;
+}
+.embed-title a:hover {
+  text-decoration: underline;
+}
+.embed-card .vote-side {
+  display: block;
+}
+.embed-card .side-what {
+  font-size: 0.9375rem;
+}
+.embed-card .side-n {
+  font-size: 1.75rem;
+  margin: 4px 0 0 !important;
+}
+.embed-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 12px 0 0 !important;
+  padding-top: 6px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+}
+.side-parties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+}
+.side-parties li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.side-parties i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.side-parties b {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* A representative's photo beside their name, when we have one (src/portraits.ts). */
+.portrait {
+  flex: 0 0 auto;
+  margin: 0 -24px 0 0;
+}
+.portrait img {
+  display: block;
+  width: 132px;
+  height: auto;
+  aspect-ratio: auto;
+  border-radius: 2px;
+  background: var(--rule);
+}
+.portrait-none svg {
+  display: block;
+  width: 132px;
+  height: auto;
+  border-radius: 2px;
+  background: var(--rule);
+  fill: var(--rule-strong);
+}
+.portrait figcaption {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+@media (max-width: 720px) {
+  .portrait {
+    margin-right: -32px;
+  }
+  .portrait img,
+  .portrait-none svg {
+    width: 88px;
+  }
+  .portrait + .hero-text {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .portrait + .hero-text h1 {
+    font-size: 1.5rem;
+  }
+}
+
+/* A phone: the search on its own line, the dropdowns side by side, cut short if need be. */
+@media (max-width: 720px) {
+  .vote-filters input[type='search'] {
+    flex: 1 1 100%;
+  }
+  .vote-filters select,
+  .vote-filters .combo {
+    flex: 1 1 0;
+    min-width: 0;
+    text-overflow: ellipsis;
+  }
+  .vote-filters .combo .combo-input {
+    width: 100%;
+  }
+  .vote-filters label,
+  .vote-filters output {
+    flex-basis: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/*
+ * The raised "?" after a count of votes (src/render/recorded.ts): one line on
+ * hover or focus, and a link to the About page's coverage section.
+ */
+.recorded-tip {
+  position: relative;
+  margin-left: 2px;
+  font-size: 0.45em;
+  font-weight: 400;
+  line-height: 0;
+}
+.recorded-tip a {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0 0.15em;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: var(--muted);
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+}
+.recorded-tip a:hover,
+.recorded-tip a:focus-visible {
+  color: var(--link);
+}
+.recorded-tip a[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 10px);
+  left: 50%;
+  width: min(300px, 80vw);
+  padding: 6px 10px;
+  transform: translateX(-50%);
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  background: var(--page);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  text-wrap: wrap;
+  white-space: normal;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.12s;
+  pointer-events: none;
+}
+.recorded-tip a:hover::after,
+.recorded-tip a:focus-visible::after {
+  visibility: visible;
+  opacity: 1;
+}
+
+
+/*
+ * Content pages (src/render/content-page.ts): a vote, a person, a party.
+ * A wide one has two columns of tables on a wide screen: the main table on
+ * the left two thirds, the other on the right third.
+ */
+body.wide {
+  --container: 1200px;
+}
+main.content-page > :first-child {
+  margin-top: 32px;
+}
+.content-columns {
+  display: grid;
+  gap: 48px;
+  margin-top: 48px;
+}
+.content-columns section {
+  margin-top: 0;
+}
+.content-side > section + section {
+  margin-top: 40px;
+}
+.content-main,
+.content-side {
+  min-width: 0;
+}
+@media (min-width: 1100px) {
+  .content-columns {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+/*
+ * The side column's tables are narrow: each row is a small block, its
+ * first cell on top, the rest in grey under it, then the figures with
+ * their names. A sortable table keeps its header as a row of sort buttons.
+ */
+.content-side table,
+.content-side tbody {
+  display: block;
+}
+.content-side thead {
+  display: block;
+}
+.content-side table:not(.sortable) thead {
+  display: none;
+}
+.content-side thead tr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+.content-side thead th {
+  padding: 0;
+  border: 0;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.content-side tbody tr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.content-side tbody tr[hidden],
+.content-side tbody tr.off-page {
+  display: none;
+}
+.content-side tbody tr::before {
+  content: '';
+  flex-basis: 100%;
+  order: 2;
+}
+.content-side td {
+  order: 1;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-size: 15px;
+  text-align: left;
+}
+.content-side td:first-child {
+  flex-basis: 100%;
+  order: 0;
+  color: var(--text);
+  font-size: 1rem;
+}
+.content-side td:empty {
+  display: none;
+}
+.content-side td.num {
+  order: 3;
+  color: var(--text);
+  text-align: left;
+}
+.content-side td.num[data-label]::before {
+  content: attr(data-label) ' ';
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 300;
+}
+
+/*
+ * A table and its search as one element (tablePanel): the filters are the
+ * table's top bar, left-aligned over it; the table folds and fades like
+ * every long table, with "Show all" under it.
+ */
+.table-panel .vote-filters {
+  justify-content: flex-start;
+  margin: 0;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+.table-panel .vote-filters input[type='search'] {
+  flex: 1 1 220px;
+}
+.table-panel .vote-filters output {
+  margin-left: auto;
+}
+
+/* The share and report buttons at the end of a content page: one size and shape. */
+.page-end-tools > .share-open,
+.page-end-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  margin: 0;
+  padding: 6px 16px 6px 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+}
+.page-end-tools > .share-open[hidden] {
+  display: none;
+}
+.page-end-tools > .share-open:hover,
+.page-end-button:hover,
+.page-end-button:focus-visible {
+  border-color: var(--link);
+  color: var(--link-hover);
+}
+.page-end-tools > .share-open svg,
+.page-end-button svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.page-end-tools {
+  gap: 12px;
+}
+@media (max-width: 720px) {
+  .table-panel .vote-filters input[type='search'] {
+    flex: 1 1 100%;
+  }
+  .table-panel .vote-filters output {
+    margin-left: 0;
+  }
+}
+
+/* A person's ids under their contact details: the long Vahti id in a small monospace. */
+.contact code {
+  font-size: 0.8125rem;
+  word-break: break-all;
 }

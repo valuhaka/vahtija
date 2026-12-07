@@ -10,7 +10,7 @@ const wrapper = box?.closest<HTMLElement>('.filter');
 if (box && wrapper) {
   wrapper.hidden = false;
   box.addEventListener('change', () => {
-    document.querySelectorAll<HTMLLIElement>('ol.items > li').forEach((li) => {
+    document.querySelectorAll<HTMLTableRowElement>('table.items tbody tr').forEach((li) => {
       li.hidden = box.checked && li.dataset.candidate !== '1';
     });
   });

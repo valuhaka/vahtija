@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { DATA_LOCALES, hasData } from '../src/i18n/index.ts';
 import { localePath, pausedRedirectOf } from '../src/render/layout.ts';
-import { redirectOf, redirectRules } from '../src/render/layout.ts';
+import { personRedirects, redirectOf, redirectRules } from '../src/render/layout.ts';
 import { describe, it } from 'node:test';
 import type { MeetingSummary } from '../src/db/index.ts';
 import type { MeetingData } from '../src/render/meeting.ts';
@@ -161,5 +161,21 @@ describe('pages rendered on request', () => {
     assert.ok(rules.includes('/en/parliament/* /en/eduskunta/ 301'));
     // Cloudflare takes at most 100 rules with a splat.
     assert.ok(rules.filter((r) => r.includes('*')).length <= 100);
+  });
+
+  it('sends a merged person\'s old address to the page that stays', () => {
+    const lines = personRedirects([
+      {
+        slug: 'aarno-jarvinen',
+        identifiers: [
+          { scheme: 'slug', value: 'aarno-jarvinen-0b716388' },
+          { scheme: 'slug', value: 'aarno-jarvinen' },
+          { scheme: 'eduskunta', value: '1' },
+        ],
+      },
+    ]);
+    assert.ok(lines.includes('/edustajat/aarno-jarvinen-0b716388/ /edustajat/aarno-jarvinen/ 301'));
+    assert.ok(lines.every((l) => l.endsWith(' 301') && !l.startsWith('/edustajat/aarno-jarvinen/ ')));
+    assert.equal(new Set(lines).size, lines.length);
   });
 });

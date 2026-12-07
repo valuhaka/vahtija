@@ -26,6 +26,8 @@ CHOICES = ("yes", "no", "blank", "absent")
 # addresses (havain.org/aanestykset/<uuid>/), so they must outlive any change
 # to the site, the database or how a vote is extracted.
 NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "https://github.com/valuhaka/vahti/vote")
+# The same value, written out in supabase/migrations/20261204120000_vote_uuid_required.sql.
+assert str(NAMESPACE) == "8a1855d9-3ed2-522d-9944-48cc5af24f3d"
 
 
 def vote_identity(

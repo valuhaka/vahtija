@@ -32,6 +32,8 @@ export const SEGMENT = {
  * whatever else on the site changes.
  */
 export const VOTE_SEGMENT = 'aanestykset';
+/** The segment before a vote's address for its embed page, /upota/aanestykset/<uuid>/ (src/render/share.ts). */
+export const EMBED_SEGMENT = 'upota';
 
 /**
  * The English segments these pages had before. Links to them are shared, so
@@ -67,6 +69,11 @@ export function meetingPath(locale: Locale, id: number): string {
 /** URL path of a vote's own page, e.g. /sv/aanestykset/7fb0bca1-ebfd-57c4-ab26-57e57a57c18e/. */
 export function votePath(locale: Locale, uuid: string): string {
   return `${localePath(locale)}${VOTE_SEGMENT}/${uuid}/`;
+}
+
+/** URL path of a vote's embed page, e.g. /upota/aanestykset/7fb0bca1-ebfd-57c4-ab26-57e57a57c18e/. */
+export function voteEmbedPath(locale: Locale, uuid: string): string {
+  return `${localePath(locale)}${EMBED_SEGMENT}/${VOTE_SEGMENT}/${uuid}/`;
 }
 
 /**
@@ -110,6 +117,22 @@ export function peoplePath(locale: Locale): string {
 /** URL path of a representative's page, e.g. /edustajat/petteri-orpo/. */
 export function personPath(locale: Locale, slug: string): string {
   return `${peoplePath(locale)}${slug}/`;
+}
+
+/**
+ * dist/_redirects lines from the addresses of people merged into others: a
+ * merge (pipeline/people.py merge_people) keeps the page that stays and
+ * records each address that went away as a 'slug' identifier.
+ */
+export function personRedirects(people: { slug: string; identifiers: { scheme: string; value: string }[] }[]): string[] {
+  const lines = new Set<string>();
+  for (const person of people) {
+    for (const id of person.identifiers) {
+      if (id.scheme !== 'slug' || id.value === person.slug) continue;
+      for (const locale of LOCALES) lines.add(`${personPath(locale, id.value)} ${personPath(locale, person.slug)} 301`);
+    }
+  }
+  return [...lines];
 }
 
 /** Where the representatives index (slug null) or a representative's page goes, relative to dist/. */
@@ -204,6 +227,7 @@ export const RESERVED_SEGMENTS: readonly string[] = [
   'pagefind',
   ...Object.values(SEGMENT),
   VOTE_SEGMENT,
+  EMBED_SEGMENT,
   ...Object.values(OLD_SEGMENT),
   ...LOCALES,
   ...Object.values(LEVEL_SEGMENT),
@@ -220,7 +244,7 @@ export interface Crumb {
 /** Which main menu entry a page belongs to. */
 export type Section = 'home' | Level | 'people' | 'parties' | 'about';
 
-interface LayoutProps {
+export interface LayoutProps {
   locale: Locale;
   title: string;
   body: SafeHtml;
@@ -233,6 +257,13 @@ interface LayoutProps {
    * The last crumb is the page itself. Leave it out on the front page.
    */
   breadcrumbs?: readonly Crumb[];
+  /**
+   * A line that takes the breadcrumbs' place (a vote page: its
+   * organisation, meeting and date, linked). The breadcrumbs then go only to
+   * search engines, and "Report an error" is left to the page, which puts it
+   * at its end.
+   */
+  context?: SafeHtml | null;
   /** The menu entry to mark as current; by default worked out from the page's path. */
   section?: Section;
   /** The page's own summary for search engines and link previews; by default the site's tagline. */
@@ -243,6 +274,12 @@ interface LayoutProps {
   structuredData?: readonly Record<string, unknown>[];
   /** One line under the header, e.g. what data a level page has (src/render/home.ts coverageBanner). */
   banner?: string | null;
+  /**
+   * A content page (src/render/content-page.ts): no breadcrumbs or report
+   * box on top; the page ends in its own share and report buttons.
+   * 'wide' also widens the column for two columns of tables.
+   */
+  content?: 'narrow' | 'wide';
 }
 
 /** An absolute address on the site. */
@@ -275,7 +312,7 @@ function breadcrumbData(locale: Locale, crumbs: readonly Crumb[], self: string):
  * does not flash white, and marks the page as having JavaScript (the `js`
  * class), so what scripts fold is folded from the start. The toggle button is wired by src/client/theme.ts.
  */
-const THEME_BOOT = raw(`<script>
+export const THEME_BOOT = raw(`<script>
 document.documentElement.classList.add('js');
 try {
   var t = localStorage.getItem('vahti-theme');
@@ -433,11 +470,13 @@ export function layout({
   scripts = [],
   pathFor = localePath,
   breadcrumbs = [],
+  context = null,
   section,
   description,
   noindex = false,
   structuredData = [],
   banner = null,
+  content,
 }: LayoutProps): string {
   const t = getDictionary(locale);
   const summary = description ?? t.site.tagline;
@@ -464,7 +503,7 @@ ${languages.filter((l) => l.available).map((l) => html`<link rel="alternate" hre
 ${data.map(jsonLd)}${allScripts.map(
     (s) => html`<script type="module" src="/assets/${s}.js"></script>\n`,
   )}</head>
-<body>
+<body${content === 'wide' ? raw(' class="wide"') : ''}>
 <a class="skip" href="#main">${t.nav.skipToContent}</a>
 <header class="site-header">
 <div class="container">
@@ -484,12 +523,15 @@ ${languageMenu(locale, languages)}
 </header>
 ${pageNotes(locale, self, languages)}${
     banner && html`<div class="lang-banner data-banner" role="note"><div class="container"><p>${banner}</p></div></div>\n`
-  }<main id="main">
+  }<main id="main"${content ? raw(' class="content-page"') : ''}>
 ${
-  // The breadcrumbs, and "Report an error" in the top right corner of every
-  // vote, meeting, person and party page (src/report.ts).
-  (breadcrumbs.length > 0 || reportable) &&
-  html`<div class="crumb-bar">${breadcrumbs.length > 0 && breadcrumbTrail(locale, breadcrumbs)}${reportable && reportFlag(locale, reportHref(locale, self))}</div>`
+  // The breadcrumbs, and "Report an error" in the top right corner of a
+  // meeting page (src/report.ts). A content page has neither on top.
+  context
+    ? html`<div class="crumb-bar with-context"><p class="page-context">${context}</p></div>`
+    : !content &&
+      (breadcrumbs.length > 0 || reportable) &&
+      html`<div class="crumb-bar">${breadcrumbs.length > 0 && breadcrumbTrail(locale, breadcrumbs)}${reportable && reportFlag(locale, reportHref(locale, self))}</div>`
 }
 ${body}
 </main>

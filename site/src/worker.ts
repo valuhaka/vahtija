@@ -18,12 +18,12 @@ import { pausedRedirectOf } from './render/layout.ts';
 import { renderMeeting, type MeetingData } from './render/meeting.ts';
 import { renderPerson, type PersonData } from './render/person.ts';
 import { routeOf, shardFileOf, shardKeyOf, type PageRoute } from './pages.ts';
-import { renderVotePage, type VoteData } from './render/vote-page.ts';
-import { HSTS, SITE_ORIGIN, redirectOf, votePath } from './render/layout.ts';
+import { renderVoteEmbed, renderVotePage, type VoteData } from './render/vote-page.ts';
+import { HSTS, SITE_ORIGIN, redirectOf, voteEmbedPath, votePath } from './render/layout.ts';
 import { SITE_HOST } from './origin.ts';
 // The API's imports stand apart from the page routes' above.
-import { meetingShard, meetingShardFile, personShard, personShardFile } from './pages.ts';
-import { API_HEADERS, API_PREFIX, apiRouteOf, meetingJson, personJson } from './api.ts';
+import { meetingShard, meetingShardFile, personShard, personShardFile, voteShard, voteShardFile } from './pages.ts';
+import { API_HEADERS, API_PREFIX, apiRouteOf, meetingJson, personJson, voteJson } from './api.ts';
 
 export interface Env extends ReportEnv {
   ASSETS: { fetch(request: Request | URL | string): Promise<Response> };
@@ -62,17 +62,30 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
     new Response(request.method === 'HEAD' ? null : body, { status, headers: API_HEADERS });
   if (route?.kind === 'index') return Response.redirect(`${url.origin}${API_PREFIX}/index.json`, 302);
   if (route && (request.method === 'GET' || request.method === 'HEAD')) {
-    const file = route.kind === 'meeting' ? meetingShardFile(meetingShard(route.id)) : personShardFile(personShard(route.slug));
+    const file =
+      route.kind === 'meeting'
+        ? meetingShardFile(meetingShard(route.id))
+        : route.kind === 'vote'
+          ? voteShardFile(voteShard(route.uuid))
+          : personShardFile(personShard(route.slug));
     const shard = await loadShard(env, url.origin, file);
-    const input = shard?.[route.kind === 'meeting' ? String(route.id) : route.slug];
+    const input = shard?.[route.kind === 'meeting' ? String(route.id) : route.kind === 'vote' ? route.uuid : route.slug];
     if (input) {
-      return json(200, route.kind === 'meeting' ? meetingJson(input as MeetingData, url.origin) : personJson(input as PersonData, url.origin));
+      return json(
+        200,
+        route.kind === 'meeting'
+          ? meetingJson(input as MeetingData, url.origin)
+          : route.kind === 'vote'
+            ? voteJson(input as VoteData, url.origin)
+            : personJson(input as PersonData, url.origin),
+      );
     }
   }
   return json(404, JSON.stringify({ error: 'not found', index: `${url.origin}${API_PREFIX}/index.json` }));
 }
 
-function renderRoute(route: PageRoute, input: unknown): string {
+function renderRoute(route: PageRoute, input: unknown, url: URL): string {
+  if (route.kind === 'vote' && route.embed) return renderVoteEmbed(route.locale, input as VoteData, url.searchParams.get('v'));
   if (route.kind === 'vote') return renderVotePage(route.locale, input as VoteData);
   return route.kind === 'meeting'
     ? renderMeeting(route.locale, input as MeetingData)
@@ -104,12 +117,13 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     const input = shard?.[shardKeyOf(route)];
     if (input) {
       // A vote's address is its uuid; words after it (a readable link) lead to the uuid alone.
-      if (route.kind === 'vote' && (route.named || url.pathname !== votePath(route.locale, route.uuid))) {
-        return Response.redirect(`${url.origin}${votePath(route.locale, route.uuid)}${url.search}`, 301);
+      if (route.kind === 'vote') {
+        const canonical = (route.embed ? voteEmbedPath : votePath)(route.locale, route.uuid);
+        if (route.named || url.pathname !== canonical) return Response.redirect(`${url.origin}${canonical}${url.search}`, 301);
       }
       // The same trailing-slash rule as the static pages (wrangler.jsonc).
       if (!route.slash) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 307);
-      const body = renderRoute(route, input);
+      const body = renderRoute(route, input, url);
       return new Response(request.method === 'HEAD' ? null : body, {
         headers: {
           'content-type': 'text/html; charset=utf-8',

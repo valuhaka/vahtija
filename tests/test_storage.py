@@ -205,7 +205,8 @@ def test_postgres_migration_packs_old_ballots_like_python(pg_url, tmp_path):  # 
     assert bytes(stored) == rosters.pack_choices(choices)
     pg.execute(
         "INSERT INTO vote (id, agenda_item_id, seq, question, status, extracted_by, created_at,"
-        " updated_at) VALUES (5, 1, 5, 'Q', 'valid', 't', 't', 't')"
+        " updated_at, uuid) VALUES (5, 1, 5, 'Q', 'valid', 't', 't', 't',"
+        " '00000000-0000-5000-8000-000000000005')"
     )
     rosters.save_ballots(pg, 5, [(n, p, e, "yes") for n, p, e in reversed(voters)])
     assert pg.execute("SELECT count(*) FROM roster").fetchone()[0] == 2

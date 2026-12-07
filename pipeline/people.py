@@ -293,7 +293,12 @@ def person_uuid(identity: str) -> str:
 
 def _free_slug(db: Connection, base: str, uid: str) -> str:
     slug = slugify(base)
-    if not db.execute("SELECT 1 FROM person WHERE slug = ?", (slug,)).fetchone():
+    taken = db.execute(
+        "SELECT 1 FROM person WHERE slug = ? UNION ALL"
+        " SELECT 1 FROM person_identifier WHERE scheme = 'slug' AND value = ?",
+        (slug, slug),
+    ).fetchone()
+    if not taken:
         return slug
     return f"{slug}-{uid[:8]}"
 
@@ -814,18 +819,40 @@ def merge_people(db: Connection, keep: int, drop: int) -> None:
         " (SELECT party_id FROM person WHERE id = ?)) WHERE id = ?",
         (drop, keep),
     )
+    slugs = db.execute(
+        "SELECT (SELECT slug FROM person WHERE id = ?), (SELECT slug FROM person WHERE id = ?)",
+        (keep, drop),
+    ).fetchone()
     for table in ("person_name", "person_link"):
         db.execute(f"DELETE FROM {table} WHERE person_id = ?", (drop,))
     db.execute("DELETE FROM person WHERE id = ?", (drop,))
+    # The kept person takes the plainer slug ("matti-virtanen" over
+    # "matti-virtanen-0b716388"), so the page keeps the address people know.
+    if slugs[1] and slugs[0].startswith(slugs[1] + "-"):
+        db.execute("UPDATE person SET slug = ? WHERE id = ?", (slugs[1], keep))
+    # The address that went away redirects to the page that stays (site build: _redirects).
+    for old in slugs:
+        add_identifier(db, keep, "slug", old)
+    db.execute(
+        "DELETE FROM person_identifier WHERE scheme = 'slug' AND person_id = ?"
+        " AND value = (SELECT slug FROM person WHERE id = ?)",
+        (keep, keep),
+    )
 
 
 def _identity(text: str) -> tuple[str, str]:
     """'eduskunta:1093' -> ('eduskunta', '1093'); 'ballot:pirha:Matti Virtanen'
-    -> ('ballot:pirha', 'matti virtanen')."""
-    scheme, _, value = str(text).rpartition(":")
-    if not scheme:
+    -> ('ballot:pirha', 'matti virtanen'); 'kuntavaalit-2025:858:12' ->
+    ('kuntavaalit-2025', '858:12')."""
+    text = str(text)
+    if text.startswith("ballot:"):
+        scheme, _, value = text.rpartition(":")
+        return scheme, name_key(value)
+    # 'kuntavaalit-2025:858:12': the value holds the colon.
+    scheme, _, value = text.partition(":")
+    if not value:
         raise ValueError(f"identity {text!r} needs a scheme, e.g. eduskunta:1093")
-    return scheme, name_key(value) if scheme.startswith("ballot:") else value.strip()
+    return scheme, value.strip()
 
 
 def find_person(db: Connection, ref: str) -> int | None:
@@ -836,6 +863,27 @@ def find_person(db: Connection, ref: str) -> int | None:
     if ":" in ref:
         return find_by_identifier(db, *_identity(ref))
     return None
+
+
+def _remember_addresses(db: Connection, pid: int, others: list[str]) -> None:
+    """Record the addresses the people joined by a same_as entry may have had
+    (name, or name plus the first 8 characters of a uuid), for merges made
+    before merge_people kept them; the site redirects them here. An address
+    that never existed only adds a redirect nobody follows."""
+    slug, uid, display = db.execute(
+        "SELECT slug, uuid, display_name FROM person WHERE id = ?", (pid,)
+    ).fetchone()
+    base = slugify(display)
+    uuids = [uid]
+    for ref in others:
+        try:
+            scheme, value = _identity(ref)
+        except ValueError:
+            continue
+        uuids.append(person_uuid(f"{scheme}:{value}"))
+    for old in [base, *(f"{base}-{u[:8]}" for u in uuids)]:
+        if old != slug and not db.execute("SELECT 1 FROM person WHERE slug = ?", (old,)).fetchone():
+            add_identifier(db, pid, "slug", old)
 
 
 def apply_overrides(db: Connection, path: Path = PEOPLE_YAML) -> dict[str, int]:
@@ -856,6 +904,8 @@ def apply_overrides(db: Connection, path: Path = PEOPLE_YAML) -> dict[str, int]:
             if oid is not None and oid != pid:
                 merge_people(db, pid, oid)
                 counts["merged"] += 1
+        if entry.get("same_as"):
+            _remember_addresses(db, pid, [str(o) for o in entry["same_as"]])
         add_names(db, pid, [(a, "manual") for a in entry.get("aliases") or []])
         for scheme, value in (entry.get("identifiers") or {}).items():
             add_identifier(db, pid, scheme, str(value))
@@ -1329,9 +1379,8 @@ def save_member(db: Connection, m: Member, parties: PartyBook, today: str | None
             g.ends_on,
         )
 
-    links = [
-        (f"{EDUSKUNTA_WEB}/FI/kansanedustajat/Sivut/{m.number}.aspx", "official", "eduskunta.fi")
-    ]
+    profile = f"{EDUSKUNTA_WEB}/kansanedustajat-ja-toimielimet/kansanedustajat/{m.number}"
+    links = [(profile, "official", "eduskunta.fi")]
     links += [(f"mailto:{e}", "email", e) for e in m.emails]
     links += [(u, link_kind(u), re.sub(r"^https?://(www\.)?", "", u).rstrip("/")) for u in m.urls]
     for url, kind, label in links:

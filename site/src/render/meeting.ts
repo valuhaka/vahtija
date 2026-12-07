@@ -3,8 +3,8 @@ import type { AgendaItem, MeetingSummary, Region, VoteSummary } from '../db/inde
 import { levelOf } from '../levels.ts';
 import type { PartyBallot } from '../parties.ts';
 import { html, type SafeHtml } from './html.ts';
-import { layout, levelPath, meetingPath, regionPath, type Crumb } from './layout.ts';
-import { voteBlock, voteList } from './vote.ts';
+import { layout, levelPath, meetingPath, regionPath, voteHref, type Crumb } from './layout.ts';
+import { voteTable } from './vote.ts';
 
 export interface MeetingData {
   meeting: MeetingSummary;
@@ -26,14 +26,15 @@ export function meetingTitle(meeting: MeetingSummary, locale: Locale): string {
   return `${body} ${formatDate(meeting.held_on, locale)}`;
 }
 
-function itemBlock(
-  item: AgendaItem,
-  votes: readonly VoteSummary[],
-  ballots: readonly PartyBallot[],
-  locale: Locale,
-  compact: boolean,
-): SafeHtml {
-  const t = getDictionary(locale).meeting;
+/**
+ * An agenda item as a row of the items table: §, the matter with its
+ * sources under it, and its votes, each linking to the vote's own page (a
+ * vote without one yet still opens on this page, #v12). An item that may
+ * hold an unrecorded vote says so in the votes column.
+ */
+function itemRow(item: AgendaItem, votes: readonly VoteSummary[], locale: Locale): SafeHtml {
+  const dict = getDictionary(locale);
+  const t = dict.meeting;
   // Items with votes count as candidates for the "only votes" filter too.
   const candidate = item.vote_candidate === 1 || votes.length > 0;
   const links: SafeHtml[] = [];
@@ -47,35 +48,31 @@ function itemBlock(
   } else if (item.source === 'minutes_pdf') {
     links.push(html`<a href="${item.source_url}" rel="external">${t.fromMinutes}</a>`);
   }
-  return html`<li id="s${item.section_no}"${candidate ? html` class="candidate"` : ''} data-candidate="${candidate ? '1' : '0'}">
-<h3>§ ${item.section_no} ${item.title ?? ''}</h3>
-${
-  item.vote_candidate === 1 &&
-  votes.length === 0 &&
-  html`<p class="flag"><strong>${t.candidate}</strong> ${t.candidateNote}${
-    item.vote_terms.length > 0 && html` ${t.terms}: <em>${item.vote_terms.join(', ')}</em>.`
-  }</p>`
-}
-<p class="links">${links.map((l, i) => html`${i > 0 && ' · '}${l}`)}</p>
-${votes.map((v) => voteBlock(v, ballots.filter((b) => b.vote_id === v.id), locale, { compact }))}
-<details>
-<summary>${t.showText}</summary>
-<div class="item-text">${item.text}</div>
-</details>
-</li>
+  return html`<tr id="s${item.section_no}" data-candidate="${candidate ? '1' : '0'}">
+<td class="num" data-sort="${Number.parseFloat(item.section_no ?? '') || 0}">${item.section_no}</td>
+<td class="vote-name">${item.title ?? ''}${links.length > 0 && html`<span class="vote-org">${links.map((l, i) => html`${i > 0 && ' · '}${l}`)}</span>`}</td>
+<td class="meta" data-sort="${votes.length}">${
+    votes.length > 0
+      ? votes.map(
+          (v, i) =>
+            html`${i > 0 && html`<br>`}<a id="v${v.id}" href="${voteHref(locale, v)}">${t.vote} ${v.seq}</a>`,
+        )
+      : item.vote_candidate === 1 && html`<span class="muted" title="${t.candidateNote}">${t.candidate}</span>`
+  }</td>
+</tr>
 `;
 }
 
 /**
- * `compact` writes each named ballot once instead of twice (src/render/vote.ts),
- * for a meeting with so many votes that the page would be too big otherwise.
+ * A meeting page is an index (each vote's own page holds the vote): the
+ * meeting's votes as the votes table, then its agenda items as a table.
+ * The data's ballots are for the API (src/api.ts), not shown here.
  */
-export function renderMeeting(locale: Locale, data: MeetingData, { compact = false }: { compact?: boolean } = {}): string {
+export function renderMeeting(locale: Locale, data: MeetingData): string {
   const dict = getDictionary(locale);
   const t = dict.meeting;
   const { meeting, items } = data;
   const votes = data.votes ?? [];
-  const ballots = data.ballots ?? [];
   // The "only votes" filter hides nothing when every item has a vote (Eduskunta).
   const filterable =
     (meeting.vote_candidates > 0 || votes.length > 0) &&
@@ -89,16 +86,13 @@ export function renderMeeting(locale: Locale, data: MeetingData, { compact = fal
           filterable &&
           html`<p class="filter" hidden><label><input type="checkbox" id="only-candidates"> ${t.onlyCandidates}</label></p>`
         }
-<ol class="items">
-${items.map((item) =>
-  itemBlock(
-    item,
-    votes.filter((v) => v.agenda_item_id === item.id),
-    ballots,
-    locale,
-    compact,
-  ),
-)}</ol>`;
+<div class="scroll">
+<table class="sortable vote-table items">
+<thead><tr><th scope="col" class="num" data-type="number">§</th><th scope="col" data-type="text">${dict.votePage.item}</th><th scope="col" data-type="number">${dict.votes.heading}</th></tr></thead>
+<tbody>
+${items.map((item) => itemRow(item, votes.filter((v) => v.agenda_item_id === item.id), locale))}</tbody>
+</table>
+</div>`;
 
   const level = data.region ? levelOf(data.region.kind) : null;
   const breadcrumbs: Crumb[] = [
@@ -127,7 +121,7 @@ ${
   votes.length > 0 &&
   html`<section aria-labelledby="votes-heading">
 <h2 id="votes-heading">${t.votesHeading} (${votes.length})</h2>
-${voteList(votes, locale, { place: false })}
+${voteTable(votes, locale, { place: false, organisation: false })}
 </section>`
 }
 <section aria-labelledby="items-heading">
@@ -140,7 +134,7 @@ ${list}
     title,
     body,
     description: getDictionary(locale).seo.meeting.replace('{name}', title),
-    scripts: [...(filterable ? ['item-filter'] : []), ...(ballots.length > 0 ? ['table-sort', 'peek', 'ballots'] : [])],
+    scripts: [...(filterable ? ['item-filter'] : []), 'table-sort'],
     breadcrumbs,
     section: level ?? undefined,
     pathFor: (l) => meetingPath(l, meeting.id),

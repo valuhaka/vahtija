@@ -4,8 +4,9 @@ import type { Region, VoteSummary } from '../src/db/index.ts';
 import { LOCALES } from '../src/i18n/index.ts';
 import { RESERVED_SEGMENTS } from '../src/render/layout.ts';
 import { renderLanding } from '../src/render/landing.ts';
-import { SEARCH_EXAMPLES, searchBox, searchHref } from '../src/render/search.ts';
-import { searchRecord, searchRecords } from '../src/search.ts';
+import { parseQuery } from '../src/client/search-query.ts';
+import { isLight, searchBox, searchHref } from '../src/render/search.ts';
+import { encodeSplits, partySide, partySplits, searchRecord, searchRecords } from '../src/search.ts';
 
 const vote: VoteSummary = {
   id: 34,
@@ -52,7 +53,8 @@ describe('search records', () => {
     for (const text of ['Talousarvio 2026', 'Kouluverkon muutosesitys', 'Virtasen ehdotus', 'Aluevaltuusto', 'Pirkanmaan hyvinvointialue', 'Birkalands']) {
       assert.ok(r.content.includes(text), text);
     }
-    assert.deepEqual(r.filters, { level: ['county'] });
+    assert.deepEqual(r.filters, { level: ['county'], year: ['2025'], place: ['pirha'] });
+    assert.deepEqual(r.sort, { date: '2025-11-03', title: '§ 104 kouluverkon muutosesitys', yes: '0.6000' });
   });
 
   it('carry what a result card shows, in every language', () => {
@@ -87,7 +89,8 @@ describe('search records', () => {
     assert.equal(r.meta.detail, 'Ehdotus 2');
     assert.equal(r.meta.yes, undefined);
     assert.equal(r.meta.review, '1');
-    assert.deepEqual(r.filters, { level: ['parliament'] });
+    assert.deepEqual(r.filters, { level: ['parliament'], year: ['2025'], place: ['eduskunta'] });
+    assert.equal(r.sort.yes, undefined);
   });
 
   it('come one per vote, with each vote’s own region', () => {
@@ -96,24 +99,102 @@ describe('search records', () => {
   });
 });
 
+describe('party splits', () => {
+  const ballot = (slug: string | null, choice: string) => ({ choice, party_row: slug ? { slug } : null });
+  const ballots = [
+    ...Array.from({ length: 8 }, () => ballot('kesk', 'no')),
+    ...Array.from({ length: 2 }, () => ballot('kesk', 'yes')),
+    ballot('kesk', 'absent'),
+    ...Array.from({ length: 5 }, () => ballot('kok', 'yes')),
+    ballot('kok', 'blank'),
+    ballot(null, 'yes'),
+  ];
+
+  it('count each party’s ballots, largest party first, leaving out ballots with no party', () => {
+    assert.deepEqual(partySplits(ballots), [
+      { slug: 'kesk', yes: 2, no: 8, blank: 0, absent: 1 },
+      { slug: 'kok', yes: 5, no: 0, blank: 1, absent: 0 },
+    ]);
+    assert.equal(encodeSplits(partySplits(ballots)), 'kesk:2:8:0:1;kok:5:0:1:0');
+  });
+
+  it('call a party split when a fifth of its yes and no votes went the other way', () => {
+    assert.deepEqual(partySide({ yes: 2, no: 8 }), { side: 'no', split: true });
+    assert.deepEqual(partySide({ yes: 1, no: 9 }), { side: 'no', split: false });
+    assert.deepEqual(partySide({ yes: 5, no: 0 }), { side: 'yes', split: false });
+    assert.equal(partySide({ yes: 0, no: 0 }), null);
+  });
+
+  it('become filters and sort keys on the vote’s record', () => {
+    const r = searchRecord(vote, pirha, partySplits(ballots));
+    assert.deepEqual(r.filters.party, ['kesk', 'kesk=no', 'kesk=split', 'kok', 'kok=yes']);
+    assert.equal(r.sort.p_kesk, '0.2000');
+    assert.equal(r.sort.p_kok, '1.0000');
+    assert.equal(r.meta.parties, 'kesk:2:8:0:1;kok:5:0:1:0');
+    const records = searchRecords([vote], [pirha], new Map([[vote.id, partySplits(ballots)]]));
+    assert.deepEqual(records[0]!.filters.party, r.filters.party);
+  });
+});
+
+describe('search queries', () => {
+  const ctx = {
+    parties: new Map([
+      ['kesk', 'kesk'],
+      ['keskusta', 'kesk'],
+      ['centern', 'kesk'],
+    ]),
+    places: new Map([['pirha', 'pirha']]),
+    years: ['2023', '2024', '2025', '2026'],
+  };
+
+  it('read a party by any of its names, and a trailing * as a prefix', () => {
+    assert.deepEqual(parseQuery('puolue:keskusta AND eutanasi*', ctx), {
+      searches: ['eutanasi'],
+      not: [],
+      filters: { all: [{ party: 'kesk' }] },
+      party: 'kesk',
+    });
+    assert.deepEqual(parseQuery('parti:centern', ctx).filters, { all: [{ party: 'kesk' }] });
+  });
+
+  it('run one search per OR alternative and take away the NOT words', () => {
+    const q = parseQuery('eutanasia OR saattohoito NOT lisätalousarvio', ctx);
+    assert.deepEqual(q.searches, ['eutanasia', 'saattohoito']);
+    assert.deepEqual(q.not, ['lisätalousarvio']);
+    assert.deepEqual(parseQuery('taso:eduskunta -sote', ctx).not, ['sote']);
+  });
+
+  it('keep phrases and the Finnish word "ei" as words', () => {
+    assert.deepEqual(parseQuery('"hyvän kuoleman"', ctx).searches, ['"hyvän kuoleman"']);
+    assert.deepEqual(parseQuery('ei kiitos', ctx).not, []);
+  });
+
+  it('turn sides and years into filters, and search by filters alone', () => {
+    assert.deepEqual(parseQuery('puolue:kesk=ei vuosi:2024..2025', ctx), {
+      searches: [null],
+      not: [],
+      filters: { all: [{ party: 'kesk=no' }, { year: { any: ['2024', '2025'] } }] },
+      party: 'kesk',
+    });
+    assert.deepEqual(parseQuery('jälkeen:2025', ctx).filters, { all: [{ year: { any: ['2026'] } }] });
+    assert.deepEqual(parseQuery('ennen:2023', ctx).filters, { all: [{ year: { any: ['none'] } }] });
+    assert.deepEqual(parseQuery('puolue:kesk=hajaantui', ctx).filters, { all: [{ party: 'kesk=split' }] });
+  });
+});
+
 describe('search box on the front page', () => {
   for (const locale of LOCALES) {
-    it(`sits above the cards, with the level menu, the examples and the script (${locale})`, () => {
-      const page = renderLanding(locale, { levels: ['parliament', 'county'] });
-      const box = page.indexOf('data-search-box');
-      assert.ok(box > 0 && box < page.indexOf('data-landing-cards'));
+    it(`is the bar and its card, with the script and its strings (${locale})`, () => {
+      const page = renderLanding(locale, { parties: [], regions: [pirha], years: ['2025'] });
       // The question stays as the page's heading, for screen readers only.
       assert.match(page, /<h1 id="hero-heading" class="sr-only">/);
-      assert.match(page, /<div class="landing-search" hidden data-search-box>/);
-      assert.match(page, /<input type="search" name="q"/);
-      assert.match(page, /<option value="parliament">/);
-      assert.match(page, /<option value="county">/);
-      assert.doesNotMatch(page, /<option value="municipality">/);
-      // Level is the only filter.
-      assert.equal(page.match(/<select /g)?.length, 1);
-      for (const q of SEARCH_EXAMPLES) {
-        assert.ok(page.includes(`href="${searchHref(locale, q)}" data-search-example="${q}"><em>${q}</em></a>`), q);
-      }
+      assert.match(page, /<form class="search-bar" role="search"[^>]*data-search-bar>/);
+      assert.match(page, /<dialog class="search-card"[^>]*data-search-card>/);
+      assert.match(page, /<input class="search-query" type="search" name="q"/);
+      // The helper bar: field, term, operator.
+      assert.match(page, /<form class="search-row search-builder" data-search-builder>\n<select name="field"[^]*<input type="text" name="term"[^]*<select name="op"/);
+      for (const key of ['title', 'party', 'yes', 'date']) assert.match(page, new RegExp(`data-sort-key="${key}"`));
+      assert.doesNotMatch(page, /data-search-example|search-examples/);
       assert.match(page, /<script type="module" src="\/assets\/search.js">/);
       const json = page.match(/<script type="application\/json" id="search-strings">(.*?)<\/script>/s);
       assert.ok(json);
@@ -121,22 +202,29 @@ describe('search box on the front page', () => {
       assert.equal(strings.locale, locale);
       assert.equal(strings.bundle, '/pagefind/');
       assert.equal(strings.prefix, locale === 'fi' ? '/' : `/${locale}/`);
+      assert.deepEqual(strings.places.map((p: { slug: string }) => p.slug), ['pirha']);
+      assert.deepEqual(strings.years, ['2025']);
     });
   }
 
-  it('reads "Hae esimerkiksi: alijäämä, ukraina, maahanmuutto", the words in italics', () => {
-    const text = renderLanding('fi').match(/<p class="search-examples">(.*?)<\/p>/s)?.[1]?.replace(/<[^>]+>/g, '');
-    assert.equal(text, 'Hae esimerkiksi: alijäämä, ukraina, maahanmuutto');
+  it('has no example in the bar or under it', () => {
+    const page = renderLanding('fi');
+    assert.doesNotMatch(page, /esimerkiksi/i);
+    assert.doesNotMatch(page, /placeholder="[^"]*(alijäämä|ukraina)/);
   });
 
-  it('links the examples to a search on the front page of the same language', () => {
+  it('links a search to the front page of the same language', () => {
     assert.equal(searchHref('fi', 'alijäämä'), '/?q=alij%C3%A4%C3%A4m%C3%A4');
     assert.equal(searchHref('sv', 'ukraina'), '/sv/?q=ukraina');
-    assert.deepEqual([...SEARCH_EXAMPLES], ['alijäämä', 'ukraina', 'maahanmuutto']);
   });
 
-  it('leaves out the level menu with one level, and no page has its own search address', () => {
-    assert.equal(searchBox('fi', ['county']).__html.includes('name="level"'), false);
+  it('writes dark text on light party colours', () => {
+    assert.equal(isLight('#ffdd00'), true);
+    assert.equal(isLight('#006288'), false);
+  });
+
+  it('has no page of its own', () => {
+    assert.ok(searchBox('fi').__html.includes('data-search-card'));
     assert.ok(RESERVED_SEGMENTS.includes('pagefind'));
     assert.ok(!RESERVED_SEGMENTS.includes('search'));
     assert.doesNotMatch(renderLanding('fi'), /href="\/search\/"/);
