@@ -456,7 +456,15 @@ ${partiesSection(person, locale)}
       { href: '', label: person.display_name },
     ],
     pathFor: (l) => personPath(l, person.slug),
+    // A name of one word ('Uusitalo') is a misread or an unresolved ballot,
+    // not a page to offer search engines (vahti-db check person-name-suspect).
+    noindex: !hasFullName(person),
   });
+}
+
+/** Whether a person has at least a given name and a family name. */
+export function hasFullName(person: Pick<Person, 'display_name'>): boolean {
+  return person.display_name.trim().split(/\s+/).length > 1;
 }
 
 /** Area filter value for every seat at a level: "level-county". */

@@ -648,6 +648,12 @@ describe('representative page', () => {
     assert.doesNotMatch(page, /role="tablist"|data-open-tab="1"/);
   });
 
+  it('keeps a page with a one-word name out of search engines', () => {
+    assert.doesNotMatch(renderPerson('fi', { person: aino, ballots: [] }), /noindex/);
+    const short = { ...aino, display_name: 'Uusitalo', given_names: null, calling_name: null, family_name: 'Uusitalo' };
+    assert.match(renderPerson('fi', { person: short, ballots: [] }), /<meta name="robots" content="noindex">/);
+  });
+
   it('shows the profile: names, party, seats, party history, links and ids', () => {
     const page = renderPerson('fi', { person: aino, ballots: [] });
     assert.match(page, /<h1 id="person-heading">Aino Esimerkki<\/h1>/);
