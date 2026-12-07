@@ -49,6 +49,7 @@ import {
   HSTS,
   RESERVED_SEGMENTS,
   SITE_ORIGIN,
+  personRedirects,
   redirectRules,
   aboutFile,
   levelFile,
@@ -484,7 +485,8 @@ export async function build(): Promise<void> {
   await write('robots.txt', robotsTxt());
 
   // The old addresses (/meetings/12/, /party/, /parliament/, /wellbeing-counties/, ...) redirect to the new ones.
-  const redirects = redirectRules();
+  // People merged into others: their old pages go to the one that stays.
+  const redirects = [...redirectRules(), ...personRedirects(data.people)];
   await write('_redirects', `${redirects.join('\n')}\n`);
 
   // HSTS: once a browser has had a page over https, it asks for https on the site's

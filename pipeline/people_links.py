@@ -34,7 +34,8 @@ def identity_of(db: Connection, person_id: int) -> str:
     """The most lasting identity of a person, as people.yaml names them
     (falls back to the uuid)."""
     rows = db.execute(
-        "SELECT scheme, value FROM person_identifier WHERE person_id = ?", (person_id,)
+        "SELECT scheme, value FROM person_identifier WHERE person_id = ? AND scheme <> 'slug'",
+        (person_id,),
     ).fetchall()
 
     def rank(row: tuple[str, str]) -> tuple[int, str, str]:
