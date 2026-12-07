@@ -1,15 +1,17 @@
 """MPs' official portraits from eduskunta.fi, kept in the archive's R2 bucket.
 
 Every member of parliament in the open data (``MemberOfParliament``, about
-2,700 since 1907) is looked up on their eduskunta.fi page; the portrait
-the page shows is downloaded once and kept at
+2,700 since 1907) is asked for at eduskunta.fi's ``/api/memberImages/{id}/jpg``,
+the address the MP's own page on eduskunta.fi loads its photo from (590 by
+866 pixels for the current MPs; an MP without one gets ``{}``). A photo is
+downloaded once and kept at
 ``portraits/eduskunta/{personId}.jpg``, where ``personId`` is Eduskunta's
 HenkiloNro: the same number as the votes' ``EdustajaHenkiloNumero`` and our
 ``person_external_id`` for MPs. The site never links to eduskunta.fi for
 them: it serves its own copy (docs/archive.md, "Portraits").
 
 ``portraits/eduskunta/manifest.json`` says who has one: the people with
-an entry have a photo, everyone else has none. Pages without a photo are
+an entry have a photo, everyone else has none. MPs without a photo are
 noted under ``checked`` and looked at again after ``RECHECK_DAYS``.
 
     vahti-archive portraits [personId ...] [--refresh]
@@ -21,13 +23,9 @@ import datetime as dt
 import hashlib
 import json
 import logging
-import re
 import struct
 from collections.abc import Iterable
 from pathlib import Path
-from urllib.parse import urljoin
-
-from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
 from .http import MissingDocument, PoliteClient
 
@@ -36,9 +34,10 @@ log = logging.getLogger("vahti.portraits")
 PREFIX = "portraits/eduskunta/"
 MANIFEST_KEY = PREFIX + "manifest.json"
 OPEN_DATA = "https://avoindata.eduskunta.fi/api/v1/tables/MemberOfParliament/rows"
-PAGE = "https://www.eduskunta.fi/FI/kansanedustajat/Sivut/{id}.aspx"
-# The credit shown beside the photo. To be checked against eduskunta.fi's
-# terms of use for the photos (docs/archive.md, "Portraits").
+IMAGE = "https://www.eduskunta.fi/api/memberImages/{id}/jpg"
+# eduskunta.fi/medialle, 7 December 2026: "Kansanedustajien kuvia saa käyttää
+# uutisia ja muuta tiedonvälitystä palvelevissa tarkoituksissa. Kuvaa
+# julkaistaessa on ilmoitettava lähteenä Eduskunta."
 CREDIT = "Kuva: Eduskunta"
 RECHECK_DAYS = 90
 
@@ -58,29 +57,6 @@ def member_ids(client: PoliteClient, per_page: int = 100) -> list[str]:
         if not data.get("hasMore"):
             return ids
         page += 1
-
-
-_IMAGE = re.compile(r"\.(jpe?g|png)(\?|$)", re.I)
-
-
-def portrait_url(html: str, page_url: str, person_id: str) -> str | None:
-    """The portrait on an MP's page: its Open Graph image, else the first
-    picture whose file name carries the person's number, else the first
-    picture under PublishingImages (where the MPs' photos are kept)."""
-    tree = HTMLParser(html)
-    for node in tree.css('meta[property="og:image"]'):
-        src = (node.attributes.get("content") or "").strip()
-        if src and _IMAGE.search(src) and "logo" not in src.lower():
-            return urljoin(page_url, src)
-    images = [(node.attributes.get("src") or "").strip() for node in tree.css("img")]
-    images = [s for s in images if s and _IMAGE.search(s)]
-    for src in images:
-        if re.search(rf"(^|[^0-9]){re.escape(person_id)}([^0-9]|$)", src.rsplit("/", 1)[-1]):
-            return urljoin(page_url, src)
-    for src in images:
-        if "publishingimages" in src.lower() and "logo" not in src.lower():
-            return urljoin(page_url, src)
-    return None
 
 
 def image_size(content: bytes) -> tuple[int, int] | None:
@@ -150,14 +126,8 @@ def collect(
         if not refresh and (pid in people or _recently_checked(manifest, pid, today)):
             stats["held" if pid in people else "none"] += 1
             continue
-        page_url = PAGE.format(id=pid)
+        src = IMAGE.format(id=pid)
         try:
-            html = client.get(page_url).text
-            src = portrait_url(html, page_url, pid)
-            if src is None:
-                manifest["checked"][pid] = _now()
-                stats["none"] += 1
-                continue
             content = client.get(src).content
         except MissingDocument:
             manifest["checked"][pid] = _now()
@@ -168,9 +138,9 @@ def collect(
             stats["failed"] += 1
             continue
         size = image_size(content)
-        if size is None:
-            log.warning("portrait %s: %s is not a JPEG or PNG", pid, src)
-            stats["failed"] += 1
+        if size is None:  # "{}": no photo of this MP
+            manifest["checked"][pid] = _now()
+            stats["none"] += 1
             continue
         ext = "png" if content.startswith(b"\x89PNG") else "jpg"
         key = f"{PREFIX}{pid}.{ext}"

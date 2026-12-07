@@ -87,8 +87,11 @@ free month).
 `just archive portraits` keeps every MP's official portrait from
 eduskunta.fi in the same bucket, so the site can show its own copy instead
 of linking to eduskunta.fi. Each MP in the open data's `MemberOfParliament`
-table (about 2,700 since 1907) is looked up on their eduskunta.fi page,
-and the photo that page shows is stored as it is published:
+table (about 2,700 since 1907) is asked for at
+`https://www.eduskunta.fi/api/memberImages/{personId}/jpg`, where the MP's
+own eduskunta.fi page loads its photo from (590 by 866 pixels, about 360 KB,
+for the current MPs; `{}` for an MP without one). Each photo is stored as
+it is published:
 
 - `portraits/eduskunta/{personId}.jpg`, where `personId` is Eduskunta's
   HenkiloNro, the votes' `EdustajaHenkiloNumero` and our
@@ -102,13 +105,14 @@ and the photo that page shows is stored as it is published:
 `VAHTI_PORTRAITS_DIR`) for the site build, fetching only files that are
 new or changed.
 
-The first run is about 5,000 requests (a page and a photo for each MP, one
-a second), about an hour and a half. The nightly archive run then fetches
+The first run is about 2,700 requests (one for each MP, one a second),
+about 45 minutes. The nightly archive run then fetches
 only new MPs' photos.
 
-The credit, "Kuva: Eduskunta", is still to be checked against eduskunta.fi's
-terms for the photos: the site was down for maintenance on 7 December 2026,
-when this was written.
+Terms (eduskunta.fi/medialle, read 7 December 2026): "Kansanedustajien
+kuvia saa käyttää uutisia ja muuta tiedonvälitystä palvelevissa
+tarkoituksissa. Kuvaa julkaistaessa on ilmoitettava lähteenä Eduskunta."
+Hence the credit "Kuva: Eduskunta" beside each photo.
 
 ## What it does not cover
 

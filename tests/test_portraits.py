@@ -22,22 +22,6 @@ def test_image_size():
     assert portraits.image_size(b"<html>") is None
 
 
-def test_portrait_url_prefers_og_image_then_the_persons_number():
-    page = "https://www.eduskunta.fi/FI/kansanedustajat/Sivut/1432.aspx"
-    og = (
-        '<meta property="og:image" content="/FI/kansanedustajat/PublishingImages/A-B-web-1432.jpg">'
-    )
-    assert portraits.portrait_url(og, page, "1432").endswith("/PublishingImages/A-B-web-1432.jpg")
-    imgs = (
-        '<img src="/_layouts/logo.png"><img src="/x/Other-web-14320.jpg">'
-        '<img src="/FI/kansanedustajat/PublishingImages/Nimi-web-1432.jpg?w=300">'
-    )
-    assert portraits.portrait_url(imgs, page, "1432").startswith(
-        "https://www.eduskunta.fi/FI/kansanedustajat/PublishingImages/Nimi-web-1432.jpg"
-    )
-    assert portraits.portrait_url('<img src="/_layouts/logo.png">', page, "1432") is None
-
-
 def make_client(routes: dict[str, tuple[int, bytes, str]], seen: list[str]) -> PoliteClient:
     def handler(request: httpx.Request) -> httpx.Response:
         url = str(request.url)
@@ -53,22 +37,20 @@ def make_client(routes: dict[str, tuple[int, bytes, str]], seen: list[str]) -> P
 
 
 def test_collect_stores_photos_and_the_manifest():
-    page = portraits.PAGE.format
-    photo = "https://www.eduskunta.fi/FI/kansanedustajat/PublishingImages/A-web-1.jpg"
+    image = portraits.IMAGE.format
     routes = {
-        page(id="1"): (200, f'<img src="{photo}">'.encode(), "text/html"),
-        photo: (200, jpeg(300, 400), "image/jpeg"),
-        page(id="2"): (200, b"<html><p>no photo</p></html>", "text/html"),
+        image(id="1"): (200, jpeg(590, 866), "image/jpg"),
+        image(id="2"): (200, b"{}", "image/jpg"),  # what eduskunta.fi sends for no photo
     }
     s3, seen = FakeS3(), []
     with make_client(routes, seen) as client:
         stats = portraits.collect(client, s3, "bucket", ["1", "2", "3"])
     assert stats == {"new": 1, "held": 0, "none": 2, "failed": 0}
-    assert s3.objects["portraits/eduskunta/1.jpg"] == jpeg(300, 400)
+    assert s3.objects["portraits/eduskunta/1.jpg"] == jpeg(590, 866)
     manifest = json.loads(s3.objects[portraits.MANIFEST_KEY])
-    assert manifest["credit"] == portraits.CREDIT
+    assert manifest["credit"] == "Kuva: Eduskunta"
     entry = manifest["people"]["1"]
-    assert (entry["width"], entry["height"], entry["source_url"]) == (300, 400, photo)
+    assert (entry["width"], entry["height"], entry["source_url"]) == (590, 866, image(id="1"))
     assert set(manifest["checked"]) == {"2", "3"}
 
     # The next run fetches nothing: held, or checked recently.
@@ -78,11 +60,11 @@ def test_collect_stores_photos_and_the_manifest():
     assert again == {"new": 0, "held": 1, "none": 2, "failed": 0}
     assert seen == []
 
-    # After RECHECK_DAYS a page without a photo is looked at again.
+    # After RECHECK_DAYS an MP without a photo is asked for again.
     later = dt.date.today() + dt.timedelta(days=portraits.RECHECK_DAYS + 1)
     with make_client(routes, seen) as client:
         portraits.collect(client, s3, "bucket", ["2"], today=later)
-    assert seen and seen[-1] == page(id="2")
+    assert seen and seen[-1] == image(id="2")
 
 
 def test_member_ids_pages_through_the_open_data():
