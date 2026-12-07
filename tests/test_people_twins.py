@@ -102,6 +102,20 @@ def test_twins_across_county_municipality_and_eduskunta(tmp_path):
     assert left == {a2, k1, k2, j1, t1, t2, v1, v2, p1, p2}
     slug = db.execute("SELECT slug FROM person WHERE id = ?", (a2,)).fetchone()[0]
     assert slug == "aarno-jarvinen"
+    # The address that went away is kept, so the site can redirect it.
+    old = db.execute(
+        "SELECT value FROM person_identifier WHERE person_id = ? AND scheme = 'slug'", (a2,)
+    ).fetchall()
+    assert [r[0] for r in old] == [
+        "aarno-jarvinen-"
+        + db.execute("SELECT uuid FROM person WHERE id = ?", (a2,)).fetchone()[0][:8]
+    ]
+    # A new namesake does not take a redirected address.
+    new = _person(db, ("ballot:pirha", "aarno jarvinen"), "Aarno", "Järvinen", "ballot")
+    assert db.execute("SELECT slug FROM person WHERE id = ?", (new,)).fetchone()[0] != old[0][0]
+    db.execute("DELETE FROM person_identifier WHERE person_id = ?", (new,))
+    db.execute("DELETE FROM person_name WHERE person_id = ?", (new,))
+    db.execute("DELETE FROM person WHERE id = ?", (new,))
     assert people.find_person(db, "ballot:keusote:aarno jarvinen") == a2
     assert people.find_person(db, "ballot:pirha:aleksi jantti") == j1
     assert people_twins.find(db, COUNTY_OF) == ([], [])
