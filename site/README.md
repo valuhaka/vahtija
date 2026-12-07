@@ -43,9 +43,9 @@ Every page has Open Graph and Twitter card tags (`socialMeta` in
 `src/render/layout.ts`), with absolute URLs on the site's address (`[tool.vahti] site` in the
 repository's `pyproject.toml`, read by `src/origin.ts`), so links
 shared on WhatsApp, LinkedIn, X and the like show a preview. The image,
-`static/og/levels.png` (1200×630), is Vahti's mascot with the three levels' own
-figures scattered around it, taken from the live level pages: Eduskunta's hall, the county
-councils' map and the municipalities' map. They carry no words, so one image
+`static/og/levels.png` (1200×630), is Vahti's mascot with two of the site's own
+figures, taken from the live level pages: Eduskunta's hall and the
+municipalities' map. They carry no words, so one image
 serves every language (WhatsApp skips images over about 300 KB). Make it
 again after the councils change, with Playwright installed:
 `just site og` (or `NODE_PATH=$(npm root -g) node scripts/og-images.cjs`).

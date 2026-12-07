@@ -1,8 +1,8 @@
 /**
  * Makes the link preview image, static/og/levels.png: a transparent 1200×630 picture of
- * Vahti's mascot and the three levels scattered around it, each the site's own figure taken from its
- * level page: Eduskunta's hall, the wellbeing services counties with each
- * council's block, and the municipalities coloured by their largest party.
+ * Vahti's mascot with two of the site's own figures, each taken from its
+ * level page: Eduskunta's hall, and the municipalities coloured by their
+ * largest party.
  * The figures carry no words, so one image serves every language. Commit it.
  *
  *   NODE_PATH=$(npm root -g) node scripts/og-images.cjs [origin]
@@ -28,15 +28,14 @@ const STYLE = readFileSync(join(__dirname, '..', 'static', 'style.css'), 'utf8')
 /** Each level page and the figure on it, left to right. */
 const LEVELS = [
   ['eduskunta', 'figure.seat-figure.hall'],
-  ['hyvinvointialueet', 'figure.seat-figure.counties'],
   ['kunnat', 'figure.seat-figure.municipalities'],
 ];
 
 const LOGO = readFileSync(join(__dirname, '..', 'static', 'logo.svg'), 'utf8');
 
 /**
- * The frame: Vahti's mascot and name, and the three figures scattered around
- * it, each tilted a little: the hall above, the county map below it, the municipalities right.
+ * The frame: Vahti's mascot and name, then the two figures, each tilted a
+ * little: the hall in the middle, the municipalities on the right.
  */
 const frame = (figures) => `<!doctype html>
 <html lang="fi"><head><meta charset="utf-8"><style>${STYLE}</style><style>
@@ -46,18 +45,17 @@ body { position: relative; background: transparent; }
 .brand svg { width: 200px; height: 200px; display: block; }
 .brand-name { font-size: 76px; color: #8a9297; }
 .card { position: absolute; }
+.card.hall { left: 330px; top: 170px; transform: rotate(-4deg); }
 .card .seat-figure { margin: 0 !important; padding: 0 !important; width: auto !important; max-width: none !important; }
+.card .seat:not(.board) { stroke: none !important; }
 .card svg { display: block; margin: 0 !important; max-width: none !important; }
-.card.hall { left: 290px; top: 140px; transform: rotate(-4deg); }
-.card.hall svg { width: 380px !important; height: auto !important; }
-.card.counties { left: 700px; top: 225px; transform: rotate(5deg); }
-.card.municipalities { left: 925px; top: 25px; transform: rotate(-5deg); }
-.card.counties svg { width: auto !important; height: 370px !important; }
-.card.municipalities svg { width: auto !important; height: 420px !important; }
+.card.hall svg { width: 470px !important; height: auto !important; }
+.card.municipalities { left: 845px; top: 35px; transform: rotate(-5deg); }
+.card.municipalities svg { width: auto !important; height: 540px !important; }
 </style></head>
 <body>
 <div class="brand">${LOGO}<span class="brand-name">Vahti</span></div>
-${figures.map((f, i) => `<div class="card ${['hall', 'counties', 'municipalities'][i]}">${f}</div>`).join('\n')}
+${figures.map((f, i) => `<div class="card ${['hall', 'municipalities'][i]}">${f}</div>`).join('\n')}
 </body></html>`;
 
 (async () => {

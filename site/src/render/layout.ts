@@ -335,8 +335,8 @@ export { SITE_ORIGIN };
 export const HSTS = 'max-age=31536000';
 
 /**
- * The link preview image: 1200×630, the three levels' figures side by side
- * with the mascot (Eduskunta's hall, the county councils, the municipalities). They carry no
+ * The link preview image: 1200×630, the mascot and two of the levels' figures
+ * with the mascot (Eduskunta's hall and the municipalities). They carry no
  * words, so every language shares it. Kept small (well under WhatsApp's
  * ~300 KB) in static/og/; see the site README for how to make it again.
  */
@@ -347,7 +347,7 @@ const OG_LOCALES: Record<Locale, string> = { fi: 'fi_FI', sv: 'sv_FI', en: 'en_G
 
 /**
  * Open Graph and Twitter card tags, so a shared link shows the page's title,
- * the site's tagline and a picture of the three levels.
+ * the site's tagline and a picture of the mascot and the levels.
  */
 function socialMeta(locale: Locale, title: string, path: string, description: string): SafeHtml {
   const t = getDictionary(locale).site;

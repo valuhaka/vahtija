@@ -6,7 +6,7 @@ export const en: Dictionary = {
     name: 'Vahti',
     tagline: 'How decision-makers vote in Parliament, wellbeing services counties and municipalities',
     previewAlt:
-      'Parliament’s seats by party, the wellbeing services county councils, and each municipality’s largest party on the map.',
+      'Parliament’s seats by party, and each municipality’s largest party on the map.',
   },
   seo: {
     website: 'Vahti collects the votes in Finland’s Parliament, wellbeing services counties and municipalities from their minutes, and who voted how.',
