@@ -241,7 +241,21 @@ def main(argv: list[str] | None = None) -> int:
     pp = sub.add_parser("portraits", help="MPs' official portraits from eduskunta.fi")
     pp.add_argument("ids", nargs="*", help="personIds (default: every MP in the open data)")
     pp.add_argument("--refresh", action="store_true", help="fetch again those already held")
+    pl = sub.add_parser("portraits-pull", help="copy the portraits to a local folder (site build)")
+    pl.add_argument(
+        "--dir",
+        type=Path,
+        default=Path(os.environ.get("VAHTI_PORTRAITS_DIR", "data/portraits")),
+        help="default data/portraits, or VAHTI_PORTRAITS_DIR",
+    )
     args, extra = p.parse_known_args(argv)
+    if args.command == "portraits-pull" and not extra:
+        from . import portraits
+
+        s3, bucket = r2_client()
+        stats = portraits.pull(s3, bucket, args.dir)
+        print(f"portraits: {stats['fetched']} fetched, {stats['kept']} unchanged, in {args.dir}")
+        return 0
     if args.command == "run":
         return run(args, extra)
     if args.command == "portraits" and not extra:

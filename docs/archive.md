@@ -98,6 +98,10 @@ and the photo that page shows is stored as it is published:
   credit line to show (`credit`). Anyone without an entry has no photo.
   Pages without one are looked at again after 90 days.
 
+`just archive portraits-pull` copies them to `data/portraits/` (or
+`VAHTI_PORTRAITS_DIR`) for the site build, fetching only files that are
+new or changed.
+
 The first run is about 5,000 requests (a page and a photo for each MP, one
 a second), about an hour and a half. The nightly archive run then fetches
 only new MPs' photos.

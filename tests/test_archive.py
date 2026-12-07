@@ -49,7 +49,15 @@ class FakeS3:
                 s3.calls.append(f"list {Prefix}")
                 keys = sorted(k for k in s3.objects if k.startswith(Prefix))
                 for i in range(0, max(len(keys), 1), 2):  # two to a page
-                    yield {"Contents": [{"Key": k} for k in keys[i : i + 2]]} if keys else {}
+                    yield (
+                        {
+                            "Contents": [
+                                {"Key": k, "Size": len(s3.objects[k])} for k in keys[i : i + 2]
+                            ]
+                        }
+                        if keys
+                        else {}
+                    )
 
         return Pages()
 

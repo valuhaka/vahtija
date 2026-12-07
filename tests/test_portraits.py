@@ -100,3 +100,14 @@ def test_member_ids_pages_through_the_open_data():
     assert base
     with make_client(routes, []) as client:
         assert portraits.member_ids(client, per_page=2) == ["00", "01", "10", "11"]
+
+
+def test_pull_copies_portraits_and_skips_unchanged(tmp_path):
+    s3 = FakeS3()
+    s3.objects["portraits/eduskunta/1.jpg"] = jpeg(300, 400)
+    s3.objects["portraits/eduskunta/manifest.json"] = b"{}"
+    s3.objects["raw/pirha/x.pdf"] = b"not a portrait"
+    assert portraits.pull(s3, "bucket", tmp_path) == {"fetched": 2, "kept": 0}
+    assert (tmp_path / "eduskunta" / "1.jpg").read_bytes() == jpeg(300, 400)
+    assert not (tmp_path / "pirha").exists()
+    assert portraits.pull(s3, "bucket", tmp_path) == {"fetched": 1, "kept": 1}

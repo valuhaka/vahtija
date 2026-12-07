@@ -20,3 +20,7 @@ status:
 # MPs' official portraits from eduskunta.fi (personIds, or every MP; --refresh)
 portraits *args: _contact
     uv run vahti-archive portraits "$@"
+
+# Copy the bucket's portraits to data/portraits/ (or VAHTI_PORTRAITS_DIR) for the site build
+portraits-pull *args:
+    uv run vahti-archive portraits-pull "$@"

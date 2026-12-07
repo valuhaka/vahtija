@@ -24,6 +24,7 @@ import logging
 import re
 import struct
 from collections.abc import Iterable
+from pathlib import Path
 from urllib.parse import urljoin
 
 from selectolax.lexbor import LexborHTMLParser as HTMLParser
@@ -194,4 +195,30 @@ def collect(
             save_manifest(s3, bucket, manifest)
         log.info("portrait %s: %s (%dx%d), %d of %d", pid, src, *size, n, len(ids))
     save_manifest(s3, bucket, manifest)
+    return stats
+
+
+def pull(s3, bucket: str, dest: Path) -> dict:
+    """Copy the bucket's ``portraits/`` folder to ``dest`` (for the site
+    build: data/portraits/), fetching only files missing or changed here.
+    The manifest is always fetched again. Returns counts."""
+    stats = {"fetched": 0, "kept": 0}
+    pages = s3.get_paginator("list_objects_v2")
+    for page in pages.paginate(Bucket=bucket, Prefix="portraits/"):
+        for obj in page.get("Contents", []):
+            key = obj["Key"]
+            path = dest / key.removeprefix("portraits/")
+            if (
+                not key.endswith("manifest.json")
+                and path.exists()
+                and path.stat().st_size == obj["Size"]
+            ):
+                stats["kept"] += 1
+                continue
+            body = s3.get_object(Bucket=bucket, Key=key)["Body"].read()
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(path.suffix + ".part")
+            tmp.write_bytes(body)
+            tmp.replace(path)
+            stats["fetched"] += 1
     return stats
