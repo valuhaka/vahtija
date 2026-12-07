@@ -364,7 +364,8 @@ ${person.parties.map(
 </section>`;
 }
 
-function identitySection(person: Person, locale: Locale): SafeHtml {
+/** Other spellings of the name and the person's ids, as rows under the contact details. */
+function identityRows(person: Person, locale: Locale): SafeHtml {
   const p = getDictionary(locale).person;
   // Word order does not count: "Esimerkki Aino" is not another spelling of "Aino Esimerkki".
   const keyOf = (name: string) => foldName(name).split(' ').sort().join(' ');
@@ -376,16 +377,11 @@ function identitySection(person: Person, locale: Locale): SafeHtml {
     return true;
   });
   const eduskunta = person.identifiers.find((i) => i.scheme === 'eduskunta');
-  // A 'slug' is an old address of a merged person (it redirects here), not an id.
-  const others = person.identifiers.filter((i) => i.scheme !== 'eduskunta' && i.scheme !== 'slug');
-  return html`<section aria-labelledby="identity-heading">
-<h2 id="identity-heading">${p.identityHeading}</h2>
-<dl class="facts">
-${other.length > 0 && html`<div><dt>${p.alsoWritten}</dt><dd>${other.join(', ')}</dd></div>\n`}${
+  const others = person.identifiers.filter((i) => i.scheme !== 'eduskunta');
+  return html`${other.length > 0 && html`<div><dt>${p.alsoWritten}</dt><dd>${other.join(', ')}</dd></div>\n`}${
     eduskunta && html`<div><dt>${p.eduskuntaId}</dt><dd>${eduskunta.value}</dd></div>\n`
   }${others.map((i) => html`<div><dt>${i.scheme}</dt><dd>${i.value}</dd></div>\n`)}<div><dt>${p.vahtiId}</dt><dd><code>${person.uuid}</code></dd></div>
-</dl>
-</section>`;
+`;
 }
 
 export function renderPerson(locale: Locale, data: PersonData): string {
@@ -418,12 +414,11 @@ ${
 ${party && html`<p>${party}</p>`}
 ${former.length > 0 && html`<p class="muted">${p.formerParties}: ${former.map((f, i) => html`${i > 0 ? ', ' : ''}<a href="${partyPath(locale, f.party.slug)}">${partyName(f.party, locale)}</a>${f.until ? ` (${formatDate(f.until, locale)})` : ''}`)}</p>`}
 ${headlineSeats(person).map((s) => html`<p>${seatSummary(s, locale)}</p>\n`)}</div>
-${(contact.length > 0 || sites.length > 0) &&
-  html`<dl class="contact" aria-label="${p.contact}">
+<dl class="contact" aria-label="${p.contact}">
 ${[...contact, ...sites].map(
   (l) =>
     html`<div><dt>${linkLabel(l, locale)}</dt><dd><a href="${currentUrl(l.url)}"${l.kind === 'email' || l.kind === 'phone' ? '' : html` rel="external"`}>${l.label ?? l.url}</a></dd></div>\n`,
-)}</dl>`}
+)}${identityRows(person, locale)}</dl>
 </section>
 ${columns(votesSection(ballots, locale, `${person.display_name}: ${p.votesHeading}`), seatsSection(person, ballots, locale))}
 <details class="more">
@@ -431,7 +426,6 @@ ${columns(votesSection(ballots, locale, `${person.display_name}: ${p.votesHeadin
 ${about.length > 0 && html`<dl class="facts">
 ${about.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>\n`)}</dl>`}
 ${partiesSection(person, locale)}
-${identitySection(person, locale)}
 </details>`;
 
   const shownParty = personParty(person);

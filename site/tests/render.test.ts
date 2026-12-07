@@ -662,7 +662,9 @@ describe('representative page', () => {
     assert.match(page, /<td>Kansallisen kokoomuksen eduskuntaryhmä<\/td>/);
     assert.doesNotMatch(page, /Parliamentary Group/);
     assert.match(page, /<dt>Kirjoitettu myös<\/dt><dd>Maria Esimerkki<\/dd>/);
-    assert.match(page, /<dt>Eduskunnan henkilönumero<\/dt><dd>9001<\/dd>/);
+    // The ids sit under the contact details, not in the folded box.
+    assert.match(page, /<dl class="contact"[^>]*>[\s\S]*<dt>Eduskunnan henkilönumero<\/dt><dd>9001<\/dd>[\s\S]*<\/dl>\n<\/section>/);
+    assert.doesNotMatch(page, /identity-heading/);
     assert.match(page, /<code>6f1c1a52-0000-5000-8000-000000000007<\/code>/);
     assert.match(page, /ensimmäinen ja viimeinen havaittu äänestys/);
     assert.doesNotMatch(page, /class="mock-note"/);
@@ -828,9 +830,10 @@ describe('representative page', () => {
       // Members in one table: name, level, body, votes, attendance, with the party majority.
       assert.equal(page.match(/<table class="sortable party-members">/g)?.length, 1);
       assert.match(page, /<th scope="col" data-type="text">Nimi<\/th>\n<th scope="col" data-type="number">Taso<\/th>\n<th scope="col" data-type="text">Alue<\/th>\n<th scope="col" class="num" data-type="number">Kirjatut äänestykset<sup class="recorded-tip">.*?<\/sup><\/th>\n<th scope="col" class="num" data-type="number">Läsnäolo<\/th>\n<th scope="col" class="num" data-type="number">Puolueen enemmistön kanssa<\/th>/);
-      assert.match(page, /<td data-sort="0">Eduskunta<\/td>\n<td><a href="\/eduskunta\/">Eduskunta<\/a><\/td>/);
-      assert.match(page, /<td data-sort="Oja Olli">Olli Oja<\/td>\n<td data-sort="0">Eduskunta<\/td>/);
-      assert.match(page, /<td data-sort="1">Hyvinvointialue<\/td>\n<td><a href="\/pirha\/">Pirkanmaan hyvinvointialue<\/a><\/td>/);
+      // Descending puts Eduskunta first, then counties, then municipalities.
+      assert.match(page, /<td data-sort="3">Eduskunta<\/td>\n<td><a href="\/eduskunta\/">Eduskunta<\/a><\/td>/);
+      assert.match(page, /<td data-sort="Oja Olli">Olli Oja<\/td>\n<td data-sort="3">Eduskunta<\/td>/);
+      assert.match(page, /<td data-sort="2">Hyvinvointialue<\/td>\n<td><a href="\/pirha\/">Pirkanmaan hyvinvointialue<\/a><\/td>/);
       assert.match(page, /<td class="num" data-label="[^"]+" data-sort="\d+">\d+<\/td>\n<td class="num" data-label="[^"]+" data-sort="[\d.]+">\d+ %<\/td>/);
       assert.doesNotMatch(page, /id="group-0"/);
       // A content page: breadcrumbs only for search engines, share and report at the end.
@@ -844,7 +847,7 @@ describe('representative page', () => {
       const sv = renderParty('sv', kokPage);
       assert.match(sv, /<h1 id="party-heading">Samlingspartiet<\/h1>/);
       assert.match(sv, /<p>SAML<\/p>/);
-      assert.match(sv, /<td data-sort="0">Riksdagen<\/td>\n<td><a href="\/sv\/eduskunta\/">Riksdagen<\/a><\/td>/);
+      assert.match(sv, /<td data-sort="3">Riksdagen<\/td>\n<td><a href="\/sv\/eduskunta\/">Riksdagen<\/a><\/td>/);
     });
 
     it('lists the parties in a sortable table', () => {

@@ -62,7 +62,7 @@ function membersSection(data: PartyData, locale: Locale): SafeHtml {
 <td data-sort="${familyFirst(m.name)}">${m.slug ? html`<a href="${personPath(locale, m.slug)}">${m.name}</a>` : m.name}${
       m.bodies && m.bodies.length > 0 && html` <span class="muted member-bodies">(${m.bodies.map((b) => localisedName(b, locale).toLowerCase()).join(', ')})</span>`
     }</td>
-<td data-sort="${level ? LEVELS.indexOf(level) : 9}">${levelName}</td>
+<td data-sort="${level ? LEVELS.length - LEVELS.indexOf(level) : 0}">${levelName}</td>
 <td>${g.organisation_slug ? html`<a href="${regionPath(locale, g.organisation_slug)}">${org}</a>` : org}</td>
 <td class="num" data-label="${q.votes}" data-sort="${b?.votes ?? 0}">${b ? formatNumber(b.votes, locale) : ''}</td>
 <td class="num" data-label="${p.attendance}" data-sort="${b && b.votes > 0 ? b.present / b.votes : -1}">${shareText(b?.present ?? 0, b?.votes ?? 0, locale)}</td>

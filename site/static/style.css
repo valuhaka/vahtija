@@ -3766,50 +3766,20 @@ main.content-page > :first-child {
 
 /*
  * A table and its search as one element (tablePanel): the filters are the
- * top bar, the table folds under them, and "Show all" is the bottom bar.
+ * table's top bar, left-aligned over it; the table folds and fades like
+ * every long table, with "Show all" under it.
  */
-.table-panel {
-  border: 1px solid var(--rule-strong);
-  border-radius: 4px;
-  background: var(--page);
-}
 .table-panel .vote-filters {
   justify-content: flex-start;
   margin: 0;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--rule);
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--rule-strong);
 }
 .table-panel .vote-filters input[type='search'] {
   flex: 1 1 220px;
 }
 .table-panel .vote-filters output {
   margin-left: auto;
-}
-.table-panel .peek > .scroll {
-  padding: 0 16px;
-}
-.table-panel .peek.is-folded {
-  -webkit-mask-image: none;
-  mask-image: none;
-}
-.table-panel .peek.is-folded > .scroll {
-  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
-  mask-image: linear-gradient(to bottom, #000 60%, transparent);
-}
-.table-panel .peek-toggle {
-  width: 100%;
-  margin: 0;
-  border: 0;
-  border-top: 1px solid var(--rule);
-  border-radius: 0 0 4px 4px;
-  background: transparent;
-}
-.table-panel .peek-toggle:hover {
-  background: var(--rule);
-}
-.table-panel thead th:first-child,
-.table-panel td:first-child {
-  padding-left: 0;
 }
 
 /* The share and report buttons at the end of a content page: one size and shape. */
@@ -3851,16 +3821,16 @@ main.content-page > :first-child {
   gap: 12px;
 }
 @media (max-width: 720px) {
-  .table-panel .vote-filters {
-    padding: 10px 12px;
-  }
   .table-panel .vote-filters input[type='search'] {
     flex: 1 1 100%;
   }
   .table-panel .vote-filters output {
     margin-left: 0;
   }
-  .table-panel .peek > .scroll {
-    padding: 0 12px;
-  }
+}
+
+/* A person's ids under their contact details: the long Vahti id in a small monospace. */
+.contact code {
+  font-size: 0.8125rem;
+  word-break: break-all;
 }
