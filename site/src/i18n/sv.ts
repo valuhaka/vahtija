@@ -5,7 +5,7 @@ export const sv: Dictionary = {
   site: {
     name: 'Vahti',
     tagline: 'Hur beslutsfattarna röstar i riksdagen, välfärdsområdena och kommunerna',
-    previewAlt: 'Vahtis startsida: Hur röstar dina beslutsfattare? Riksdagen, välfärdsområden, kommuner, partier och ledamöter.',
+    previewAlt: 'Riksdagens platser efter parti och kommunernas största partier på kartan.',
   },
   seo: {
     website: 'Vahti samlar omröstningarna i riksdagen, välfärdsområdena och kommunerna ur protokollen, och vem som röstade hur.',
@@ -29,6 +29,7 @@ export const sv: Dictionary = {
     people: 'Ledamöter',
     parties: 'Partier',
     about: 'Om',
+    search: 'Sök',
   },
   theme: {
     toDark: 'Mörkt läge',
@@ -295,7 +296,6 @@ export const sv: Dictionary = {
     filterPeople: 'Avgränsa ledamöter',
     fromMinutesNote: 'Profilen är sammanställd av namnen i protokollen. Namn skrivs på olika sätt, så personer med samma namn kan ha slagits ihop eller samma person delats i två.',
     officialName: 'Fullständigt namn',
-    aboutHeading: 'Uppgifter',
     born: 'Född',
     homeMunicipality: 'Hemkommun',
     profession: 'Yrke',
@@ -306,7 +306,7 @@ export const sv: Dictionary = {
     ballotDates: 'När uppdraget härletts ur omröstningar är tiden den första och sista omröstning som setts.',
     identityHeading: 'Namn och id',
     alsoWritten: 'Skrivs också',
-    vahtiId: 'Vahti-id',
+    vahtiId: 'Vahtija-id',
     eduskuntaId: 'Riksdagens person-id',
     phone: 'Telefon',
     official: 'Profil',
@@ -335,6 +335,7 @@ export const sv: Dictionary = {
     voteCount: 'Registrerade omröstningar',
     attendance: 'Närvaro',
     partyLine: 'I linje med partiet',
+    days: 'Dagar i uppdraget',
     votesHeading: 'Registrerade omröstningar',
     votesIntro:
       'Varje omröstning där personen var ledamot, och hur hen röstade. Varje rad länkar till protokollet.',
@@ -582,6 +583,24 @@ export const sv: Dictionary = {
     none: 'Inga träffar.',
     more: 'Visa fler',
     unavailable: 'Sökningen är inte tillgänglig just nu.',
+  },
+  siteSearch: {
+    placeholder: 'Sök sidor, partier och ledamöter',
+    /** The first row of the header's search; {q} is what was typed. */
+    allVotes: 'Sök i alla omröstningar efter ”{q}”',
+    none: 'Inga träffar',
+  },
+  searchPage: {
+    title: 'Sök',
+    description: 'Sök i Vahtis omröstningar, partier och ledamöter.',
+    filters: 'Filter',
+    allParties: 'Alla partier',
+    anySide: 'Alla ståndpunkter',
+    allLevels: 'Alla nivåer',
+    allPlaces: 'Alla platser',
+    from: 'Från',
+    to: 'Till',
+    reset: 'Rensa filtren',
   },
   report: {
     link: 'Rapportera ett fel',

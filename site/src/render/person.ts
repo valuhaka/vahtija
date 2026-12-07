@@ -6,6 +6,7 @@ import { levelOf, LEVELS } from '../levels.ts';
 import type { Choice, Party, PartySpan, Person, PersonBallot, PersonLink, PersonSeat } from '../db/index.ts';
 import { html, raw, type SafeHtml } from './html.ts';
 import { peek } from './card-table.ts';
+import { personCharts } from './person-charts.ts';
 import { recordedTip } from './recorded.ts';
 import { columns, contentPage, tablePanel } from './content-page.ts';
 import { absolute, layout, meetingPath, partyPath, peoplePath, personPath, regionPath } from './layout.ts';
@@ -21,6 +22,8 @@ export interface PersonData {
   ballots: readonly PersonBallot[];
   /** Their photo, when we have one (src/portraits.ts). */
   portrait?: Portrait | null;
+  /** Their current party's logo, when the site has one (scripts/build.ts partyLogo). */
+  logo?: string | null;
 }
 
 /**
@@ -83,6 +86,7 @@ function constituency(seat: PersonSeat, locale: Locale): string | null {
 
 function period(row: { starts_on: string | null; ends_on: string | null }, locale: Locale): string {
   const day = (d: string | null) => (d ? formatDate(d, locale) : '');
+  if (!row.starts_on && !row.ends_on) return '';
   return `${day(row.starts_on)}–${day(row.ends_on)}`;
 }
 
@@ -182,6 +186,12 @@ function headlineSeats(person: Person): PersonSeat[] {
   return main.length > 0 ? main : current.slice(0, 1);
 }
 
+/** Where the person sits now, for the site search: their first main seat's organisation ("Tampere", "Eduskunta"). */
+export function personPlace(person: Person, locale: Locale): string | null {
+  const seat = headlineSeats(person)[0];
+  return seat ? organisationName(seat, locale) : null;
+}
+
 /** Share of `part` in `whole` as a whole percent, or empty with no data. */
 function percent(part: number, whole: number, locale: Locale): string {
   return whole === 0 ? '' : `${formatNumber(Math.round((100 * part) / whole), locale)} %`;
@@ -194,6 +204,12 @@ function percent(part: number, whole: number, locale: Locale): string {
  */
 export function currentUrl(url: string): string {
   return url.replace(/^https:\/\/www\.eduskunta\.fi\/FI\/kansanedustajat\/Sivut\/(\d+)\.aspx$/, 'https://www.eduskunta.fi/kansanedustajat-ja-toimielimet/kansanedustajat/$1');
+}
+
+/** A link's text: an Eduskunta profile in full, at its current address; others by their label. */
+function linkText(link: PersonLink): string {
+  const url = currentUrl(link.url);
+  return url.startsWith('https://www.eduskunta.fi/') ? url : (link.label ?? link.url);
 }
 
 function linkLabel(link: PersonLink, locale: Locale): string {
@@ -305,10 +321,22 @@ function seatFigures(cast: readonly PersonBallot[] | null, locale: Locale): [str
   ];
 }
 
-function seatsSection(person: Person, ballots: readonly PersonBallot[], locale: Locale): SafeHtml | false {
+/**
+ * Days in the seat: from its start to its end, or to `today` while it is
+ * open; empty when the start is not known. Person pages are rendered on
+ * request (src/pages.ts), so an open seat's count is the day's.
+ */
+export function seatDays(seat: Pick<PersonSeat, 'starts_on' | 'ends_on'>, today: string, locale: Locale): string {
+  if (!seat.starts_on) return '';
+  const end = seat.ends_on ?? today;
+  const days = Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${seat.starts_on}T00:00:00Z`)) / 86_400_000);
+  return Number.isFinite(days) && days >= 0 ? formatNumber(days, locale) : '';
+}
+
+function seatsSection(person: Person, ballots: readonly PersonBallot[], locale: Locale, today = new Date().toISOString().slice(0, 10)): SafeHtml | false {
   const p = getDictionary(locale).person;
   if (person.seats.length === 0) return false;
-  const figureLabels = [p.voteCount, p.attendance, p.partyLine];
+  const figureLabels = [p.voteCount, p.attendance, p.partyLine, p.days];
   const row = (s: PersonSeat) => {
     const org = organisationName(s, locale);
     const body = bodyName(s, locale);
@@ -320,7 +348,7 @@ function seatsSection(person: Person, ballots: readonly PersonBallot[], locale: 
 <td>${constituency(s, locale) ?? ''}</td>
 <td>${s.party ? html`<a href="${partyPath(locale, s.party.slug)}">${partyAbbreviation(s.party, locale)}</a>` : ''}</td>
 <td${s.source === 'ballots' ? html` title="${p.ballotDates}"` : ''}>${period(s, locale)}</td>
-${seatFigures(seatBallots(s, ballots), locale).map((v, i) => html`<td class="num" data-label="${figureLabels[i]}">${v}</td>`)}
+${[...seatFigures(seatBallots(s, ballots), locale), seatDays(s, today, locale)].map((v, i) => html`<td class="num" data-label="${figureLabels[i]}">${v}</td>`)}
 </tr>
 `;
   };
@@ -329,7 +357,7 @@ ${seatFigures(seatBallots(s, ballots), locale).map((v, i) => html`<td class="num
 <div class="scroll">
 <table class="person-seats">
 <thead>
-<tr><th scope="col">${p.body}</th><th scope="col">${p.role}</th><th scope="col">${p.constituency}</th><th scope="col">${p.party}</th><th scope="col">${p.period}</th><th scope="col" class="num">${p.voteCount}${recordedTip(locale, 'table')}</th><th scope="col" class="num">${p.attendance}</th><th scope="col" class="num">${p.partyLine}</th></tr>
+<tr><th scope="col">${p.body}</th><th scope="col">${p.role}</th><th scope="col">${p.constituency}</th><th scope="col">${p.party}</th><th scope="col">${p.period}</th><th scope="col" class="num">${p.voteCount}${recordedTip(locale, 'table')}</th><th scope="col" class="num">${p.attendance}</th><th scope="col" class="num">${p.partyLine}</th><th scope="col" class="num">${p.days}</th></tr>
 </thead>
 <tbody>
 ${person.seats.map(row)}</tbody>
@@ -380,7 +408,7 @@ function identityRows(person: Person, locale: Locale): SafeHtml {
   const others = person.identifiers.filter((i) => i.scheme !== 'eduskunta');
   return html`${other.length > 0 && html`<div><dt>${p.alsoWritten}</dt><dd>${other.join(', ')}</dd></div>\n`}${
     eduskunta && html`<div><dt>${p.eduskuntaId}</dt><dd>${eduskunta.value}</dd></div>\n`
-  }${others.map((i) => html`<div><dt>${i.scheme}</dt><dd>${i.value}</dd></div>\n`)}<div><dt>${p.vahtiId}</dt><dd><code>${person.uuid}</code></dd></div>
+  }${others.map((i) => html`<div><dt>${i.scheme}</dt><dd>${i.value}</dd></div>\n`)}<div><dt>${p.vahtiId}</dt><dd class="vahtija-id">${person.uuid}</dd></div>
 `;
 }
 
@@ -389,7 +417,8 @@ export function renderPerson(locale: Locale, data: PersonData): string {
   const p = t.person;
   const { person, ballots } = data;
   const fullName = person.given_names ? `${person.given_names} ${person.family_name}` : null;
-  const party = partyLabel(personParty(person), locale);
+  const shownParty = personParty(person);
+  const party = partyLabel(shownParty, locale);
   const former = formerParties(person);
   const contact = person.links.filter((l) => l.kind === 'email' || l.kind === 'phone');
   const sites = person.links.filter((l) => l.kind !== 'email' && l.kind !== 'phone');
@@ -413,22 +442,24 @@ ${
 <h1 id="person-heading">${person.display_name}</h1>
 ${party && html`<p>${party}</p>`}
 ${former.length > 0 && html`<p class="muted">${p.formerParties}: ${former.map((f, i) => html`${i > 0 ? ', ' : ''}<a href="${partyPath(locale, f.party.slug)}">${partyName(f.party, locale)}</a>${f.until ? ` (${formatDate(f.until, locale)})` : ''}`)}</p>`}
-${headlineSeats(person).map((s) => html`<p>${seatSummary(s, locale)}</p>\n`)}</div>
+${headlineSeats(person).map((s) => html`<p>${seatSummary(s, locale)}</p>\n`)}${
+  about.length > 0 && html`<dl class="facts">
+${about.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>\n`)}</dl>`
+}</div>
+<div class="hero-side">
+${data.logo && shownParty && html`<a class="person-party-logo" href="${partyPath(locale, shownParty.slug)}"><img src="${data.logo}" alt="${t.party.logo}: ${partyName(shownParty, locale)}"></a>`}
 <dl class="contact" aria-label="${p.contact}">
 ${[...contact, ...sites].map(
   (l) =>
-    html`<div><dt>${linkLabel(l, locale)}</dt><dd><a href="${currentUrl(l.url)}"${l.kind === 'email' || l.kind === 'phone' ? '' : html` rel="external"`}>${l.label ?? l.url}</a></dd></div>\n`,
+    html`<div><dt>${linkLabel(l, locale)}</dt><dd><a href="${currentUrl(l.url)}"${l.kind === 'email' || l.kind === 'phone' ? '' : html` rel="external"`}>${linkText(l)}</a></dd></div>\n`,
 )}${identityRows(person, locale)}</dl>
+</div>
 </section>
-${columns(votesSection(ballots, locale, `${person.display_name}: ${p.votesHeading}`), seatsSection(person, ballots, locale))}
-<details class="more">
-<summary>${p.aboutHeading}</summary>
-${about.length > 0 && html`<dl class="facts">
-${about.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>\n`)}</dl>`}
-${partiesSection(person, locale)}
-</details>`;
+${columns(
+  votesSection(ballots, locale, `${person.display_name}: ${p.votesHeading}`),
+  html`${personCharts(ballots, locale)}${seatsSection(person, ballots, locale)}${partiesSection(person, locale)}`,
+)}`;
 
-  const shownParty = personParty(person);
   const seo = getDictionary(locale).seo;
   return contentPage({
     share: { url: absolute(personPath(locale, person.slug)), title: person.display_name },
@@ -482,7 +513,7 @@ function areaOf(seat: PersonSeat): string {
  * pages can link to /person/?q=<name>. The filters are hidden in the HTML
  * and shown by that script; without it the whole list is shown.
  */
-export function renderPeople(locale: Locale, people: readonly Person[]): string {
+export function renderPeople(locale: Locale, people: readonly Person[], ballotsOf: ReadonlyMap<number, readonly PersonBallot[]> = new Map()): string {
   const p = getDictionary(locale).person;
 
   const parties = new Map<string, Party>();
@@ -526,6 +557,17 @@ export function renderPeople(locale: Locale, people: readonly Person[]): string 
     ),
   })).filter((g) => g.options.length > 0);
 
+  /** Attendance and votes with the party majority over all the person's recorded votes: [sort key, text]; -1 sorts an empty one last. */
+  const shares = (cast: readonly PersonBallot[]): [number, string][] => {
+    const present = cast.filter((b) => b.choice !== 'absent');
+    const withParty = present.filter((b) => b.party_majority !== null);
+    const same = withParty.filter((b) => b.choice === b.party_majority).length;
+    return [
+      [cast.length > 0 ? present.length / cast.length : -1, percent(present.length, cast.length, locale)],
+      [withParty.length > 0 ? same / withParty.length : -1, percent(same, withParty.length, locale)],
+    ];
+  };
+
   const row = (person: Person) => {
     const party = personParty(person);
     const current = currentSeats(person).length > 0;
@@ -539,6 +581,7 @@ export function renderPeople(locale: Locale, people: readonly Person[]): string 
 <td>${party ? html`<a href="${partyPath(locale, party.slug)}"><abbr title="${partyName(party, locale)}">${partyAbbreviation(party, locale)}</abbr></a>` : ''}</td>
 <td>${headline.length > 0 ? headline.map((s, i) => html`${i > 0 && html`<br>`}${seatSummary(s, locale)}`) : html`<span class="muted">${p.former}</span>`}</td>
 <td data-sort="${person.ballot_count}" class="num">${formatNumber(person.ballot_count, locale)}</td>
+${shares(ballotsOf.get(person.id) ?? []).map(([sort, text], i) => html`<td data-sort="${sort}" class="num" data-label="${[p.attendance, p.partyLine][i]}">${text}</td>`)}
 </tr>
 `;
   };
@@ -583,6 +626,8 @@ ${byName(districts, (d) => d).map(([value, d]) => html`<option value="${value}">
 <th scope="col" data-type="text">${p.party}</th>
 <th scope="col" data-type="text">${p.where}</th>
 <th scope="col" data-type="number">${p.voteCount}${recordedTip(locale, 'table')}</th>
+<th scope="col" data-type="number">${p.attendance}</th>
+<th scope="col" data-type="number">${p.partyLine}</th>
 </tr>
 </thead>
 <tbody>

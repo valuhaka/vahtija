@@ -13,8 +13,9 @@
  */
 import { robotsTxt, sitemapFiles, type PagePath } from '../src/sitemap.ts';
 import { existsSync } from 'node:fs';
-import { copyFile, cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import sharp from 'sharp';
 import { loadPortraits, portraitOf, publicPortrait } from '../src/portraits.ts';
 import { fileURLToPath } from 'node:url';
 import type { AgendaItem, CoverageSpan, Party, Person, VoteBallot, VoteSummary } from '../src/db/index.ts';
@@ -38,6 +39,8 @@ import type { HomeData } from '../src/render/home.ts';
 import { REST_FILE, renderHome, renderVoteRest } from '../src/render/home.ts';
 import { AUTHOR_THUMBNAIL, renderAbout, sourceKey } from '../src/render/about.ts';
 import { renderLanding } from '../src/render/landing.ts';
+import { renderSearchPage } from '../src/render/search-page.ts';
+import { siteIndex } from '../src/site-index.ts';
 import { loadCountySources } from '../src/sources.ts';
 import { computeCoverage } from '../src/coverage.ts';
 import { listInventory, type InventoryRows } from '../src/db/inventory.ts';
@@ -67,6 +70,9 @@ import {
   peoplePath,
   personPath,
   regionPath,
+  searchFile,
+  searchPath,
+  siteIndexPath,
 } from '../src/render/layout.ts';
 import { renderMeeting, type MeetingData } from '../src/render/meeting.ts';
 import { notFoundFile, renderNotFound } from '../src/render/not-found.ts';
@@ -74,7 +80,7 @@ import { renderParties, renderParty, type SeatFigures } from '../src/render/part
 import { boardOutsiders, councilSeats, loadFigureData, parliamentSeats } from '../src/seat-figures.ts';
 
 /** The front page's Edustajat picture, written by the build from data/eduskunta-seating.json. */
-import { hasFullName, renderPeople, renderPerson, type PersonData } from '../src/render/person.ts';
+import { hasFullName, personParty, renderPeople, renderPerson, type PersonData } from '../src/render/person.ts';
 import { SEARCH_DIR, partySplits, searchRecords, writeSearchIndex } from '../src/search.ts';
 import {
   MAX_ASSET_BYTES,
@@ -344,10 +350,17 @@ export async function build(): Promise<void> {
     const found = portraitOf(person.identifiers, portraits);
     if (found) {
       await mkdir(dirname(join(DIST, found.out)), { recursive: true });
-      await copyFile(found.file, join(DIST, found.out));
+      // The page shows it 132 px wide: serve a small JPEG, not the ~360 KB original.
+      await sharp(found.file).resize({ width: found.width }).jpeg({ quality: 82, mozjpeg: true }).toFile(join(DIST, found.out));
       portraitCount++;
     }
-    const input: PersonData = { person, ballots: ballotsOf.get(person.id) ?? [], portrait: found && publicPortrait(found) };
+    const party = personParty(person);
+    const input: PersonData = {
+      person,
+      ballots: ballotsOf.get(person.id) ?? [],
+      portrait: found && publicPortrait(found),
+      logo: party && partyLogo(party.slug),
+    };
     if (personRows(input) > STATIC_ROWS) staticPeople.push(input);
     else shards.addPerson(input);
   }
@@ -421,6 +434,13 @@ export async function build(): Promise<void> {
     : Promise.resolve(0);
   let pages = 0;
   for (const locale of LOCALES) {
+    // The search page and the header search's list, in every language (src/render/search-page.ts, src/site-index.ts).
+    await write(searchFile(locale), renderSearchPage(locale, landing));
+    await write(
+      siteIndexPath(locale).slice(1),
+      JSON.stringify(siteIndex(locale, { regions: data.regions, parties: listed.map((p) => p.party), people: data.people })),
+    );
+    pages += 1;
     // A language without data pages (DATA_LOCALES) has the front page, About and the 404 page only.
     if (!hasData(locale)) {
       await write(localeFile(locale), renderLanding(locale, landing));
@@ -443,7 +463,7 @@ export async function build(): Promise<void> {
       pages += 1;
     }
     // Representatives: the browser, and one page per person.
-    await write(personFile(locale, null), renderPeople(locale, data.people));
+    await write(personFile(locale, null), renderPeople(locale, data.people, ballotsOf));
     pages += 1;
     for (const input of staticPeople) {
       await write(personFile(locale, input.person.slug), renderPerson(locale, input));
@@ -473,6 +493,7 @@ export async function build(): Promise<void> {
   const sitemapPages: PagePath[] = [
     localePath,
     aboutPath,
+    (l) => searchPath(l),
     ...LEVELS.map((level): PagePath => (l) => levelPath(l, level)),
     ...data.regions.filter(regionHasOwnPage).map((r): PagePath => (l) => regionPath(l, r.slug)),
     peoplePath,

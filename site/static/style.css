@@ -31,10 +31,16 @@
 
 /*
  * Colours. One accent (the suomi.fi link blue), near-black text, one grey
- * for secondary text and one for rules. No shadows, no tinted panels: parts
- * of a page are separated by space and thin rules.
+ * for secondary text and one for rules. No shadows. Besides the page colour
+ * (main) there is one tint (alt): the footer, table stripes, a person's
+ * profile and the search page's filters.
  */
 :root {
+  /* How a representative voted (src/render/person-charts.ts): blue and orange, told apart with any colour vision. */
+  --vote-yes: #0072b2;
+  --vote-no: #e69f00;
+  --vote-blank: #6f777c;
+  --vote-absent: #d7dbde;
   --text: #1f2326;
   --muted: #5f686d;
   --link: #2a6ebb;
@@ -42,6 +48,8 @@
   --page: #ffffff;
   --rule: #e2e5e7;
   --rule-strong: #c8cdd0;
+  --alt: #eef3f8;
+  --stripe: var(--alt);
   --control-border: #a5acb0;
   --focus: #1a99c7;
   --warn: #b3541e;
@@ -55,6 +63,10 @@
 }
 
 html.night-mode {
+  --vote-yes: #56b4e9;
+  --vote-no: #f0a830;
+  --vote-blank: #8f989d;
+  --vote-absent: #3d4449;
   --text: #e8ebed;
   --muted: #a3abb0;
   --link: #8ab8ee;
@@ -62,6 +74,8 @@ html.night-mode {
   --page: #141618;
   --rule: #2b3034;
   --rule-strong: #3d4449;
+  --alt: #1f2327;
+  --stripe: var(--alt);
   --control-border: #5c656b;
   --focus: #4cc0eb;
   --warn: #e98a4a;
@@ -1361,6 +1375,7 @@ table {
   --table-size: 17px;
   --cell-y: 10px;
   --cell-gap: 16px;
+  --cell-pad: 8px;
   width: 100%;
   border-collapse: collapse;
   font-size: var(--table-size);
@@ -1385,18 +1400,27 @@ caption {
 th,
 td {
   padding: var(--cell-y) var(--cell-gap) var(--cell-y) 0;
-  border-bottom: 1px solid var(--rule);
   text-align: left;
   vertical-align: top;
 }
 
+th:first-child,
+td:first-child {
+  padding-left: var(--cell-pad);
+}
+
 th:last-child,
 td:last-child {
-  padding-right: 0;
+  padding-right: var(--cell-pad);
+}
+
+/* Every other shown row shaded, counting past rows a filter or a page hides. */
+tbody tr:nth-child(even of :not([hidden], .off-page)) {
+  background: var(--stripe);
 }
 
 thead th {
-  border-bottom-color: var(--rule-strong);
+  border-bottom: 1px solid var(--rule-strong);
   color: var(--muted);
   font-size: 15px;
   font-weight: 400;
@@ -1940,6 +1964,7 @@ main > .hero {
 .home-links a {
   display: inline-block;
   margin: 4px 10px;
+  color: var(--text);
   white-space: nowrap;
 }
 
@@ -2026,6 +2051,11 @@ main > .hero {
   color: var(--text);
   font: inherit;
   font-size: 18px;
+}
+
+.search-builder .combo-free {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .search-add {
@@ -2173,7 +2203,8 @@ main > .hero {
     flex-wrap: wrap;
   }
 
-  .search-builder input[name='term'] {
+  .search-builder input[name='term'],
+  .search-builder .combo-free {
     flex: 1 1 100%;
     order: -1;
   }
@@ -2194,8 +2225,7 @@ main > .hero {
 
   .search-results-table tr {
     display: block;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--rule);
+    padding: 10px var(--cell-pad);
   }
 
   .search-results-table td {
@@ -2232,7 +2262,7 @@ details.more section {
 /* Footer ----------------------------------------------------------------- */
 
 .site-footer {
-  border-top: 1px solid var(--rule);
+  background: var(--alt);
   color: var(--muted);
   font-size: 15px;
 }
@@ -2340,7 +2370,7 @@ details.more section {
     display: flex;
     flex-wrap: wrap;
     gap: 2px 14px;
-    padding-bottom: 6px;
+    padding: 0 var(--cell-pad) 6px;
     border-bottom: 1px solid var(--rule-strong);
   }
 
@@ -2356,8 +2386,7 @@ details.more section {
     display: grid;
     align-items: baseline;
     gap: 2px 16px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--rule);
+    padding: 10px var(--cell-pad);
   }
 
   table.stack tbody tr[hidden],
@@ -2576,9 +2605,10 @@ h2 .count {
 /* --- Parties page: tables on the left, seat figures on the right; figures first on a narrow screen --- */
 .parties-layout {
   display: grid;
-  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
-  grid-template-areas: "tables figures";
-  gap: 24px 48px;
+  /* The table in the middle of the page, the figures in the left column, the right one left empty. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 600px) minmax(0, 1fr);
+  grid-template-areas: "figures tables .";
+  gap: 24px 40px;
   align-items: start;
 }
 .parties-figures { grid-area: figures; min-width: 0; }
@@ -2730,7 +2760,7 @@ h2 .count {
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
 }
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .parties-layout {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "figures" "tables";
@@ -2768,6 +2798,11 @@ h2 .count {
 .vote-filters .combo .combo-input { width: auto; max-width: 100%; }
 .combo.open .combo-input { border-color: var(--focus); }
 .combo-input { cursor: text; text-overflow: ellipsis; }
+/* A drop-down's default choice ("Kaikki puolueet") is ghost text, not text in the box. */
+.combo-input::placeholder { color: var(--muted); opacity: 1; }
+/* A text box's suggestions (a <datalist>) in the same list. */
+.combo-free { width: auto; }
+.combo-free > input { width: 100%; }
 .combo-list {
   position: absolute;
   z-index: 30;
@@ -3645,15 +3680,13 @@ body.embed {
   text-align: left;
   text-wrap: wrap;
   white-space: normal;
-  visibility: hidden;
-  opacity: 0;
-  transition: opacity 0.12s;
+  display: none;
   pointer-events: none;
 }
+/* Drawn only while shown: a hidden tip near the right edge would still widen a phone's page. */
 .recorded-tip a:hover::after,
 .recorded-tip a:focus-visible::after {
-  visibility: visible;
-  opacity: 1;
+  display: block;
 }
 
 
@@ -3708,7 +3741,7 @@ main.content-page > :first-child {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 14px;
-  padding-bottom: 6px;
+  padding: 0 var(--cell-pad) 6px;
   border-bottom: 1px solid var(--rule-strong);
 }
 .content-side thead th {
@@ -3723,8 +3756,7 @@ main.content-page > :first-child {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--rule);
+  padding: 10px var(--cell-pad);
 }
 .content-side tbody tr[hidden],
 .content-side tbody tr.off-page {
@@ -3829,8 +3861,340 @@ main.content-page > :first-child {
   }
 }
 
-/* A person's ids under their contact details: the long Vahti id in a small monospace. */
-.contact code {
-  font-size: 0.8125rem;
+/* A person's ids under their contact details, in the text's own font; the long Vahtija-ID may break anywhere. */
+.contact .vahtija-id {
   word-break: break-all;
+}
+
+/* ---------------------------------------------------------------------------
+ * The header's search (src/client/site-search.ts): the magnifying glass
+ * opens a box under the header, right-aligned with the header's icons; the
+ * list under it goes to the votes first, then pages, parties and people.
+ */
+.site-search {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  right: max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter)));
+  width: min(480px, calc(100vw - 2 * var(--gutter)));
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  background: var(--page);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.18);
+  overflow: hidden;
+}
+.site-search[hidden] { display: none; }
+.site-search form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  color: var(--muted);
+}
+.site-search form svg { flex: none; width: 20px; height: 20px; }
+.site-search input[type='search'] {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  background: none;
+  font-size: 18px;
+}
+.site-search-list {
+  max-height: min(440px, 70vh);
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px 0 6px;
+  border-top: 1px solid var(--rule);
+  list-style: none;
+}
+.site-search-list[hidden] { display: none; }
+.site-search-list a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  color: var(--text);
+}
+.site-search-list a:hover,
+.site-search-list a.active {
+  background: var(--rule);
+  text-decoration: none;
+}
+.site-search-list a.all-votes { color: var(--link); }
+.site-search-list svg { flex: none; color: var(--muted); }
+.site-search-list a.all-votes svg { color: var(--link); }
+.site-search-list .party-chip,
+.site-hit .party-chip { flex: none; min-width: 34px; }
+.hit-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hit-extra { flex: none; margin-left: auto; color: var(--muted); font-size: 14px; }
+.site-search-none { padding: 8px 14px 8px 42px; color: var(--muted); }
+.site-header.searching .site-search-open { color: var(--text); }
+
+@media (max-width: 600px) {
+  .site-search {
+    top: 100%;
+    right: 0;
+    width: 100vw;
+    border-width: 0 0 1px;
+    border-radius: 0;
+  }
+  .hit-extra { max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* ---------------------------------------------------------------------------
+ * The search page (src/render/search-page.ts): the query box with share and
+ * report in the top right; the filters on the left, the results on the
+ * right. On a phone the filters fold behind the button left of the box.
+ */
+main.content-page > .search-page-top:nth-child(2) { margin-top: 32px; }
+.search-page-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.search-page-form {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.search-page-box {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0 18px;
+  border: 1px solid var(--control-border);
+  border-radius: 28px;
+  color: var(--muted);
+  cursor: text;
+}
+.search-page-box:focus-within { border-color: var(--text); }
+.search-page-box svg { flex: none; width: 22px; height: 22px; }
+.search-page-box input[type='search'] {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  background: none;
+  font-size: 20px;
+}
+.search-page-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+/* Share and report as icons: the share button keeps its label for screen readers only. */
+.search-page-tools .share-open,
+.search-page-tools .icon-btn {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  justify-content: center;
+  border: 0;
+  border-radius: 22px;
+  color: var(--muted);
+}
+.search-page-tools .share-open[hidden] { display: none; }
+.search-page-tools .share-open:hover,
+.search-page-tools .icon-btn:hover { background: var(--rule); color: var(--text); }
+.search-page-tools .share-open svg { width: 22px; height: 22px; }
+.search-page-tools .share-open-labels {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  border: 0;
+}
+.search-filters-toggle { position: relative; }
+.search-filters-toggle .filter-count {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--link);
+  color: var(--page);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.search-filters-toggle .filter-count[hidden] { display: none; }
+
+.search-page-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 40px;
+  margin-top: 28px;
+}
+.search-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-self: start;
+  position: sticky;
+  top: 16px;
+}
+.search-filters .combo,
+.search-filters select { width: 100%; }
+.search-filters .combo .combo-input { width: 100%; }
+.search-side[hidden] { display: none; }
+.search-years {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.search-years > .combo,
+.search-years > select { flex: 1 1 0; min-width: 0; }
+.search-reset { align-self: flex-start; margin-top: 4px; font-size: 15px; }
+.search-reset[hidden] { display: none; }
+
+.site-hits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.site-hits[hidden] { display: none; }
+.site-hit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 6px 12px 6px 10px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 18px;
+  color: var(--text);
+}
+.site-hit:hover { border-color: var(--link); color: var(--link); text-decoration: none; }
+.site-hit svg { flex: none; color: var(--muted); }
+.site-hit .hit-extra { margin-left: 0; font-size: 13px; }
+.search-page-results thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--page);
+  box-shadow: inset 0 -1px var(--rule-strong);
+}
+
+@media (max-width: 900px) {
+  .search-page-layout { display: block; margin-top: 16px; }
+  html.js .search-filters { display: none; }
+  html.js body.filters-open .search-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    position: static;
+    margin-bottom: 20px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--rule);
+  }
+  body.filters-open .search-filters-toggle { color: var(--text); }
+  .search-filters-toggle { flex: none; width: 44px; height: 44px; margin: 0; }
+}
+@media (min-width: 901px) {
+  .search-filters-toggle { display: none !important; }
+}
+@media (max-width: 600px) {
+  .search-page-top { gap: 4px; }
+  .search-page-box { min-height: 48px; padding: 0 14px; gap: 8px; }
+  .search-page-box input[type='search'] { min-height: 44px; font-size: 17px; }
+  .search-page-tools .share-open,
+  .search-page-tools .icon-btn,
+  .search-filters-toggle { width: 38px; height: 38px; }
+  html.js body.filters-open .search-filters { grid-template-columns: 1fr 1fr; }
+  .search-years { grid-column: 1 / -1; }
+}
+
+/* A representative's rings (src/render/person-charts.ts): how they voted, and how often with their party. */
+.person-charts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 40px;
+  margin-bottom: 40px;
+}
+.person-charts figure {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 100%;
+  margin: 0;
+}
+.person-charts figcaption { min-width: 0; }
+.ring { flex: none; overflow: visible; }
+.ring circle { fill: none; stroke-width: 6; }
+.ring .arc-track { stroke: var(--rule); }
+.ring .arc-yes, .swatch-yes { stroke: var(--vote-yes); background: var(--vote-yes); }
+.ring .arc-no, .swatch-no { stroke: var(--vote-no); background: var(--vote-no); }
+.ring .arc-blank, .swatch-blank { stroke: var(--vote-blank); background: var(--vote-blank); }
+.ring .arc-absent, .swatch-absent { stroke: var(--vote-absent); background: var(--vote-absent); }
+.ring .arc-same { stroke: var(--link); }
+.ring .arc-other { stroke: var(--vote-absent); }
+.ring-centre { fill: var(--text); font-size: 8px; font-weight: 600; }
+.person-charts figcaption { color: var(--muted); font-size: 15px; }
+.ring-legend { margin: 6px 0 0; padding: 0; list-style: none; color: var(--text); }
+.ring-legend li { display: flex; align-items: center; gap: 6px; line-height: 1.6; }
+.ring-legend b { margin-left: auto; padding-left: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+
+/* ---------------------------------------------------------------------------
+ * Alt panels: a person's profile as a band the width of the window, and the
+ * search page's filters (on a phone, the panel the filter button opens).
+ */
+main > .person-hero {
+  margin-top: 0 !important;
+  padding-top: 32px;
+  padding-bottom: 36px;
+  background: var(--alt);
+  box-shadow: 0 0 0 100vmax var(--alt);
+  clip-path: inset(0 -100vmax);
+}
+.search-filters {
+  padding: 20px;
+  border-radius: 8px;
+  background: var(--alt);
+}
+
+/* The current party's logo, top right of a person's profile, over their ids. */
+.hero-side {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: 16px;
+}
+.hero-side .contact { justify-self: stretch; }
+.person-party-logo { display: block; line-height: 0; }
+.person-party-logo img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+@media (max-width: 720px) {
+  main > .person-hero { position: relative; }
+  .hero-side { display: contents; }
+  .person-party-logo {
+    position: absolute;
+    top: 16px;
+    right: var(--gutter);
+  }
+  .person-party-logo img { width: 44px; height: 44px; }
+  .person-hero:has(.person-party-logo) .hero-text { padding-right: 52px; }
 }
