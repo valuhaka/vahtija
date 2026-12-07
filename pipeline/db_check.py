@@ -35,6 +35,16 @@ class Check:
     sql: str
 
 
+# The organisations a person is tied to: seats, ballot names, linked ballots.
+_PERSON_ORGS = """po AS (
+    SELECT m.person_id, o.slug AS org FROM membership m
+      JOIN organisation o ON o.id = m.organisation_id
+    UNION SELECT person_id, substr(scheme, 8) FROM person_identifier WHERE scheme LIKE 'ballot:%'
+    UNION SELECT rm.person_id, o.slug FROM roster_member rm
+      JOIN roster r ON r.id = rm.roster_id JOIN body b ON b.id = r.body_id
+      JOIN organisation o ON o.id = b.organisation_id
+     WHERE rm.person_id IS NOT NULL)"""
+
 CHECKS: list[Check] = [
     # --- Packed ballots (pipeline/rosters.py): a vote's choices are 2 bits per roster member.
     Check(
@@ -177,12 +187,31 @@ CHECKS: list[Check] = [
     ),
     # --- Duplicates.
     Check(
-        "person-duplicate-name",
+        "person-split",
         "warn",
-        "people with the same name (one person split in two, or namesakes)",
-        """SELECT lower(display_name) AS name, count(*) AS people,
-                  string_agg(slug, ' ' ORDER BY id) AS slugs
-             FROM person GROUP BY lower(display_name) HAVING count(*) > 1 ORDER BY 1""",
+        "people with the same name in the same organisation (one person split in two?)",
+        f"""WITH {_PERSON_ORGS}
+           SELECT lower(a.display_name) AS name, string_agg(DISTINCT x.org, ' ') AS shared_in,
+                  a.slug, a.source, b.slug AS also, b.source AS also_source
+             FROM person a
+             JOIN person b ON lower(b.display_name) = lower(a.display_name) AND b.id > a.id
+             JOIN po x ON x.person_id = a.id
+             JOIN po y ON y.person_id = b.id AND y.org = x.org
+            GROUP BY a.id, b.id ORDER BY 1, a.id""",
+    ),
+    Check(
+        "person-duplicate-name",
+        "info",
+        "people with the same name anywhere (namesakes, or one person split across organisations)",
+        f"""WITH {_PERSON_ORGS},
+              per AS (SELECT p.id, lower(p.display_name) AS name,
+                             p.slug || ' (' || p.source
+                             || coalesce(': ' || (SELECT string_agg(DISTINCT org, ' ')
+                                                    FROM po WHERE po.person_id = p.id), '')
+                             || ')' AS who
+                        FROM person p)
+           SELECT name, count(*) AS people, string_agg(who, ', ' ORDER BY id) AS who
+             FROM per GROUP BY name HAVING count(*) > 1 ORDER BY 1""",
     ),
     Check(
         "vote-duplicate",
