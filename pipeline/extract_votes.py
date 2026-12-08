@@ -75,7 +75,7 @@ from . import db as dbmod
 from . import item_text, people, rosters, text_store
 from .db import Connection, Row
 from .filter_votes import vote_spans
-from .llm_backends import Backend, BackendError, LLMReply, LLMRequest
+from .llm_backends import Backend, BackendError, LLMReply, LLMRequest, ballot_lists
 from .raw_store import SCHEMA as RAW_SCHEMA
 from .raw_store import migrate
 from .vote_schema import OutputError, check_vote, parse_output, schema_sha
@@ -466,6 +466,7 @@ def combine(
     allowed = set(members)
     seen: set[str] = set()
     out = []
+    lists = ballot_lists(text)
     for v, key in found:
         quote = " ".join(v["source_quote"].split())
         if quote and quote in seen:
@@ -473,6 +474,7 @@ def combine(
         seen.add(quote)
         # Names without a printed role ("puheenjohtaja Laiho"), before the
         # duplicate-name check sees them.
+        complete_ballots(v, lists)
         unknown = []
         for b in v["ballots"]:
             b["name"] = clean_ballot_name(b["name"])
@@ -481,6 +483,54 @@ def combine(
                 b["person"] = None
         out.append((v, unknown + check_vote(v, text), key))
     return out
+
+
+_TALLIED = ("yes", "no", "blank")
+
+
+def _tally(ballots: list[dict]) -> dict[str, int]:
+    out = dict.fromkeys(_TALLIED, 0)
+    for b in ballots:
+        if b["choice"] in out:
+            out[b["choice"]] += 1
+    return out
+
+
+def _fits(counts: dict, ballots: list[dict]) -> bool:
+    tally = _tally(ballots)
+    return all(counts.get(c) is None or counts[c] == tally[c] for c in _TALLIED)
+
+
+def complete_ballots(vote: dict, lists: list[dict]) -> bool:
+    """Replace a vote's ballots with a list read by rules from the same text
+    when the model's ballots do not add up to its stated counts and the list
+    does. Models list hundreds of names reliably but sometimes leave out a
+    whole group (every EI voter) or put a name under two choices; the lists
+    ("Jaa 35 kpl" / "Ei 34 kpl" with names) are regular enough to read
+    without one. A list is used once (it is taken out of ``lists``), the
+    first that fits, and the model's ``person`` ids carry over by name.
+    Returns whether the ballots were replaced."""
+    counts = vote["stated_counts"]
+    if counts.get("yes") is None or counts.get("no") is None:
+        return False
+    ballots = vote["ballots"]
+    names = [people.name_key(b["name"]) for b in ballots]
+    if _fits(counts, ballots) and len(set(names)) == len(names):
+        return False
+    for found in lists:
+        if not all(found["counts"].get(c) == counts[c] for c in ("yes", "no")):
+            continue
+        keys = [people.name_key(b["name"]) for b in found["ballots"]]
+        if not _fits(counts, found["ballots"]) or len(set(keys)) != len(keys):
+            continue
+        person = {people.name_key(b["name"]): b.get("person") for b in ballots}
+        vote["ballots"] = [
+            {"name": b["name"], "choice": b["choice"], "person": person.get(k)}
+            for b, k in zip(found["ballots"], keys, strict=True)
+        ]
+        lists.remove(found)
+        return True
+    return False
 
 
 def item_status(checked: list[tuple[dict, list[str], str]]) -> str:
