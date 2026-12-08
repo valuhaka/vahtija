@@ -17,9 +17,39 @@ export const SAMI_NAMES: Readonly<Record<string, readonly string[]>> = {
   utsjoki: ['Ohcejohka', 'Uccjuuhâ', 'Uʹccjuuʹǩ'],
 };
 
-/** A region's names: Finnish, Swedish, then any Sami ones, each once. */
+/**
+ * The short names the wellbeing services counties go by, so that "LUVN"
+ * finds Länsi-Uudenmaan hyvinvointialue and "Siun sote" finds Pohjois-Karjala.
+ * Their own short names first, then earlier ones people still use.
+ */
+export const ABBREVIATIONS: Readonly<Record<string, readonly string[]>> = {
+  itauusimaa: [],
+  keusote: ['Keusote'],
+  luvn: ['LUVN'],
+  vakehyva: ['Vakehyva'],
+  varha: ['Varha'],
+  satasote: ['Satasote'],
+  omahame: ['Oma Häme'],
+  pirha: ['Pirha'],
+  paijatha: ['Paijatha', 'Päijät-Sote'],
+  kymenhva: ['Kymenhva', 'Kymsote'],
+  eksote: ['Eksote'],
+  eloisa: ['Eloisa'],
+  pshva: ['PSHVA'],
+  siunsote: ['Siun sote', 'Siunsote'],
+  hyvaks: ['Hyvaks'],
+  hyvaep: ['Hyvaep'],
+  pohjanmaa: [],
+  soite: ['Soite'],
+  pohde: ['Pohde'],
+  kainuu: [],
+  lapha: ['Lapha'],
+};
+
+/** A region's names: Finnish, Swedish, then any Sami ones and abbreviations, each once. */
 export function regionNames(region: { slug: string | null; name_fi: string; name_sv?: string | null }): string[] {
-  const names = [region.name_fi, region.name_sv ?? '', ...(region.slug ? (SAMI_NAMES[region.slug] ?? []) : [])];
+  const extra = region.slug ? [...(SAMI_NAMES[region.slug] ?? []), ...(ABBREVIATIONS[region.slug] ?? [])] : [];
+  const names = [region.name_fi, region.name_sv ?? '', ...extra];
   return [...new Set(names.map((n) => n.trim()).filter(Boolean))];
 }
 
