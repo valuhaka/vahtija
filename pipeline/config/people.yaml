@@ -1022,3 +1022,12 @@ people:
     same_as:
     - ballot:luvn:wickstrom
     note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2267
+    same_as:
+    - ballot:luvn:laakso m
+  - person: aluevaalit-2025:03:2268
+    same_as:
+    - ballot:luvn:laakso v
+  - person: ballot:luvn:thure toivanen
+    same_as:
+    - ballot:luvn:thure toivainen
