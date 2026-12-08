@@ -117,27 +117,27 @@ prod +command:
 version *new:
     @if [ $# -eq 0 ]; then uv version --short; else uv version "$1"; fi
 
-# Install Python and dependencies from uv.lock
+# Install Python and dependencies from uv.lock, dev tools (pytest, ruff) included
 [group('development')]
 setup:
-    uv sync
+    uv sync --dev
 
 # Run the offline test suite; words after it go to pytest
 [group('development')]
 test *args:
-    uv run pytest -q "$@"
+    uv run --dev pytest -q "$@"
 
 # Check style and common bugs (ruff)
 [group('development')]
 lint:
-    uv run ruff check .
-    uv run ruff format --check .
+    uv run --dev ruff check .
+    uv run --dev ruff format --check .
 
 # Fix formatting and auto-fixable lint findings
 [group('development')]
 format:
-    uv run ruff format .
-    uv run ruff check --fix .
+    uv run --dev ruff format .
+    uv run --dev ruff check --fix .
 
 # Lint and test, as CI does
 [group('development')]
