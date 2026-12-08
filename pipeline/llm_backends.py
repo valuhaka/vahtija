@@ -402,6 +402,14 @@ def _label_results(text: str) -> list[dict[str, Any]]:
     return [s for s in sets if "yes" in s["counts"] and "no" in s["counts"]]
 
 
+def ballot_lists(text: str) -> list[dict[str, Any]]:
+    """Every named-ballot list the rules can read in ``text``, in text order:
+    {"counts": {choice: n}, "ballots": [{"name", "choice"}]}. Step 3 uses them
+    to complete a model's vote whose ballots do not add up (``extract_votes``)."""
+    sets = _cloudnc_results(text) + _label_results(text)
+    return [{"counts": s["counts"], "ballots": s["ballots"]} for s in sets]
+
+
 @dataclass
 class RulesBackend:
     """Regex baseline: CloudNC vote blocks (several per item), otherwise at most

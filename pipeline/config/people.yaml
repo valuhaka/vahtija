@@ -7,13 +7,17 @@
 #   ballots, names, links and seats move to `person`, and they are deleted.
 #   Use it when an MP also sits on a county council, or when minutes print a
 #   name two ways the automatic match did not join.
+# name: the full name, when minutes printed it wrong or only in part
+#   ('Tiina Thure-Toivainen'); the last word is the family name. The page
+#   moves to the new address and the old one redirects.
 # aliases: other ways sources write the name.
 # identifiers: other ids, e.g. wikidata: Q123.
 # links: {kind: email | phone | website | social | wikipedia, url, label, checked_on}.
 # note: why the entry is here (who said so, when); not applied.
 #
 # Rather than editing by hand: just people same <who> <other>..., just people
-# alias <who> "<name>", just people twins --write (pipeline/people_links.py).
+# alias <who> "<name>", just people name <who> "<full name>", just people
+# twins --write (pipeline/people_links.py).
 # To undo a join, take its entry out and run just people unlink <who>, then
 # just people update.
 #
@@ -1022,3 +1026,686 @@ people:
     same_as:
     - ballot:luvn:wickstrom
     note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2025:03:2267
+    same_as:
+    - ballot:luvn:laakso m
+  - person: aluevaalit-2025:03:2268
+    same_as:
+    - ballot:luvn:laakso v
+  - person: ballot:luvn:thure toivanen
+    same_as:
+    - ballot:luvn:thure toivainen
+  - person: kuntavaalit-2025:398:354
+    same_as:
+    - aluevaalit-2022:09:55
+    note: 'just people twins: lahti is in paijatha'
+  - person: kuntavaalit-2025:403:4
+    same_as:
+    - aluevaalit-2022:16:160
+    note: 'just people twins: lappajarvi is in hyvaep'
+  - person: kuntavaalit-2025:052:10
+    same_as:
+    - aluevaalit-2022:16:158
+    note: 'just people twins: evijarvi is in hyvaep'
+  - person: kuntavaalit-2025:165:82
+    same_as:
+    - aluevaalit-2022:07:406
+    note: 'just people twins: janakkala is in omahame'
+  - person: kuntavaalit-2025:405:2
+    same_as:
+    - aluevaalit-2022:11:209
+    note: 'just people twins: lappeenranta is in eksote'
+  - person: kuntavaalit-2025:257:5
+    same_as:
+    - aluevaalit-2022:03:597
+    note: 'just people twins: kirkkonummi is in luvn'
+  - person: kuntavaalit-2025:694:21
+    same_as:
+    - aluevaalit-2022:07:407
+    note: 'just people twins: riihimaki is in omahame'
+  - person: kuntavaalit-2025:410:19
+    same_as:
+    - aluevaalit-2022:15:533
+    note: 'just people twins: laukaa is in hyvaks'
+  - person: kuntavaalit-2025:098:26
+    same_as:
+    - aluevaalit-2022:09:345
+    note: 'just people twins: hollola is in paijatha'
+  - person: kuntavaalit-2025:743:193
+    same_as:
+    - aluevaalit-2022:16:230
+    note: 'just people twins: seinajoki is in hyvaep'
+  - person: kuntavaalit-2025:430:27
+    same_as:
+    - aluevaalit-2022:05:219
+    note: 'just people twins: loimaa is in varha'
+  - person: kuntavaalit-2025:481:61
+    same_as:
+    - aluevaalit-2022:05:449
+    note: 'just people twins: masku is in varha'
+  - person: kuntavaalit-2025:285:116
+    same_as:
+    - aluevaalit-2022:10:6
+    note: 'just people twins: kotka is in kymenhva'
+  - person: kuntavaalit-2025:935:15
+    same_as:
+    - aluevaalit-2022:10:135
+    note: 'just people twins: virolahti is in kymenhva'
+  - person: kuntavaalit-2025:765:80
+    same_as:
+    - aluevaalit-2022:20:331
+    note: 'just people twins: sotkamo is in kainuu'
+  - person: kuntavaalit-2025:408:29
+    same_as:
+    - aluevaalit-2022:16:175
+    note: 'just people twins: lapua is in hyvaep'
+  - person: kuntavaalit-2025:205:203
+    same_as:
+    - aluevaalit-2022:20:355
+    note: 'just people twins: kajaani is in kainuu'
+  - person: kuntavaalit-2025:167:406
+    same_as:
+    - aluevaalit-2022:14:361
+    note: 'just people twins: joensuu is in siunsote'
+  - person: kuntavaalit-2025:010:2
+    same_as:
+    - aluevaalit-2022:16:162
+    note: 'just people twins: alavus is in hyvaep'
+  - person: kuntavaalit-2025:541:36
+    same_as:
+    - aluevaalit-2022:14:12
+    note: 'just people twins: nurmes is in siunsote'
+  - person: kuntavaalit-2025:416:15
+    same_as:
+    - aluevaalit-2022:11:227
+    note: 'just people twins: lemi is in eksote'
+  - person: kuntavaalit-2025:218:13
+    same_as:
+    - aluevaalit-2022:16:164
+    note: 'just people twins: karijoki is in hyvaep'
+  - person: kuntavaalit-2025:593:29
+    same_as:
+    - aluevaalit-2022:12:239
+    note: 'just people twins: pieksamaki is in eloisa'
+  - person: kuntavaalit-2025:205:139
+    same_as:
+    - aluevaalit-2022:20:156
+    note: 'just people twins: kajaani is in kainuu'
+  - person: kuntavaalit-2025:853:383
+    same_as:
+    - aluevaalit-2022:05:663
+    note: 'just people twins: turku is in varha'
+  - person: kuntavaalit-2025:257:164
+    same_as:
+    - aluevaalit-2022:03:129
+    note: 'just people twins: kirkkonummi is in luvn'
+  - person: kuntavaalit-2025:698:127
+    same_as:
+    - aluevaalit-2022:21:178
+    note: 'just people twins: rovaniemi is in lapha'
+  - person: kuntavaalit-2025:285:11
+    same_as:
+    - aluevaalit-2022:10:46
+    note: 'just people twins: kotka is in kymenhva'
+  - person: kuntavaalit-2025:430:29
+    same_as:
+    - aluevaalit-2022:05:224
+    note: 'just people twins: loimaa is in varha'
+  - person: kuntavaalit-2025:698:195
+    same_as:
+    - aluevaalit-2022:21:315
+    note: 'just people twins: rovaniemi is in lapha'
+  - person: kuntavaalit-2025:272:20
+    same_as:
+    - aluevaalit-2022:18:293
+    note: 'just people twins: kokkola is in soite'
+  - person: kuntavaalit-2025:680:106
+    same_as:
+    - aluevaalit-2022:05:66
+    note: 'just people twins: raisio is in varha'
+  - person: kuntavaalit-2025:179:172
+    same_as:
+    - aluevaalit-2022:15:622
+    note: 'just people twins: jyvaskyla is in hyvaks'
+  - person: kuntavaalit-2025:217:7
+    same_as:
+    - aluevaalit-2022:18:193
+    note: 'just people twins: kannus is in soite'
+  - person: kuntavaalit-2025:593:36
+    same_as:
+    - aluevaalit-2022:12:115
+    note: 'just people twins: pieksamaki is in eloisa'
+  - person: kuntavaalit-2025:111:57
+    same_as:
+    - aluevaalit-2022:09:401
+    note: 'just people twins: heinola is in paijatha'
+  - person: kuntavaalit-2025:700:47
+    same_as:
+    - aluevaalit-2022:11:149
+    note: 'just people twins: ruokolahti is in eksote'
+  - person: kuntavaalit-2025:992:49
+    same_as:
+    - aluevaalit-2022:15:307
+    note: 'just people twins: aanekoski is in hyvaks'
+  - person: kuntavaalit-2025:445:15
+    same_as:
+    - aluevaalit-2022:05:645
+    note: 'just people twins: parainen is in varha'
+  - person: kuntavaalit-2025:244:45
+    same_as:
+    - aluevaalit-2022:19:116
+    note: 'just people twins: kempele is in pohde'
+  - person: kuntavaalit-2025:272:85
+    same_as:
+    - aluevaalit-2022:18:21
+    note: 'just people twins: kokkola is in soite'
+  - person: kuntavaalit-2025:165:125
+    same_as:
+    - aluevaalit-2022:07:111
+    note: 'just people twins: janakkala is in omahame'
+  - person: kuntavaalit-2025:790:6
+    same_as:
+    - aluevaalit-2022:08:320
+    note: 'just people twins: sastamala is in pirha'
+  - person: kuntavaalit-2025:179:335
+    same_as:
+    - aluevaalit-2022:15:186
+    note: 'just people twins: jyvaskyla is in hyvaks'
+  - person: kuntavaalit-2025:082:3
+    same_as:
+    - aluevaalit-2022:07:193
+    note: 'just people twins: hattula is in omahame'
+  - person: kuntavaalit-2025:233:55
+    same_as:
+    - aluevaalit-2022:16:133
+    note: 'just people twins: kauhava is in hyvaep'
+  - person: kuntavaalit-2025:638:24
+    same_as:
+    - aluevaalit-2022:01:163
+    note: 'just people twins: porvoo is in itauusimaa'
+  - person: kuntavaalit-2025:694:153
+    same_as:
+    - aluevaalit-2022:07:395
+    note: 'just people twins: riihimaki is in omahame'
+  - person: kuntavaalit-2025:405:141
+    same_as:
+    - aluevaalit-2022:11:84
+    note: 'just people twins: lappeenranta is in eksote'
+  - person: kuntavaalit-2025:240:99
+    same_as:
+    - aluevaalit-2022:21:63
+    note: 'just people twins: kemi is in lapha'
+  - person: kuntavaalit-2025:146:28
+    same_as:
+    - aluevaalit-2022:14:73
+    note: 'just people twins: ilomantsi is in siunsote'
+  - person: kuntavaalit-2025:620:14
+    same_as:
+    - aluevaalit-2022:20:350
+    note: 'just people twins: puolanka is in kainuu'
+  - person: kuntavaalit-2025:853:396
+    same_as:
+    - aluevaalit-2022:05:675
+    note: 'just people twins: turku is in varha'
+  - person: kuntavaalit-2025:851:102
+    same_as:
+    - aluevaalit-2022:21:28
+    note: 'just people twins: tornio is in lapha'
+  - person: kuntavaalit-2025:915:10
+    same_as:
+    - ballot:pshva:hayrinen petteri
+    note: 'just people twins: varkaus is in pshva'
+  - person: kuntavaalit-2025:831:51
+    same_as:
+    - aluevaalit-2022:11:398
+    note: 'just people twins: taipalsaari is in eksote'
+  - person: kuntavaalit-2025:694:3
+    same_as:
+    - aluevaalit-2022:07:241
+    note: 'just people twins: riihimaki is in omahame'
+  - person: kuntavaalit-2025:145:77
+    same_as:
+    - aluevaalit-2022:16:395
+    note: 'just people twins: ilmajoki is in hyvaep'
+  - person: kuntavaalit-2025:433:100
+    same_as:
+    - aluevaalit-2022:07:92
+    note: 'just people twins: loppi is in omahame'
+  - person: kuntavaalit-2025:598:131
+    same_as:
+    - aluevaalit-2022:17:394
+    note: 'just people twins: pietarsaari is in pohjanmaa'
+  - person: kuntavaalit-2025:845:17
+    same_as:
+    - aluevaalit-2022:21:100
+    note: 'just people twins: tervola is in lapha'
+  - person: kuntavaalit-2025:564:290
+    same_as:
+    - aluevaalit-2022:19:496
+    note: 'just people twins: oulu is in pohde'
+  - person: kuntavaalit-2025:541:71
+    same_as:
+    - aluevaalit-2022:14:125
+    note: 'just people twins: nurmes is in siunsote'
+  - person: kuntavaalit-2025:272:136
+    same_as:
+    - aluevaalit-2022:18:186
+    note: 'just people twins: kokkola is in soite'
+  - person: kuntavaalit-2025:179:332
+    same_as:
+    - aluevaalit-2022:15:182
+    note: 'just people twins: jyvaskyla is in hyvaks'
+  - person: kuntavaalit-2025:172:22
+    same_as:
+    - aluevaalit-2022:15:558
+    note: 'just people twins: joutsa is in hyvaks'
+  - person: kuntavaalit-2025:148:57
+    same_as:
+    - aluevaalit-2022:21:255
+    note: 'just people twins: inari is in lapha'
+  - person: kuntavaalit-2025:098:79
+    same_as:
+    - aluevaalit-2022:09:219
+    note: 'just people twins: hollola is in paijatha'
+  - person: kuntavaalit-2025:698:102
+    same_as:
+    - aluevaalit-2022:21:311
+    note: 'just people twins: rovaniemi is in lapha'
+  - person: kuntavaalit-2025:016:32
+    same_as:
+    - aluevaalit-2022:09:474
+    note: 'just people twins: asikkala is in paijatha'
+  - person: kuntavaalit-2025:853:461
+    same_as:
+    - aluevaalit-2022:05:724
+    note: 'just people twins: turku is in varha'
+  - person: kuntavaalit-2025:698:235
+    same_as:
+    - aluevaalit-2022:21:354
+    note: 'just people twins: rovaniemi is in lapha'
+  - person: kuntavaalit-2025:680:20
+    same_as:
+    - aluevaalit-2022:05:375
+    note: 'just people twins: raisio is in varha'
+  - person: kuntavaalit-2025:895:45
+    same_as:
+    - aluevaalit-2022:05:425
+    note: 'just people twins: uusikaupunki is in varha'
+  - person: kuntavaalit-2025:286:163
+    same_as:
+    - aluevaalit-2022:10:413
+    note: 'just people twins: kouvola is in kymenhva'
+  - person: kuntavaalit-2025:743:24
+    same_as:
+    - aluevaalit-2022:16:16
+    note: 'just people twins: seinajoki is in hyvaep'
+  - person: kuntavaalit-2025:541:21
+    same_as:
+    - aluevaalit-2022:14:470
+    note: 'just people twins: nurmes is in siunsote'
+  - person: kuntavaalit-2025:491:130
+    same_as:
+    - aluevaalit-2022:12:161
+    note: 'just people twins: mikkeli is in eloisa'
+  - person: kuntavaalit-2025:249:6
+    same_as:
+    - aluevaalit-2022:15:398
+    note: 'just people twins: keuruu is in hyvaks'
+  - person: kuntavaalit-2025:182:17
+    same_as:
+    - aluevaalit-2022:15:233
+    note: 'just people twins: jamsa is in hyvaks'
+  - person: kuntavaalit-2025:398:322
+    same_as:
+    - aluevaalit-2022:09:489
+    note: 'just people twins: lahti is in paijatha'
+  - person: kuntavaalit-2025:740:134
+    same_as:
+    - aluevaalit-2022:12:88
+    note: 'just people twins: savonlinna is in eloisa'
+  - person: kuntavaalit-2025:398:195
+    same_as:
+    - aluevaalit-2022:09:454
+    note: 'just people twins: lahti is in paijatha'
+  - person: kuntavaalit-2025:179:169
+    same_as:
+    - aluevaalit-2022:15:617
+    note: 'just people twins: jyvaskyla is in hyvaks'
+  - person: kuntavaalit-2025:626:39
+    same_as:
+    - aluevaalit-2022:19:98
+    note: 'just people twins: pyhajarvi is in pohde'
+  - person: kuntavaalit-2025:213:21
+    same_as:
+    - aluevaalit-2022:12:272
+    note: 'just people twins: kangasniemi is in eloisa'
+  - person: kuntavaalit-2025:408:63
+    same_as:
+    - aluevaalit-2022:16:358
+    note: 'just people twins: lapua is in hyvaep'
+  - person: kuntavaalit-2025:601:27
+    same_as:
+    - aluevaalit-2022:15:226
+    note: 'just people twins: pihtipudas is in hyvaks'
+  - person: kuntavaalit-2025:927:50
+    same_as:
+    - aluevaalit-2022:03:150
+    note: 'just people twins: vihti is in luvn'
+  - person: kuntavaalit-2025:434:68
+    same_as:
+    - aluevaalit-2022:01:151
+    note: 'just people twins: loviisa is in itauusimaa'
+  - person: kuntavaalit-2025:609:286
+    same_as:
+    - aluevaalit-2022:06:168
+    note: 'just people twins: pori is in satasote'
+  - person: kuntavaalit-2025:179:301
+    same_as:
+    - aluevaalit-2022:15:72
+    note: 'just people twins: jyvaskyla is in hyvaks'
+  - person: kuntavaalit-2025:422:10
+    same_as:
+    - aluevaalit-2022:14:102
+    note: 'just people twins: lieksa is in siunsote'
+  - person: kuntavaalit-2025:420:19
+    same_as:
+    - aluevaalit-2022:13:415
+    note: 'just people twins: leppavirta is in pshva'
+  - person: kuntavaalit-2025:398:371
+    same_as:
+    - aluevaalit-2022:09:65
+    note: 'just people twins: lahti is in paijatha'
+  - person: kuntavaalit-2025:638:172
+    same_as:
+    - aluevaalit-2022:01:240
+    note: 'just people twins: porvoo is in itauusimaa'
+  - person: kuntavaalit-2025:758:66
+    same_as:
+    - aluevaalit-2022:21:424
+    note: 'just people twins: sodankyla is in lapha'
+  - person: kuntavaalit-2025:153:21
+    same_as:
+    - aluevaalit-2022:11:157
+    note: 'just people twins: imatra is in eksote'
+  - person: kuntavaalit-2025:018:3
+    same_as:
+    - aluevaalit-2022:01:58
+    note: 'just people twins: askola is in itauusimaa'
+  - person: kuntavaalit-2025:593:39
+    same_as:
+    - aluevaalit-2022:12:129
+    note: 'just people twins: pieksamaki is in eloisa'
+  - person: kuntavaalit-2025:638:58
+    same_as:
+    - aluevaalit-2022:01:358
+    note: 'just people twins: porvoo is in itauusimaa'
+  - person: kuntavaalit-2025:046:21
+    same_as:
+    - aluevaalit-2022:12:221
+    note: 'just people twins: enonkoski is in eloisa'
+  - person: kuntavaalit-2025:434:76
+    same_as:
+    - aluevaalit-2022:01:184
+    note: 'just people twins: loviisa is in itauusimaa'
+  - person: kuntavaalit-2025:905:114
+    same_as:
+    - aluevaalit-2022:17:109
+    note: 'just people twins: vaasa is in pohjanmaa'
+  - person: kuntavaalit-2025:049:524
+    same_as:
+    - aluevaalit-2022:03:330
+    note: 'just people twins: espoo is in luvn'
+  - person: kuntavaalit-2025:010:70
+    same_as:
+    - aluevaalit-2022:16:404
+    note: 'just people twins: alavus is in hyvaep'
+  - person: kuntavaalit-2025:616:21
+    same_as:
+    - aluevaalit-2022:01:69
+    note: 'just people twins: pukkila is in itauusimaa'
+  - person: kuntavaalit-2025:422:62
+    same_as:
+    - aluevaalit-2022:14:476
+    note: 'just people twins: lieksa is in siunsote'
+  - person: kuntavaalit-2025:494:48
+    same_as:
+    - aluevaalit-2022:19:56
+    note: 'just people twins: muhos is in pohde'
+  - person: kuntavaalit-2025:426:84
+    same_as:
+    - aluevaalit-2022:14:178
+    note: 'just people twins: liperi is in siunsote'
+  - person: kuntavaalit-2025:753:148
+    same_as:
+    - aluevaalit-2022:01:176
+    note: 'just people twins: sipoo is in itauusimaa'
+  - person: kuntavaalit-2025:286:131
+    same_as:
+    - aluevaalit-2022:10:108
+    note: 'just people twins: kouvola is in kymenhva'
+  - person: kuntavaalit-2025:061:56
+    same_as:
+    - aluevaalit-2022:07:454
+    note: 'just people twins: forssa is in omahame'
+  - person: kuntavaalit-2025:205:31
+    same_as:
+    - aluevaalit-2022:20:52
+    note: 'just people twins: kajaani is in kainuu'
+  - person: kuntavaalit-2025:564:72
+    same_as:
+    - aluevaalit-2022:19:372
+    note: 'just people twins: oulu is in pohde'
+  - person: kuntavaalit-2025:538:41
+    same_as:
+    - aluevaalit-2022:05:532
+    note: 'just people twins: nousiainen is in varha'
+  - person: kuntavaalit-2025:592:16
+    same_as:
+    - aluevaalit-2022:15:445
+    note: 'just people twins: petajavesi is in hyvaks'
+  - person: kuntavaalit-2025:235:21
+    same_as:
+    - aluevaalit-2022:03:173
+    note: 'just people twins: kauniainen is in luvn'
+  - person: kuntavaalit-2025:890:29
+    same_as:
+    - aluevaalit-2022:21:401
+    note: 'just people twins: utsjoki is in lapha'
+  - person: kuntavaalit-2025:854:14
+    same_as:
+    - aluevaalit-2022:21:408
+    note: 'just people twins: pello is in lapha'
+  - person: kuntavaalit-2025:851:84
+    same_as:
+    - aluevaalit-2022:21:392
+    note: 'just people twins: tornio is in lapha'
+  - person: kuntavaalit-2025:734:115
+    same_as:
+    - aluevaalit-2022:05:396
+    note: 'just people twins: salo is in varha'
+  - person: kuntavaalit-2025:074:20
+    same_as:
+    - aluevaalit-2022:18:239
+    note: 'just people twins: halsua is in soite'
+  - person: kuntavaalit-2025:287:43
+    same_as:
+    - aluevaalit-2022:17:301
+    note: 'just people twins: kristiinankaupunki is in pohjanmaa'
+  - person: kuntavaalit-2025:638:37
+    same_as:
+    - aluevaalit-2022:01:187
+    note: 'just people twins: porvoo is in itauusimaa'
+  - person: kuntavaalit-2025:167:73
+    same_as:
+    - aluevaalit-2022:14:58
+    note: 'just people twins: joensuu is in siunsote'
+  - person: kuntavaalit-2025:777:68
+    same_as:
+    - aluevaalit-2022:20:51
+    note: 'just people twins: suomussalmi is in kainuu'
+  - person: kuntavaalit-2025:146:23
+    same_as:
+    - aluevaalit-2022:14:52
+    note: 'just people twins: ilomantsi is in siunsote'
+  - person: kuntavaalit-2025:729:91
+    same_as:
+    - aluevaalit-2022:15:428
+    note: 'just people twins: saarijarvi is in hyvaks'
+  - person: kuntavaalit-2025:740:82
+    same_as:
+    - aluevaalit-2022:12:304
+    note: 'just people twins: savonlinna is in eloisa'
+  - person: kuntavaalit-2025:698:25
+    same_as:
+    - aluevaalit-2022:21:146
+    note: 'just people twins: rovaniemi is in lapha'
+  - person: kuntavaalit-2025:286:68
+    same_as:
+    - aluevaalit-2022:10:290
+    note: 'just people twins: kouvola is in kymenhva'
+  - person: kuntavaalit-2025:202:58
+    same_as:
+    - aluevaalit-2022:05:731
+    note: 'just people twins: kaarina is in varha'
+  - person: kuntavaalit-2025:167:336
+    same_as:
+    - aluevaalit-2022:14:407
+    note: 'just people twins: joensuu is in siunsote'
+  - person: kuntavaalit-2025:753:150
+    same_as:
+    - aluevaalit-2022:01:185
+    note: 'just people twins: sipoo is in itauusimaa'
+  - person: aluevaalit-2022:03:597
+    same_as:
+    - ballot:luvn:aintila
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:03:458
+    same_as:
+    - ballot:luvn:akinyemi
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:03:129
+    same_as:
+    - ballot:luvn:castren
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:03:616
+    same_as:
+    - ballot:luvn:ekholm
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:03:4
+    same_as:
+    - ballot:luvn:gronberg
+    note: 'just people twins: family name only, same council'
+  - person: eduskunta:926
+    same_as:
+    - ballot:luvn:guzenina
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:03:375
+    same_as:
+    - ballot:luvn:hiilamo
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:03:712
+    same_as:
+    - ballot:luvn:jarvenpaa
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:03:150
+    same_as:
+    - ballot:luvn:karjalainen
+    note: 'just people twins: family name only, same council'
+  - person: eduskunta:1135
+    same_as:
+    - ballot:luvn:kauma
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:14:320
+    same_as:
+    - ballot:siunsote:ketonen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:03:156
+    same_as:
+    - ballot:luvn:knaapi
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:04:232
+    same_as:
+    - ballot:vakehyva:koski
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:03:67
+    same_as:
+    - ballot:luvn:laitinen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:03:642
+    same_as:
+    - ballot:luvn:lassus
+    note: 'just people twins: family name only, same council'
+  - person: eduskunta:1491
+    same_as:
+    - ballot:luvn:limnell
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:03:173
+    same_as:
+    - ballot:luvn:mollgren
+    note: 'just people twins: family name only, same council'
+  - person: eduskunta:1300
+    same_as:
+    - ballot:luvn:mykkanen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:03:415
+    same_as:
+    - ballot:luvn:myllyniemi
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:03:177
+    same_as:
+    - ballot:luvn:noro
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:03:568
+    same_as:
+    - ballot:luvn:paakkunainen
+    note: 'just people twins: family name only, same council'
+  - person: eduskunta:1392
+    same_as:
+    - ballot:luvn:purra
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:03:191
+    same_as:
+    - ballot:luvn:raf
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:03:428
+    same_as:
+    - ballot:luvn:rasinsalo
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:03:189
+    same_as:
+    - ballot:luvn:rukko
+    note: 'just people twins: family name only, same council'
+  - person: eduskunta:1493
+    same_as:
+    - ballot:luvn:sammallahti
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:03:330
+    same_as:
+    - ballot:luvn:sistonen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:03:445
+    same_as:
+    - ballot:luvn:skaffari
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:14:476
+    same_as:
+    - ballot:siunsote:taponen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:03:523
+    same_as:
+    - ballot:luvn:uotila
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:14:73
+    same_as:
+    - ballot:siunsote:urjanheimo
+    note: 'just people twins: family name only, same council'
+  - person: eduskunta:913
+    same_as:
+    - ballot:luvn:viljanen
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:03:217
+    same_as:
+    - ballot:luvn:wejberg
+    note: 'just people twins: family name only, same council'
+  - person: aluevaalit-2022:03:204
+    name: Tiina Thure-Toivanen

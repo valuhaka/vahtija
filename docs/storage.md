@@ -275,8 +275,8 @@ per host, each host still at one request a second. Hosts on a vendor's
 shared cloud (`*.oncloudos.com` for Dynasty, `*.cloudnc.fi` for CloudNC)
 also share a limit of four requests a second for the whole cloud
 (`SHARED_CLOUDS` in `pipeline/http.py`), so more jobs never means more
-load on one vendor's servers than that. It needs Postgres (a SQLite file
-collects one site at a time). `just pipeline` and the Actions pipeline
+load on one vendor's servers than that. With a SQLite file the jobs take
+turns writing to it (write-ahead logging). `just pipeline` and the Actions pipeline
 both use the default. Each source's line ends with how long it took, and
 the run with the total. The backfill of every
 council since 2020 is about 1.1 million requests: 309 hours one at a time,

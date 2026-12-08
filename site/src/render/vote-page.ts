@@ -2,10 +2,10 @@
  * A vote's own page, /aanestykset/<uuid>/: the address to share and cite.
  *
  * Laid out for a reader who has never read minutes: what the matter was,
- * which side won and by how much, the two sides named by what they meant
- * rather than "Jaa" and "Ei", every voter as a square in their party colour,
- * how the parties voted and who broke ranks, then the full table, the
- * sources and a ready citation. Words of procedure ("mietintö",
+ * the two sides named by what they meant rather than "Jaa" and "Ei", every
+ * voter as a square in their party colour with who broke ranks outlined,
+ * then the full table; the meeting and the source are buttons beside share
+ * and report. Words of procedure ("mietintö",
  * "vastalause") explain themselves on hover or tap (src/glossary.ts).
  *
  * Everything here is worked out from the vote's own rows; nothing is
@@ -14,7 +14,7 @@
  */
 import { LOCALE_TAGS, formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import type { Choice, MeetingSummary, Region, VoteSummary } from '../db/index.ts';
-import { dissents, type PartyBallot } from '../parties.ts';
+import { breaksRanks, type PartyBallot } from '../parties.ts';
 import { PARTY_ORDER, partyColour } from '../party-colours.ts';
 import { withTerms } from '../glossary.ts';
 import { levelOf } from '../levels.ts';
@@ -37,7 +37,7 @@ import { apiVoteUrl } from '../api.ts';
 import { partyAbbreviation, partyName } from './person.ts';
 import { ballotsSection, countText, reviewBadge } from './vote.ts';
 import { problemText } from './problems.ts';
-import { contentPage } from './content-page.ts';
+import { MEETING_ICON, SOURCE_ICON, contentPage } from './content-page.ts';
 
 /** The page's input, kept in the vote shards. */
 export interface VoteData {
@@ -97,39 +97,6 @@ export function sidesOf(vote: Pick<VoteSummary, 'yes_means' | 'no_means' | 'ques
   return { yes: capitalise(yes), no: capitalise(no), context };
 }
 
-const SIDE_ORDER: readonly Choice[] = ['yes', 'no', 'blank', 'absent'];
-
-/** What the winning side did, as far as the words of the two sides tell. */
-export type Effect = 'returned' | 'decidedNow' | 'confidence' | 'noConfidence' | 'rejected' | 'kept' | 'changed' | 'basis';
-
-const RETURN = /palaut|pöydälle|jatkovalmistel/i;
-const BASE = /mietin|pohja(?:ehdotu|esity)|päätös(?:ehdotu|esity)|esittelijän|hallituksen esity|alkuperäi/i;
-
-/**
- * The outcome in plain words, worked out by rule from the two sides and the
- * question; null when the words don't tell (then the page says nothing).
- * Order matters: a motion to send back or table, a vote of confidence, a
- * vote on the basis for debate, a rejection, and only then whether the
- * prepared proposal (the committee report, the board's proposal) held.
- */
-export function effectOf(vote: Pick<VoteSummary, 'outcome' | 'question'>, sides: Sides): Effect | null {
-  if (vote.outcome !== 'yes' && vote.outcome !== 'no') return null;
-  const win = sides[vote.outcome];
-  const lose = sides[vote.outcome === 'yes' ? 'no' : 'yes'];
-  if (!win || !lose) return null;
-  if (RETURN.test(win) && !RETURN.test(lose)) return 'returned';
-  if (RETURN.test(lose) && !RETURN.test(win)) return 'decidedNow';
-  if (/epäluottamus/i.test(win)) return 'noConfidence';
-  if (/luottamus/i.test(win) && /epäluottamus/i.test(lose)) return 'confidence';
-  if (/käsittelyn pohja/i.test(`${vote.question} ${sides.context ?? ''}`)) return 'basis';
-  if (/hylk/i.test(win) && !/hylk/i.test(lose)) return 'rejected';
-  const winBase = BASE.test(win);
-  const loseBase = BASE.test(lose);
-  if (winBase && !loseBase) return 'kept';
-  if (loseBase && !winBase) return 'changed';
-  return null;
-}
-
 function partyKey(b: PartyBallot): string {
   return b.party_row?.slug ?? (b.party ? `?${b.party}` : '');
 }
@@ -160,18 +127,7 @@ function byParty(ballots: readonly PartyBallot[]): PartyBallot[][] {
   }
   return [...groups.entries()]
     .sort(([ka, a], [kb, b]) => partyRank(ka) - partyRank(kb) || b.length - a.length || ka.localeCompare(kb))
-    .map(([, list]) => list.sort((x, y) => Number(dissents(x)) - Number(dissents(y))));
-}
-
-/** A side's name inside a sentence: a common word lower-cased ("mietintö"), a person's name kept. */
-function inSentence(text: string): string {
-  return /^(?:Mietin|Pohja|Päätös|Esittelijän|Hallituksen|Valiokunnan|Ehdotus|Vastalau|Asia|Alkuperäi|Muutos)/.test(text)
-    ? text.charAt(0).toLocaleLowerCase('fi') + text.slice(1)
-    : text;
-}
-
-function sideName(choice: 'yes' | 'no', sides: Sides, locale: Locale): string {
-  return sides[choice] ?? getDictionary(locale).votes[choice];
+    .map(([, list]) => list.sort((x, y) => Number(breaksRanks(x)) - Number(breaksRanks(y))));
 }
 
 /** Every voter as a square, a row per choice, parties apart, rebels outlined. */
@@ -210,7 +166,7 @@ function squares(list: readonly PartyBallot[], locale: Locale): SafeHtml | false
     (group) =>
       html`<span class="seat-block" style="--cols:${Math.ceil(group.length / rows)}">${group.map(
         (b) =>
-          html`<i${dissents(b) ? html` class="rebel"` : ''} style="background:${partyColour(b.party_row)}" title="${b.name}${b.party_row || b.party ? ` (${shortParty(b, locale)})` : ''}"></i>`,
+          html`<i${breaksRanks(b) ? html` class="rebel"` : ''} style="background:${partyColour(b.party_row)}" title="${b.name}${b.party_row || b.party ? ` (${shortParty(b, locale)})` : ''}"></i>`,
       )}</span>`,
   )}</div>`;
 }
@@ -231,46 +187,7 @@ function seatLegend(ballots: readonly PartyBallot[], locale: Locale): SafeHtml {
   const parties = byParty([...ballots]).map((g) => g[0]!);
   return html`<figcaption><ul class="seat-legend">${parties.map(
     (b) => html`<li><i style="background:${partyColour(b.party_row)}"></i>${partyLabel(b, locale) || t.votes.noParty}</li>`,
-  )}${ballots.some(dissents) && html`<li><i class="rebel"></i>${t.votePage.rebel}</li>`}</ul></figcaption>`;
-}
-
-function joinList(items: readonly (SafeHtml | string)[], locale: Locale): SafeHtml {
-  const and = getDictionary(locale).votePage.and;
-  return html`${items.map((x, i) => html`${i > 0 && (i === items.length - 1 ? ` ${and} ` : ', ')}${x}`)}`;
-}
-
-/** "For the report: Kokoomus 43, Perussuomalaiset 39 ..." per side, then who broke ranks. */
-function partyStory(ballots: readonly PartyBallot[], sides: Sides, locale: Locale): SafeHtml {
-  const t = getDictionary(locale);
-  const lines: SafeHtml[] = [];
-  for (const c of ['yes', 'no'] as const) {
-    const groups = byParty(ballots.filter((b) => b.choice === c && partyKey(b) !== ''))
-      .filter((g) => g[0]!.majority === c)
-      .sort((a, b) => b.length - a.length);
-    if (groups.length === 0) continue;
-    lines.push(
-      html`<li><strong>${sideName(c, sides, locale)}</strong>: ${joinList(
-        groups.map((g) => `${partyLabel(g[0]!, locale)} ${formatNumber(g.length, locale)}`),
-        locale,
-      )}.</li>`,
-    );
-  }
-  const rebels = ballots.filter(dissents);
-  const shown = rebels.slice(0, 12);
-  const names = shown.map(
-    (b) =>
-      html`${b.person_slug ? html`<a href="${personPath(locale, b.person_slug)}">${b.name}</a>` : b.name} (${shortParty(b, locale)}, ${
-        (b.choice === 'yes' || b.choice === 'no') && sides[b.choice] ? inSentence(sides[b.choice]!) : t.votes[b.choice].toLocaleLowerCase(locale)
-      })`,
-  );
-  if (rebels.length > shown.length) names.push(html`${t.votePage.more.replace('{n}', formatNumber(rebels.length - shown.length, locale))}`);
-  if (rebels.length > 0) {
-    const [before, after] = (rebels.length === 1 ? t.votePage.rebelsOne : t.votePage.rebelsMany).split('{list}');
-    lines.push(html`<li>${before}${joinList(names, locale)}${after}</li>`);
-  } else if (lines.length > 0) {
-    lines.push(html`<li>${t.votePage.noRebels}</li>`);
-  }
-  return lines.length > 0 ? html`<ul class="vote-story">${lines}</ul>` : html``;
+  )}${ballots.some(breaksRanks) && html`<li><i class="rebel"></i>${t.votePage.rebel}</li>`}</ul></figcaption>`;
 }
 
 function csvCell(text: string): string {
@@ -281,7 +198,7 @@ function csvCell(text: string): string {
 function csvHref(ballots: readonly PartyBallot[], locale: Locale): string {
   const t = getDictionary(locale);
   const rows = ballots.map((b) =>
-    [b.name, b.party_row ? partyName(b.party_row, locale) : (b.party ?? ''), t.votes[b.choice], dissents(b) ? '1' : '0']
+    [b.name, b.party_row ? partyName(b.party_row, locale) : (b.party ?? ''), t.votes[b.choice], breaksRanks(b) ? '1' : '0']
       .map(csvCell)
       .join(','),
   );
@@ -308,23 +225,6 @@ export function renderVotePage(locale: Locale, data: VoteData): string {
 
   const yes = vote.counts.yes;
   const no = vote.counts.no;
-  const winner = vote.outcome === 'yes' || vote.outcome === 'no' ? vote.outcome : null;
-  const fill = (s: string) =>
-    s
-      .replace('{yes}', countText(yes, locale))
-      .replace('{no}', countText(no, locale))
-      .replace('{winner}', winner ? sideName(winner, sides, locale) : '');
-  const lead = vote.outcome === 'tie' ? fill(t.leadTie) : winner ? fill(t.lead) : null;
-  const effectKind = effectOf(vote, sides);
-  const last = data.siblings.length > 1 ? data.siblings[data.siblings.length - 1]! : null;
-  const effect =
-    effectKind &&
-    [
-      t.effect[effectKind].replace('{winner}', winner ? inSentence(sideName(winner, sides, locale)) : ''),
-      last && last.id !== vote.id && effectKind !== 'returned' ? t.effect.later.replace('{last}', `${dict.meeting.vote} ${last.seq}`) : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
   const blank = vote.counts.blank ?? 0;
   const absent = vote.counts.absent ?? 0;
   const rest = [
@@ -374,7 +274,6 @@ ${
   html`<p class="vote-question">${dict.meeting.vote} ${vote.seq}: ${withTerms(sides.context ?? vote.question, locale, seen)}</p>`
 }
 </header>
-${lead && html`<p class="vote-lead">${lead}${effect && html` <strong>${effect}</strong>`}</p>`}
 ${
   (yes !== null || no !== null) &&
   html`<figure class="vote-figure"${ballots.length > 0 ? html` role="group" aria-label="${t.seats}"` : ''}>
@@ -389,27 +288,17 @@ ${
     vote.problems.length > 0 && html` ${dict.votes.problems}: ${vote.problems.map((p) => problemText(p, locale)).join('; ')}.`
   }</p>`
 }
-<details class="vote-more">
-<summary>${t.details}</summary>
-${ballots.length > 0 && partyStory(ballots, sides, locale)}
 ${ballots.length > 0 && ballotsSection(ballots, locale, `${dict.meeting.vote} ${vote.seq}: ${dict.votes.ballots}`)}
 ${ballots.length === 0 && html`<p class="muted">${dict.votes.ballotsMissing}</p>`}
-<dl class="vote-facts">
-${vote.item_title && html`<dt>${t.item}</dt><dd>${vote.section_no ? `§ ${vote.section_no} ` : ''}${withTerms(vote.item_title, locale, seen)}</dd>`}
-<dt>${t.question}</dt><dd>${withTerms(vote.question, locale, seen)}</dd>
-${sides.yes && html`<dt>${dict.votes.yes}</dt><dd>${withTerms(sides.yes, locale, seen)}</dd>`}
-${sides.no && html`<dt>${dict.votes.no}</dt><dd>${withTerms(sides.no, locale, seen)}</dd>`}
-${vote.source_quote && html`<dt>${t.quote}</dt><dd><blockquote>${vote.source_quote}</blockquote></dd>`}
-</dl>
 ${siblings}
-<p class="vote-sources"><a href="${meetingPath(locale, meeting.id)}#v${vote.id}">${t.meetingLink}</a> · <a href="${vote.source_url}" rel="external">${
-    vote.extracted_by === 'source' ? t.sourceVote : t.sourceMinutes
-  }</a></p>
 <p class="muted provenance">${vote.extracted_by === 'source' ? dict.votes.fromSource : dict.votes.extracted}.</p>
-</details>
 </article>`;
 
   return contentPage({
+    links: [
+      { href: `${meetingPath(locale, meeting.id)}#v${vote.id}`, label: t.meetingLink, icon: MEETING_ICON },
+      { href: vote.source_url, label: vote.extracted_by === 'source' ? t.sourceVote : t.sourceMinutes, icon: SOURCE_ICON, external: true },
+    ],
     share: {
     url,
     title: `${title}, ${dict.share.vote} ${vote.seq}`,

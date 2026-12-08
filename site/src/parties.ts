@@ -122,6 +122,14 @@ export function dissents(b: Pick<PartyBallot, 'choice' | 'majority'>): boolean {
 }
 
 /**
+ * Voted the other way from the party's majority: Jaa against Ei or Ei
+ * against Jaa. An abstention (a blank vote) is not marked on a vote's page.
+ */
+export function breaksRanks(b: Pick<PartyBallot, 'choice' | 'majority'>): boolean {
+  return dissents(b) && b.choice !== 'blank';
+}
+
+/**
  * Each linked person's ballots, newest first, from the resolved ballots, so
  * a person page counts the party majority the same way as the meeting and
  * party pages: by the ballot's resolved party (printed, else the person's

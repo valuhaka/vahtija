@@ -292,7 +292,7 @@ export interface LayoutProps {
    */
   breadcrumbs?: readonly Crumb[];
   /**
-   * A line that takes the breadcrumbs' place (a vote page: its
+   * A line that takes the breadcrumbs' place (a vote or meeting page: its
    * organisation, meeting and date, linked). The breadcrumbs then go only to
    * search engines, and "Report an error" is left to the page, which puts it
    * at its end.
@@ -585,7 +585,7 @@ ${
   // The breadcrumbs, and "Report an error" in the top right corner of a
   // meeting page (src/report.ts). A content page has neither on top.
   context
-    ? html`<div class="crumb-bar with-context"><p class="page-context">${context}</p></div>`
+    ? html`<div class="crumb-bar with-context"><p class="page-context">${context}</p>${!content && reportable && reportFlag(locale, reportHref(locale, self))}</div>`
     : !content &&
       (breadcrumbs.length > 0 || reportable) &&
       html`<div class="crumb-bar">${breadcrumbs.length > 0 && breadcrumbTrail(locale, breadcrumbs)}${reportable && reportFlag(locale, reportHref(locale, self))}</div>`

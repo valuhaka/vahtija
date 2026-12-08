@@ -1,0 +1,76 @@
+# The archive: every county and municipal meeting the sites still list, raw
+# files only, into Cloudflare R2 before the sites delete them. No text, no
+# votes, no production database (docs/archive.md).
+#
+# Off until you turn it on: the nightly run only happens when the repository
+# variable VAHTI_ARCHIVE_SCHEDULE is "on". "Run workflow" in the Actions tab
+# works either way. Turn it on after the first catch-up (`just archive` on
+# your machine): a lock in the bucket keeps the two from running at once.
+#
+# Secrets: VAHTI_CONTACT (the address in the User-Agent) and the R2 ones,
+# VAHTI_R2_ACCOUNT_ID, VAHTI_R2_ACCESS_KEY_ID, VAHTI_R2_SECRET_ACCESS_KEY;
+# variable VAHTI_R2_BUCKET.
+name: archive
+on:
+  schedule:
+    - cron: "45 0 * * *" # 02:45 or 03:45 in Helsinki, before the pipeline
+  workflow_dispatch:
+    inputs:
+      sources:
+        description: "Source ids, space separated; empty = every county and municipality"
+        required: false
+        default: ""
+
+concurrency:
+  group: archive
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  archive:
+    if: github.event_name == 'workflow_dispatch' || vars.VAHTI_ARCHIVE_SCHEDULE == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      VAHTI_CONTACT: ${{ secrets.VAHTI_CONTACT }}
+      VAHTI_R2_ACCOUNT_ID: ${{ secrets.VAHTI_R2_ACCOUNT_ID }}
+      VAHTI_R2_ACCESS_KEY_ID: ${{ secrets.VAHTI_R2_ACCESS_KEY_ID }}
+      VAHTI_R2_SECRET_ACCESS_KEY: ${{ secrets.VAHTI_R2_SECRET_ACCESS_KEY }}
+      VAHTI_R2_BUCKET: ${{ vars.VAHTI_R2_BUCKET }}
+      VAHTI_ARCHIVE_HOST: github-actions-${{ github.run_id }}
+    steps:
+      - name: Check the secrets are set
+        run: |
+          for name in VAHTI_CONTACT VAHTI_R2_ACCOUNT_ID VAHTI_R2_ACCESS_KEY_ID VAHTI_R2_SECRET_ACCESS_KEY VAHTI_R2_BUCKET; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Set $name (docs/archive.md)."
+              exit 1
+            fi
+          done
+
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --locked
+
+      - name: Collect into the archive
+        env:
+          SOURCES: ${{ inputs.sources }}
+        # Stops itself after five hours (SIGINT), so the index is saved to
+        # the bucket and the lock removed; the next night carries on.
+        run: timeout --signal=INT --kill-after=15m 5h uv run vahti-archive run $SOURCES || [ $? -eq 124 ]
+
+      - name: MPs' portraits
+        # New MPs' photos; those held are not fetched again (docs/archive.md).
+        continue-on-error: true
+        run: uv run vahti-archive portraits
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '```'
+            uv run vahti-archive status 2>&1
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

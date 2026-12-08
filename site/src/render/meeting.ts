@@ -103,6 +103,17 @@ ${items.map((item) => itemRow(item, votes.filter((v) => v.agenda_item_id === ite
     { href: '', label: title },
   ];
 
+  // Where the meeting was, in place of the visible breadcrumbs, as on a vote page.
+  const org = localisedName({ name_fi: meeting.organisation_fi, name_sv: meeting.organisation_sv }, locale);
+  const bodyName = localisedName({ name_fi: meeting.body_fi, name_sv: meeting.body_sv }, locale);
+  const context = html`${
+    level === 'parliament'
+      ? html`<a href="${levelPath(locale, 'parliament')}">${org}</a> · `
+      : data.region
+        ? html`<a href="${regionPath(locale, data.region.slug)}">${org}</a> · `
+        : org !== bodyName && `${org} · `
+  }${bodyName} · <time datetime="${meeting.held_on.slice(0, 10)}">${formatDate(meeting.held_on, locale)}</time>`;
+
   const body = html`<section class="page-head" aria-labelledby="meeting-heading">
 <div class="page-head-text">
 <h1 id="meeting-heading">${title}</h1>
@@ -136,6 +147,7 @@ ${list}
     description: getDictionary(locale).seo.meeting.replace('{name}', title),
     scripts: [...(filterable ? ['item-filter'] : []), 'table-sort'],
     breadcrumbs,
+    context,
     section: level ?? undefined,
     pathFor: (l) => meetingPath(l, meeting.id),
   });

@@ -229,6 +229,28 @@ CHECKS: list[Check] = [
              FROM odd o WHERE o.why IS NOT NULL ORDER BY o.why, o.slug""",
     ),
     Check(
+        "person-spelling-twin",
+        "warn",
+        "people in the same organisation whose names differ only in -nen/-inen or ä/a"
+        " ('Thure-Toivanen', 'Thure-Toivainen'): a misprint, or two real names?",
+        rf"""WITH {_PERSON_ORGS},
+              k AS (SELECT id, slug, source, display_name,
+                           regexp_replace(translate(lower(display_name), 'äöå', 'aoa'),
+                                          'i?nen\M', 'nen', 'g') AS key
+                      FROM person)
+           SELECT a.display_name AS name, b.display_name AS other,
+                  string_agg(DISTINCT x.org, ' ') AS shared_in, a.slug, a.source,
+                  b.slug AS also, b.source AS also_source
+             FROM k a
+             JOIN k b ON b.key = a.key AND b.id > a.id
+                     AND lower(b.display_name) <> lower(a.display_name)
+             JOIN po x ON x.person_id = a.id
+             JOIN po y ON y.person_id = b.id AND y.org = x.org
+            GROUP BY a.id, a.display_name, a.slug, a.source,
+                     b.id, b.display_name, b.slug, b.source
+            ORDER BY 1, a.id""",
+    ),
+    Check(
         "person-duplicate-name",
         "info",
         "people with the same name anywhere (namesakes, or one person split across organisations)",

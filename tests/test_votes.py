@@ -14,7 +14,7 @@ import textwrap
 import pytest
 from test_step2 import store  # noqa: F401  (pytest fixture)
 
-from pipeline import extract_votes, item_text
+from pipeline import extract_votes, item_text, llm_backends
 from pipeline.explain import explain
 from pipeline.llm_backends import (
     BackendError,
@@ -677,6 +677,11 @@ def test_ballot_names_lose_printed_roles():
     assert clean_ballot_name("2. varapuheenjohtaja  Rehn-Kivi") == "Rehn-Kivi"
     assert clean_ballot_name("varajäsen Pulkkinen") == "Pulkkinen"
     assert clean_ballot_name("vice ordförande Ek") == "Ek"
+    # A list heading read as part of the first name under it.
+    assert clean_ballot_name("Varavaltuutetut Akinyemi") == "Akinyemi"
+    assert clean_ballot_name("Valtuutetut Skaffari") == "Skaffari"
+    assert clean_ballot_name("Jäsenet Laine") == "Laine"
+    assert clean_ballot_name("Ledamöter Ek") == "Ek"
     # Names that only look like roles stay.
     assert clean_ballot_name("af Hällström") == "af Hällström"
     assert clean_ballot_name("Jäsenmaa") == "Jäsenmaa"
@@ -699,3 +704,61 @@ def test_combine_cleans_names_before_the_duplicate_check():
     [(v, problems, _)] = extract_votes.combine([(vote, "k")], "tulos 2 JAA-ääntä")
     assert v["ballots"][0]["name"] == "Laiho"
     assert "duplicate_name: Laiho" in problems
+
+
+RESULT_LISTS = """Äänestys 1
+Äänestyksen tulos: 3 JAA-ääntä, 2 EI-ääntä, 1 TYHJÄÄ
+Äänestys 2
+Äänestyksen tulos: 4 JAA-ääntä, 2 EI-ääntä
+Äänestystulokset
+Äänestys:Äänestys 1
+JAA = pohjaehdotus
+EI = Virtasen muutosehdotus
+Jaa 3 kpl 50%
+Aino Aalto, Eero Eskola, Iida Ilola
+Ei 2 kpl 33%
+Olli Ojala, Ulla Uusi
+Tyhjä 1 kpl 17%
+Matti Virtanen
+Äänestys:Äänestys 2
+Jaa 4 kpl 67%
+Aino Aalto, Eero Eskola, Iida Ilola, Matti Virtanen
+Ei 2 kpl 33%
+Olli Ojala, Ulla Uusi
+"""
+
+
+def _model_vote(yes, no, blank, ballots):
+    return {
+        "question": "q", "yes_means": None, "no_means": None,
+        "stated_counts": {"yes": yes, "no": no, "blank": blank, "absent": None},
+        "source_quote": f"Äänestyksen tulos: {yes} JAA-ääntä",
+        "ballots": [{"name": n, "choice": c, "person": p} for n, c, p in ballots],
+    }  # fmt: skip
+
+
+def test_combine_completes_ballots_the_model_left_out():
+    # The model listed only the JAA voters of vote 1, and put a name under two
+    # choices in vote 2; the lists in the text add up, so they are used.
+    first = _model_vote(3, 2, 1, [("Aino Aalto", "yes", "p-aino"), ("Eero Eskola", "yes", None),
+                                  ("Iida Ilola", "yes", None)])  # fmt: skip
+    second = _model_vote(4, 2, None, [("Aino Aalto", "yes", None), ("Aino Aalto", "no", None)])
+    second["source_quote"] = "Äänestyksen tulos: 4 JAA-ääntä, 2 EI-ääntä"
+    first["source_quote"] = "Äänestyksen tulos: 3 JAA-ääntä, 2 EI-ääntä, 1 TYHJÄÄ"
+    checked = extract_votes.combine([(first, "k"), (second, "k")], RESULT_LISTS, ["p-aino"])
+    (v1, p1, _), (v2, p2, _) = checked
+    assert p1 == [] and p2 == []
+    assert [(b["name"], b["choice"]) for b in v1["ballots"]][3:] == [
+        ("Olli Ojala", "no"), ("Ulla Uusi", "no"), ("Matti Virtanen", "blank"),
+    ]  # fmt: skip
+    assert v1["ballots"][0]["person"] == "p-aino"
+    assert extract_votes._tally(v2["ballots"]) == {"yes": 4, "no": 2, "blank": 0}
+
+
+def test_ballots_that_add_up_are_left_as_the_model_gave_them():
+    vote = _model_vote(4, 2, None, [
+        ("Aalto", "yes", None), ("Eskola", "yes", None), ("Ilola", "yes", None),
+        ("Virtanen", "yes", None), ("Ojala", "no", None), ("Uusi", "no", None),
+    ])  # fmt: skip
+    assert not extract_votes.complete_ballots(vote, llm_backends.ballot_lists(RESULT_LISTS))
+    assert vote["ballots"][0]["name"] == "Aalto"

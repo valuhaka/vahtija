@@ -10,6 +10,7 @@
     vahti-people twins [--write]        people split across councils (into people.yaml)
     vahti-people same <who> <other>...  record in people.yaml that they are one human
     vahti-people alias <who> <name>...  record another name (a maiden name, ...)
+    vahti-people name <who> <full name> record a person's full name
     vahti-people unlink <who>           let a person's council ballots link again
 
 See pipeline/people.py for how identities are built.
@@ -167,6 +168,10 @@ def main(argv: list[str] | None = None) -> int:
     alias.add_argument("who")
     alias.add_argument("names", nargs="+", help="e.g. a maiden name: 'Maija Mehiläinen'")
     alias.add_argument("--note")
+    rename = sub.add_parser("name", help="record a person's full name in people.yaml")
+    rename.add_argument("who")
+    rename.add_argument("full_name", help="e.g. 'Tiina Thure-Toivainen'; last word = family name")
+    rename.add_argument("--note")
     unlink = sub.add_parser(
         "unlink", help="put a person's council ballots back to unlinked (then: just people update)"
     )
@@ -253,13 +258,16 @@ def main(argv: list[str] | None = None) -> int:
                 )
             elif found:
                 print("Nothing changed. Run again with --write to add them to people.yaml.")
-        elif args.command in ("same", "alias"):
+        elif args.command in ("same", "alias", "name"):
             from . import people_links
 
-            fn = people_links.same if args.command == "same" else people_links.alias
+            fn, what = {
+                "same": (people_links.same, "others"),
+                "alias": (people_links.alias, "names"),
+                "name": (people_links.name, "full_name"),
+            }[args.command]
             try:
-                entry = fn(db, args.who, args.others if args.command == "same" else args.names,
-                           note=args.note)  # fmt: skip
+                entry = fn(db, args.who, getattr(args, what), note=args.note)
             except LookupError as exc:
                 print(exc, file=sys.stderr)
                 return 1

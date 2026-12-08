@@ -2602,16 +2602,21 @@ h2 .count {
   object-fit: contain;
 }
 
-/* --- Parties page: tables on the left, seat figures on the right; figures first on a narrow screen --- */
+/*
+ * Parties page: the table in the middle, Eduskunta's hall on its left and
+ * the county map on its right; on a narrower screen the table first, the
+ * two figures side by side under it.
+ */
 .parties-layout {
   display: grid;
-  /* The table in the middle of the page, the figures in the left column, the right one left empty. */
   grid-template-columns: minmax(0, 1fr) minmax(0, 600px) minmax(0, 1fr);
-  grid-template-areas: "figures tables .";
+  grid-template-areas: "hall tables counties";
   gap: 24px 40px;
   align-items: start;
 }
-.parties-figures { grid-area: figures; min-width: 0; }
+.parties-figures { display: contents; }
+.parties-figures .seat-figures { grid-area: hall; min-width: 0; }
+.parties-figures .seat-figures.counties { grid-area: counties; }
 .parties-tables { grid-area: tables; min-width: 0; }
 .parties-tables { max-width: 600px; }
 .parties-table thead th { white-space: normal; }
@@ -2762,9 +2767,12 @@ h2 .count {
 }
 @media (max-width: 1100px) {
   .parties-layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "figures" "tables";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "tables tables" "hall counties";
+    gap: 24px 16px;
   }
+  .parties-tables { max-width: none; }
+  .parties-figures .seat-figures h2 { font-size: 1.1rem; }
 }
 @media (max-width: 720px) {
   .parties-table { --table-size: 14px; }
@@ -2856,12 +2864,6 @@ html.night-mode {
   color: var(--muted);
   margin: 0 0 20px;
   max-width: 70ch;
-}
-.vote-lead {
-  font-size: 1.25rem;
-  line-height: 1.5;
-  max-width: 62ch;
-  margin: 0 0 28px;
 }
 
 .vote-sides {
@@ -2955,32 +2957,12 @@ html.night-mode {
   border-radius: 2px;
   display: inline-block;
 }
+/* A rebel: a thin ring with a gap of page colour inside, kept within the 3px gap between squares. */
 .seat-squares i.rebel,
 .seat-legend i.rebel {
-  outline: 2px solid var(--text);
-  outline-offset: 1px;
-}
-.seat-legend i.rebel {
-  outline-offset: -1px;
-}
-.vote-more {
-  margin: 8px 0 0;
-  border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-}
-.vote-more > summary {
-  cursor: pointer;
-  color: var(--link);
-  padding: 12px 0;
-}
-.vote-more[open] > summary {
-  margin-bottom: 8px;
-}
-.vote-more > :last-child {
-  margin-bottom: 20px;
-}
-.vote-more > * + * {
-  margin-top: 24px;
+  outline: 1px solid var(--text);
+  outline-offset: 0;
+  box-shadow: inset 0 0 0 1px var(--page);
 }
 .seat-legend {
   display: flex;
@@ -3003,39 +2985,8 @@ html.night-mode {
   font-weight: 600;
   margin: 36px 0 10px;
 }
-.vote-story {
-  margin: 0 0 16px;
-  padding: 0 0 0 1.1em;
-  max-width: 70ch;
-  line-height: 1.55;
-}
-.vote-story li {
-  margin: 0 0 6px;
-}
-.vote-facts {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 6px 16px;
-  max-width: 76ch;
-  margin: 0 0 12px;
-  line-height: 1.5;
-}
-.vote-facts dt {
-  color: var(--muted);
-}
-.vote-facts dd {
-  margin: 0;
-}
-.vote-facts blockquote {
-  margin: 0;
-  padding-left: 12px;
-  border-left: 3px solid var(--rule-strong);
-}
 .vote-siblings {
   line-height: 1.8;
-}
-.vote-sources {
-  line-height: 1.7;
 }
 
 /* Glossary words (src/glossary.ts): dotted underline, the tip on hover or focus (a tap focuses). */
@@ -3078,19 +3029,9 @@ dfn.term:focus {
   .side-n {
     font-size: 2.25rem;
   }
-  .vote-lead {
-    font-size: 1.125rem;
-  }
   .seat-squares i {
     width: 9px;
     height: 9px;
-  }
-  .vote-facts {
-    grid-template-columns: 1fr;
-    gap: 2px;
-  }
-  .vote-facts dd {
-    margin-bottom: 8px;
   }
 }
 
@@ -3207,9 +3148,6 @@ dfn.term:focus {
   overflow: hidden;
 }
 
-.vote-lead strong {
-  font-weight: 500;
-}
 
 /* A page whose context line takes the breadcrumbs' place (a vote page). */
 .page-context {
