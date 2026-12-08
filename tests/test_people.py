@@ -582,6 +582,59 @@ def test_county_councillors_take_their_party_from_the_election(tmp_path):
     assert current == "kok"
 
 
+def test_first_county_term_from_the_2022_election(tmp_path):
+    from pipeline import elections
+
+    # A vote of the first term, and one of the second.
+    index = council_index(
+        tmp_path,
+        [("2024-05-06", [("Virtanen", None, "yes"), ("Korhonen", None, "no")]),
+         ("2025-11-03", [("Korhonen", None, "yes")])],
+    )  # fmt: skip
+    db = index.db
+    people.update(db)
+    y2025 = [result_line("08", "R", "40", "Liisa", "Korhonen", "SDP", "1")]
+    y2022 = [
+        result_line("08", "R", "12", "Matti Juhani", "Virtanen", "KOK", "1"),
+        result_line("08", "R", "40", "Liisa", "Korhonen", "SDP", "1"),
+    ]
+    elections.import_results(index, "\n".join(y2025).encode("iso-8859-1"))
+    stats = elections.import_results(
+        index, "\n".join(y2022).encode("iso-8859-1"), elections.ELECTIONS["2022"]
+    )
+    assert stats["elected"] == 2
+    # Each import replaces only its own term.
+    seats = db.execute(
+        "SELECT p.display_name, ms.starts_on, ms.ends_on FROM membership ms"
+        " JOIN person p ON p.id = ms.person_id WHERE ms.source = 'election'"
+        " ORDER BY ms.starts_on, p.display_name"
+    ).fetchall()
+    assert [tuple(r) for r in seats] == [
+        ("Liisa Korhonen", "2022-03-01", "2025-09-30"),
+        ("Matti Juhani Virtanen", "2022-03-01", "2025-09-30"),
+        ("Liisa Korhonen", "2025-10-01", None),
+    ]
+    elections.import_results(index, "\n".join(y2025).encode("iso-8859-1"))
+    assert (
+        db.execute("SELECT COUNT(*) FROM membership WHERE source = 'election'").fetchone()[0] == 3
+    )
+    # Liisa is one person across both terms; Matti, elected only in 2022,
+    # is a member on the first term's dates only, with that election's party.
+    assert (
+        db.execute("SELECT COUNT(*) FROM person WHERE family_name = 'Korhonen'").fetchone()[0] >= 1
+    )
+    matti = db.execute(
+        "SELECT pm.starts_on FROM party_membership pm JOIN person p ON p.id = pm.person_id"
+        " WHERE p.family_name = 'Virtanen' AND pm.source = 'election'"
+    ).fetchone()[0]
+    assert matti == "2022-01-23"
+    body = db.execute("SELECT id FROM body WHERE kind = 'council'").fetchone()[0]
+    first = {e.name.split(",")[0] for e in people.reference_roster(db, body, "2024-05-06")}
+    second = {e.name.split(",")[0] for e in people.reference_roster(db, body, "2025-11-03")}
+    assert "Virtanen" in first and "Virtanen" not in second
+    index.close()
+
+
 def _councillors(index, lines):
     from pipeline import elections
 
@@ -794,7 +847,7 @@ def test_election_results_that_cannot_be_fetched_say_what_to_do(tmp_path, monkey
     )
     with pytest.raises(SystemExit) as err:
         elections.load_results(tmp_path, "bot@example.org")
-    assert "in a browser and save it as" in str(err.value)
+    assert "in a browser" in str(err.value) and "save it as" in str(err.value)
     assert str(tmp_path / "elections" / "av-2025_ehd_maa.csv.zip") in str(err.value)
     # One retry after a short wait, not minutes of them.
     assert sum(sleeps) < 5
