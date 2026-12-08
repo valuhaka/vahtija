@@ -42,7 +42,7 @@ from __future__ import annotations
 
 import csv
 import logging
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from . import people
@@ -172,6 +172,7 @@ def import_councillors(
         counts["municipalities"] += 1
         org_id, org_fi, org_sv, body_fi, body_sv = council
         scope = people.load_scope(db, org_id, org)
+        families = Counter(people.fold(r["family_name"]) for r in members)
         seated = people.Scope()  # the people given a seat here by this import
         taken: set[int] = set()
         # Members first, so a substitute of the same name never takes their place.
@@ -187,6 +188,11 @@ def import_councillors(
             # can be a part of the other's ("Matti Virtanen", "Matti Juhani
             # Virtanen"), and each is their own person.
             found = scope.match(name)
+            if not found and families[people.fold(row["family_name"])] == 1:
+                # Minutes that print the family name alone ("Blum"): the one
+                # councillor or substitute of that family is the person.
+                short = scope.family_only(row["family_name"])
+                found = (short, "family") if short is not None else None
             if found and (found[0] in taken or not _from_ballots(db, found[0])):
                 found = None
             if pid is None:
@@ -217,6 +223,10 @@ def import_councillors(
                     # Made from this council's ballots before the import.
                     people.merge_people(db, pid, found[0])
                     counts["ballot_people_merged"] += 1
+            # Minutes that print no given name made the person "Blum"; the
+            # election file has the full name.
+            if people.complete_name(db, pid, name):
+                counts["family_names_completed"] += 1
             people.add_identifier(db, pid, scheme, value)
             people.add_names(
                 db, pid, people.name_variants(row["given_names"], None, row["family_name"])

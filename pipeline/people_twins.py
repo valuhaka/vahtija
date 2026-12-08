@@ -37,7 +37,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .db import Connection
-from .people import name_key
+from .people import name_key, split_written_name
 
 COUNCILS_CSV = Path(__file__).resolve().parent.parent / "docs/municipalities/councils-2025.csv"
 
@@ -109,15 +109,16 @@ def _short_names(who: dict[int, Who], taken: set[int]) -> list[Twin]:
     organisations, with parties that agree."""
     full: dict[str, list[Who]] = defaultdict(list)
     for w in who.values():
-        if len(name_key(w.name).split()) > 1:
+        if split_written_name(w.name)[0] is not None:
             full[w.family].append(w)
     twins = []
     for w in sorted(who.values(), key=lambda w: w.slug):
-        if w.id in taken or w.source != "ballot" or len(name_key(w.name).split()) != 1:
+        given, family = split_written_name(w.name)
+        if w.id in taken or w.source != "ballot" or given is not None:
             continue
         fits = [
             c
-            for c in full.get(w.family, [])
+            for c in full.get(name_key(family), [])
             if c.orgs & w.orgs and not (c.parties and w.parties and not c.parties & w.parties)
         ]
         if len(fits) == 1:
