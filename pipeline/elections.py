@@ -56,7 +56,7 @@ from __future__ import annotations
 import io
 import logging
 import zipfile
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -252,6 +252,7 @@ def import_results(index: Index, data: bytes, election: Election = LATEST) -> di
             continue
         org_id, _body_id, org_fi, org_sv, body_fi, body_sv = council
         scope = people.load_scope(db, org_id, org)
+        families = Counter(people.fold(c.family_name) for c in candidates)
         # Elected first, so a substitute with the same name never takes their place.
         for c in sorted(candidates, key=lambda c: (c.result, c.number.zfill(4))):
             identity = (election.scheme, f"{c.county}:{c.number}")
@@ -265,6 +266,11 @@ def import_results(index: Index, data: bytes, election: Election = LATEST) -> di
                 pid = mp
             if pid is None:
                 found = scope.match(c.name)
+                if not found and families[people.fold(c.family_name)] == 1:
+                    # Minutes that print the family name alone ("Blum"): the
+                    # one candidate of that family is the person.
+                    short = scope.family_only(c.family_name)
+                    found = (short, "family") if short is not None else None
                 if mp is not None:
                     if found and found[0] != mp:
                         people.merge_people(db, mp, found[0])
@@ -291,6 +297,10 @@ def import_results(index: Index, data: bytes, election: Election = LATEST) -> di
                     continue
                 people.add_identifier(db, pid, *identity)
                 people.add_names(db, pid, people.name_variants(c.given_names, None, c.family_name))
+            # Minutes that print no given name made the person "Blum"; the
+            # election file has the full name.
+            if people.complete_name(db, pid, c.name):
+                counts["family_names_completed"] += 1
             scope.add(pid, c.family_name, people.name_key(c.name))
             role = "member" if c.result == ELECTED else "deputy"
             db.execute(

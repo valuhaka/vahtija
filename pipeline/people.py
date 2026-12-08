@@ -108,17 +108,30 @@ def slugify(text: str) -> str:
     return "-".join(fold(text).split()) or "person"
 
 
+# Lowercase words that belong to the family name after them: 'af Hällström',
+# 'von Bonsdorff', 'van der Meer'.
+_PARTICLES = {"af", "von", "van", "der", "den", "de", "di", "da", "du", "la", "le", "zu"}
+
+
 def split_written_name(name: str) -> tuple[str | None, str]:
     """(given names, family name) of a name as printed, by the last word.
 
     Minutes write either order; without other evidence the last word is
-    taken as the family name. 'Virtanen' alone gives (None, 'Virtanen')."""
+    taken as the family name. 'Virtanen' alone gives (None, 'Virtanen').
+    A particle stays with its family name: 'Mikael af Hällström' and
+    'af Hällström Mikael' give ('Mikael', 'af Hällström')."""
     words = re.sub(r"\([^)]*\)", " ", name).split()
     if not words:
         return None, name.strip()
-    if len(words) == 1:
-        return None, words[0]
-    return " ".join(words[:-1]), words[-1]
+    if words[0] in _PARTICLES and len(words) > 1:
+        n = 1
+        while n < len(words) - 1 and words[n] in _PARTICLES:
+            n += 1
+        return " ".join(words[n + 1 :]) or None, " ".join(words[: n + 1])
+    n = len(words) - 1
+    while n > 0 and words[n - 1] in _PARTICLES:
+        n -= 1
+    return " ".join(words[:n]) or None, " ".join(words[n:])
 
 
 def name_variants(
@@ -413,6 +426,19 @@ class Scope:
             )
         ]
         return (near[0].person_id, "alias") if len(near) == 1 else None
+
+    def family_only(self, family: str) -> int | None:
+        """The one person here known only by ``family`` ('Blum', 'af Hällström':
+        minutes that print no given name), or None. The caller makes sure
+        the full name it has is the only one of that family it is placing."""
+        fam = fold(family)
+        size = len(fam.split())
+        found = [
+            c
+            for c in self.candidates.values()
+            if c.family == fam and c.keys and all(len(k.split()) <= size for k in c.keys)
+        ]
+        return found[0].person_id if len(found) == 1 else None
 
 
 def load_scope(db: Connection, organisation_id: int, slug: str) -> Scope:
@@ -919,6 +945,15 @@ def rename(db: Connection, pid: int, name: str) -> bool:
         db.execute("DELETE FROM person_identifier WHERE scheme = 'slug' AND value = ?", (new,))
         add_identifier(db, pid, "slug", slug)
     return True
+
+
+def complete_name(db: Connection, pid: int, full_name: str) -> bool:
+    """Give a person made from minutes that printed no given name ('Blum',
+    'af Hällström') the full name from an election file. Does not commit."""
+    row = db.execute("SELECT display_name, source FROM person WHERE id = ?", (pid,)).fetchone()
+    if row is None or row[1] != "ballot" or split_written_name(row[0])[0] is not None:
+        return False
+    return rename(db, pid, full_name)
 
 
 def apply_overrides(db: Connection, path: Path = PEOPLE_YAML) -> dict[str, int]:
