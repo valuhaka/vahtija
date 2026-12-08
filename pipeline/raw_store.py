@@ -542,6 +542,7 @@ class Index:
         return body_id
 
     def upsert_meeting(self, body_id: int, meeting: Meeting) -> dbmod.Row:
+        self._take_over_scheme_twin(meeting.source_url)
         self.db.execute(
             "INSERT INTO meeting (body_id, held_on, source_url, listed_status)"
             " VALUES (?, ?, ?, ?)"
@@ -553,6 +554,61 @@ class Index:
         return self.db.execute(
             "SELECT * FROM meeting WHERE source_url = ?", (meeting.source_url,)
         ).fetchone()
+
+    def _take_over_scheme_twin(self, url: str) -> None:
+        """A source that moved from http:// to https:// (siunsote, November
+        2026) lists its meetings again under the new address. The meeting
+        stored under the old address takes the new one, with its documents
+        and votes, so the votes keep their addresses; a copy already
+        collected under the new address is deleted. Commits when it changes
+        anything."""
+        scheme, sep, rest = url.partition("://")
+        if not sep or scheme not in ("http", "https"):
+            return
+        twin = ("https" if scheme == "http" else "http") + "://" + rest
+        old = self.db.execute("SELECT id FROM meeting WHERE source_url = ?", (twin,)).fetchone()
+        if old is None:
+            return
+        copy = self.db.execute("SELECT id FROM meeting WHERE source_url = ?", (url,)).fetchone()
+        if copy is not None:
+            self.delete_meeting(copy[0], commit=False)
+        # The documents and vote pages on the same site move with it.
+        host = rest.split("/", 1)[0]
+        was, now = twin.partition("://")[0] + "://" + host, f"{scheme}://{host}"
+        for table, where in (
+            ("document", "meeting_id = ?"),
+            ("vote", "agenda_item_id IN (SELECT id FROM agenda_item WHERE meeting_id = ?)"),
+        ):
+            self.db.execute(
+                f"UPDATE {table} SET source_url = ? || substr(source_url, ?)"
+                f" WHERE {where} AND substr(source_url, 1, ?) = ?",
+                (now, len(was) + 1, old[0], len(was), was),
+            )
+        self.db.execute("UPDATE meeting SET source_url = ? WHERE id = ?", (url, old[0]))
+        self.db.commit()
+
+    def delete_meeting(self, meeting_id: int, *, commit: bool = True) -> None:
+        """A meeting and everything collected or extracted from it."""
+        items = "SELECT id FROM agenda_item WHERE meeting_id = ?"
+        docs = "SELECT id FROM document WHERE meeting_id = ?"
+        have = dbmod.tables(self.db)
+        steps = [
+            ("ballot", f"vote_id IN (SELECT id FROM vote WHERE agenda_item_id IN ({items}))"),
+            ("vote", f"agenda_item_id IN ({items})"),
+            ("vote_extraction", f"agenda_item_id IN ({items})"),
+            ("agenda_item", "meeting_id = ?"),
+            ("vote_text", f"document_id IN ({docs})"),
+            ("extraction", f"document_id IN ({docs})"),
+            ("document_text", f"document_id IN ({docs})"),
+            ("missing_file", "meeting_id = ?"),
+            ("document", "meeting_id = ?"),
+            ("meeting", "id = ?"),
+        ]
+        for table, where in steps:
+            if table in have:
+                self.db.execute(f"DELETE FROM {table} WHERE {where}", (meeting_id,))
+        if commit:
+            self.db.commit()
 
     def mark_collected(self, meeting_id: int, status: str | None) -> None:
         self.db.execute(
