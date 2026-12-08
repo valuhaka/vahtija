@@ -3773,11 +3773,6 @@ main.content-page > :first-child {
   border-color: var(--link);
   color: var(--link-hover);
 }
-.page-end-button.icon-only {
-  justify-content: center;
-  width: 52px;
-  padding: 6px;
-}
 .page-end-tools > .share-open svg,
 .page-end-button svg {
   flex: none;
@@ -3786,22 +3781,6 @@ main.content-page > :first-child {
 }
 .page-end-tools {
   gap: 12px;
-}
-/* On a phone the report button is its flag alone, so all four buttons fit on one row. */
-@media (max-width: 480px) {
-  .page-end-tools:has(.icon-only) .report-button {
-    justify-content: center;
-    width: 52px;
-    padding: 6px;
-  }
-  .page-end-tools:has(.icon-only) .report-button span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
 }
 @media (max-width: 720px) {
   .table-panel .vote-filters input[type='search'] {

@@ -189,10 +189,12 @@ describe('meetings', () => {
   it('renders agenda items with flags, page links and escaped text', () => {
     const page = renderMeeting('fi', { meeting, items, region: pirha });
     assert.match(page, /<h1 id="meeting-heading">Aluevaltuusto 3\.11\.2025<\/h1>/);
-    // Breadcrumbs: front page, level, region, then the meeting itself.
+    // In place of visible breadcrumbs, the line of the vote page: region, body, date; the trail goes to search engines.
+    assert.doesNotMatch(page, /<nav class="breadcrumbs"/);
+    assert.match(page, /"@type":"BreadcrumbList"/);
     assert.match(
       page,
-      /<li><a href="\/">Etusivu<\/a><\/li>\n<li><a href="\/hyvinvointialueet\/">Hyvinvointialueet<\/a><\/li>\n<li><a href="\/pirha\/">Pirkanmaan hyvinvointialue<\/a><\/li>\n<li><span aria-current="page">Aluevaltuusto 3\.11\.2025<\/span><\/li>/,
+      /<div class="crumb-bar with-context"><p class="page-context"><a href="\/pirha\/">Pirkanmaan hyvinvointialue<\/a> · Aluevaltuusto · <time datetime="2025-11-03">3\.11\.2025<\/time><\/p>/,
     );
     // An index: the items as a table, § first.
     assert.match(page, /<table class="sortable vote-table items">/);

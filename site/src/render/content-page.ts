@@ -3,7 +3,7 @@
  * and the same frame around it: no breadcrumbs on top (they go to search
  * engines only), and at the end the share button and "Report an error",
  * the same size and shape, side by side, then any links of the page (a
- * vote's meeting and source) as square icon buttons. A page with two columns of tables
+ * vote's meeting and source) in buttons of the same kind. A page with two columns of tables
  * (a person's votes and positions, a party's votes and members) is 'wide':
  * the main table takes the left two thirds on a wide screen, the other the
  * right third.
@@ -28,7 +28,7 @@ export const SOURCE_ICON = raw(
   '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 2.5H5.5a1.5 1.5 0 0 0-1.5 1.5v12a1.5 1.5 0 0 0 1.5 1.5h9a1.5 1.5 0 0 0 1.5-1.5V10M12.5 2.5h5v5M17.5 2.5 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 );
 
-/** A link at the end of a page, shown as an icon with its label as the tooltip. */
+/** A link at the end of a page, shown as a button with an icon and its label. */
 export interface PageLink {
   href: string;
   label: string;
@@ -43,7 +43,7 @@ ${shareBox(locale, share)}
 <a class="page-end-button report-button" href="${reportHref(locale, path)}" rel="nofollow" title="${getDictionary(locale).report.link}">${FLAG_ICON}<span>${getDictionary(locale).report.link}</span></a>
 ${links.map(
   (l) =>
-    html`<a class="page-end-button icon-only" href="${l.href}"${l.external ? html` rel="external"` : ''} title="${l.label}" aria-label="${l.label}">${l.icon}</a>
+    html`<a class="page-end-button" href="${l.href}"${l.external ? html` rel="external"` : ''}>${l.icon}<span>${l.label}</span></a>
 `,
 )}</div>`;
 }
@@ -73,7 +73,7 @@ ${content}
 
 export interface ContentPageProps extends Omit<LayoutProps, 'content'> {
   share: ShareBox;
-  /** Links shown as icon buttons after share and report. */
+  /** Links shown as buttons after share and report. */
   links?: readonly PageLink[];
   wide?: boolean;
 }
