@@ -886,8 +886,44 @@ def _remember_addresses(db: Connection, pid: int, others: list[str]) -> None:
             add_identifier(db, pid, "slug", old)
 
 
+def rename(db: Connection, pid: int, name: str) -> bool:
+    """Give a person their full name ('Tiina Thure-Toivainen' for someone the
+    minutes printed as 'Thure-Toivanen'): the last word is the family name,
+    the first given name the calling name. The page moves to the new address
+    and the old one redirects. People from the Eduskunta roster keep the
+    roster's name. Returns whether anything changed. Does not commit."""
+    row = db.execute(
+        "SELECT slug, uuid, display_name, source FROM person WHERE id = ?", (pid,)
+    ).fetchone()
+    given, family = split_written_name(name)
+    display = " ".join(p for p in (given, family) if p)
+    if row is None or row[3] == "eduskunta" or row[2] == display:
+        return False
+    slug, uid = row[0], row[1]
+    calling = given.split()[0] if given else None
+    db.execute(
+        "UPDATE person SET given_names = ?, calling_name = ?, family_name = ?, display_name = ?,"
+        " sort_key = ?, updated_at = ? WHERE id = ?",
+        (given, calling, family, display, fold(f"{family} {calling or ''}"), _now(), pid),
+    )
+    add_names(db, pid, [(display, "manual")])
+    new = slugify(display)
+    mine = db.execute(
+        "SELECT 1 FROM person_identifier WHERE scheme = 'slug' AND value = ? AND person_id = ?",
+        (new, pid),
+    ).fetchone()
+    if not mine:
+        new = _free_slug(db, display, uid)
+    if new != slug:
+        db.execute("UPDATE person SET slug = ? WHERE id = ?", (new, pid))
+        db.execute("DELETE FROM person_identifier WHERE scheme = 'slug' AND value = ?", (new,))
+        add_identifier(db, pid, "slug", slug)
+    return True
+
+
 def apply_overrides(db: Connection, path: Path = PEOPLE_YAML) -> dict[str, int]:
-    """people.yaml: join identities (same_as), add aliases, identifiers, links."""
+    """people.yaml: join identities (same_as), set the name, add aliases,
+    identifiers, links."""
     if not path.exists():
         return {}
     config = yaml.safe_load(path.read_text()) or {}
@@ -906,6 +942,8 @@ def apply_overrides(db: Connection, path: Path = PEOPLE_YAML) -> dict[str, int]:
                 counts["merged"] += 1
         if entry.get("same_as"):
             _remember_addresses(db, pid, [str(o) for o in entry["same_as"]])
+        if entry.get("name") and rename(db, pid, str(entry["name"])):
+            counts["renamed"] += 1
         add_names(db, pid, [(a, "manual") for a in entry.get("aliases") or []])
         for scheme, value in (entry.get("identifiers") or {}).items():
             add_identifier(db, pid, scheme, str(value))

@@ -120,6 +120,25 @@ def alias(
     return entry
 
 
+def name(
+    db: Connection,
+    who: str,
+    full_name: str,
+    *,
+    note: str | None = None,
+    path: Path = people.PEOPLE_YAML,
+) -> dict:
+    """Record a person's full name ('Tiina Thure-Toivainen') and apply it now."""
+    pid = resolve(db, who)
+    entry: dict = {"person": identity_of(db, pid), "name": full_name}
+    if note:
+        entry["note"] = note
+    append([entry], path)
+    people.rename(db, pid, full_name)
+    db.commit()
+    return entry
+
+
 def unlink(db: Connection, who: str) -> dict[str, int]:
     """Undo how a person's council ballots were linked: the ballots go back to
     unlinked and the person forgets the names and identities it took from
