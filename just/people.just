@@ -40,6 +40,10 @@ same *args:
 alias *args:
     {{ PEOPLE }} alias "$@"
 
+# A person's full name, when minutes printed it wrong: just people name thure-toivanen "Tiina Thure-Toivainen"
+name *args:
+    {{ PEOPLE }} name "$@"
+
 # Put a person's council ballots back to unlinked; then just people update links them again
 unlink who:
     {{ PEOPLE }} unlink "$1"

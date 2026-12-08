@@ -220,3 +220,30 @@ def test_family_name_alone_joins_the_one_full_name_in_the_same_council(tmp_path)
         (pekka, [short], ["family name only, same council"])
     ]
     index.close()
+
+
+def test_name_gives_a_misprinted_person_their_full_name(tmp_path):
+    index = Index(tmp_path / "vahti.sqlite")
+    db = index.db
+    yaml_file = tmp_path / "people.yaml"
+    yaml_file.write_text("people: []\n")
+    pid = _person(db, ("ballot:kerava", "thure toivanen"), None, "Thure-Toivanen", "ballot")
+    entry = people_links.name(db, "thure-toivanen", "Tiina Thure-Toivainen", path=yaml_file)
+    assert entry == {"person": "ballot:kerava:thure toivanen", "name": "Tiina Thure-Toivainen"}
+    row = db.execute(
+        "SELECT slug, given_names, calling_name, family_name, display_name FROM person"
+        " WHERE id = ?",
+        (pid,),
+    ).fetchone()
+    assert tuple(row) == (
+        "tiina-thure-toivainen", "Tiina", "Tiina", "Thure-Toivainen", "Tiina Thure-Toivainen",
+    )  # fmt: skip
+    assert people.find_person(db, "slug:thure-toivanen") == pid
+    assert people.find_person(db, "ballot:kerava:tiina thure-toivainen") is None
+    keys = {
+        r[0] for r in db.execute("SELECT name_key FROM person_name WHERE person_id = ?", (pid,))
+    }
+    assert people.name_key("Tiina Thure-Toivainen") in keys
+    # Applying people.yaml again changes nothing.
+    assert people.apply_overrides(db, yaml_file).get("renamed") is None
+    index.close()
