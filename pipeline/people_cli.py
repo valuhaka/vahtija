@@ -116,8 +116,14 @@ def main(argv: list[str] | None = None) -> int:
     av.add_argument(
         "--file",
         type=Path,
-        help="av-2025_ehd_maa.csv(.zip) already downloaded; without it the copy in"
+        help="av-<year>_ehd_maa.csv(.zip) already downloaded; without it the copy in"
         " DATA_DIR/elections/ is used, fetched from vaalit.fi the first time",
+    )
+    av.add_argument(
+        "--year",
+        choices=["2022", "2025"],
+        default="2025",
+        help="which county election: 2025 (sitting councils, default) or 2022 (first term)",
     )
     av.add_argument("--contact", default=os.environ.get("VAHTI_CONTACT"))
     kv = sub.add_parser(
@@ -190,10 +196,11 @@ def main(argv: list[str] | None = None) -> int:
             from . import elections
 
             # The file first, so a download that fails does so before the slow part.
+            election = elections.ELECTIONS[args.year]
             if args.file:
                 data = elections.read_results(args.file)
             else:
-                data = elections.load_results(args.data_dir, args.contact)
+                data = elections.load_results(args.data_dir, args.contact, election)
             elections.parse_results(data)
             # Link first, so councillors match the people their ballots made;
             # only when something is unlinked (just pipeline has just linked).
@@ -208,7 +215,7 @@ def main(argv: list[str] | None = None) -> int:
                 )
                 _print_stats("people", people.update(db))
             print("Importing the county councillors...", flush=True)
-            _print_stats("election", elections.import_results(index, data))
+            _print_stats("election", elections.import_results(index, data, election))
             print("Linking ballots and deriving seats again...", flush=True)
             _print_stats("people", people.update(db))
         elif args.command == "kuntavaalit":
