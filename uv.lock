@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 
 [[package]]
@@ -607,8 +607,8 @@ wheels = [
 ]
 
 [[package]]
-name = "vahti-pipeline"
-version = "0.3.1"
+name = "vahtija-pipeline"
+version = "0.3.2"
 source = { editable = "." }
 dependencies = [
     { name = "boto3" },
