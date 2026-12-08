@@ -99,13 +99,14 @@ def normalise_choice(value: str | None) -> str | None:
 
 
 # A role printed before a name in the minutes' list of voters: "puheenjohtaja
-# Laiho", "2. varapuheenjohtaja Rehn-Kivi", "varajäsen Pulkkinen". The role
+# Laiho", "2. varapuheenjohtaja Rehn-Kivi", "varajäsen Pulkkinen", or a list
+# heading glued to the first name ("Varavaltuutetut Akinyemi"). The role
 # is not part of the name; kept, it made a separate "person" of every chair.
 _ROLE_PREFIX = re.compile(
     r"^(?:\d+\s*\.\s*)?(?:"
-    r"(?:vara)?puheenjohtaja|varajäsen|varavaltuutettu|valtuutettu|jäsen"
+    r"(?:vara)?puheenjohtaja|(?:vara)?jäsen(?:et)?|(?:vara)?valtuutet(?:tu|ut)"
     r"|(?:första\s+|andra\s+|vice\s+)?ordförande|vice\s+ordförande|ersättare|ledamot"
-    r"|fullmäktigeledamot|ersättare\s+för"
+    r"|fullmäktigeledamot|fullmäktigeledamöter|ledamöter|ersättare\s+för"
     r")\s+(?=\S)",
     re.IGNORECASE,
 )

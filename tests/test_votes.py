@@ -677,6 +677,11 @@ def test_ballot_names_lose_printed_roles():
     assert clean_ballot_name("2. varapuheenjohtaja  Rehn-Kivi") == "Rehn-Kivi"
     assert clean_ballot_name("varajäsen Pulkkinen") == "Pulkkinen"
     assert clean_ballot_name("vice ordförande Ek") == "Ek"
+    # A list heading read as part of the first name under it.
+    assert clean_ballot_name("Varavaltuutetut Akinyemi") == "Akinyemi"
+    assert clean_ballot_name("Valtuutetut Skaffari") == "Skaffari"
+    assert clean_ballot_name("Jäsenet Laine") == "Laine"
+    assert clean_ballot_name("Ledamöter Ek") == "Ek"
     # Names that only look like roles stay.
     assert clean_ballot_name("af Hällström") == "af Hällström"
     assert clean_ballot_name("Jäsenmaa") == "Jäsenmaa"
