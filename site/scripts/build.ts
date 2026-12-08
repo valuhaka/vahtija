@@ -54,6 +54,7 @@ import {
   SITE_ORIGIN,
   personRedirects,
   redirectRules,
+  redirectsFile,
   aboutFile,
   levelFile,
   localeFile,
@@ -507,8 +508,7 @@ export async function build(): Promise<void> {
 
   // The old addresses (/meetings/12/, /party/, /parliament/, /wellbeing-counties/, ...) redirect to the new ones.
   // People merged into others: their old pages go to the one that stays.
-  const redirects = [...redirectRules(), ...personRedirects(data.people)];
-  await write('_redirects', `${redirects.join('\n')}\n`);
+  await write('_redirects', redirectsFile([...redirectRules(), ...personRedirects(data.people)]));
 
   // HSTS: once a browser has had a page over https, it asks for https on the site's
   // domain itself and never tries plain http again. Browsers ignore it on http, so the
