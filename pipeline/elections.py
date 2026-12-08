@@ -1,4 +1,9 @@
-"""County councillors and their parties from the 2025 county election results.
+"""County councillors and their parties from the county election results.
+
+Two elections: 2025 (the sitting councils, ``just people aluevaalit``) and
+2022 (the first councils, March 2022 to September 2025, ``just people
+aluevaalit --year 2022``), so votes of the first term have full names and
+parties too. Each is replaced only by its own import.
 
 Council minutes rarely print a councillor's party (Pirkanmaa's never do), so
 the party of a wellbeing county councillor comes from the election instead:
@@ -61,11 +66,51 @@ from .raw_store import Index
 
 log = logging.getLogger(__name__)
 
-RESULTS_URL = "https://tulospalvelu.vaalit.fi/AV-2025/av-2025_ehd_maa.csv.zip"
-ELECTION = "aluevaalit-2025"
-ELECTION_DAY = "2025-04-13"
-# The councils elected in April 2025 took office on 1 October 2025.
-TERM_STARTS = "2025-10-01"
+
+@dataclass(frozen=True)
+class Election:
+    """One county election: where its result file is and the term it elected."""
+
+    year: str
+    url: str
+    day: str  # election day, when election parties start
+    term_starts: str
+    term_ends: str | None  # None for the sitting councils
+
+    @property
+    def scheme(self) -> str:
+        """Identity scheme of the people it makes: 'aluevaalit-2025'."""
+        return f"aluevaalit-{self.year}"
+
+    @property
+    def file_name(self) -> str:
+        return self.url.rsplit("/", 1)[1]
+
+
+ELECTIONS = {
+    # The first county councils, elected on 23 January 2022, sat from
+    # 1 March 2022 until the new ones took office.
+    "2022": Election(
+        "2022",
+        "https://tulospalvelu.vaalit.fi/AV-2022/av-2022_ehd_maa.csv.zip",
+        "2022-01-23",
+        "2022-03-01",
+        "2025-09-30",
+    ),
+    # The councils elected in April 2025 took office on 1 October 2025.
+    "2025": Election(
+        "2025",
+        "https://tulospalvelu.vaalit.fi/AV-2025/av-2025_ehd_maa.csv.zip",
+        "2025-04-13",
+        "2025-10-01",
+        None,
+    ),
+}
+LATEST = ELECTIONS["2025"]
+RESULTS_URL = LATEST.url
+ELECTION = LATEST.scheme
+ELECTION_DAY = LATEST.day
+TERM_STARTS = LATEST.term_starts
 
 # County numbers in the result files (the ministry's order, which
 # sources.yaml follows) -> Vahti organisation slug.
@@ -138,7 +183,7 @@ def parse_results(data: bytes) -> list[Candidate]:
     return out
 
 
-def find_mp(db, c: Candidate, party_id: int | None) -> int | None:
+def find_mp(db, c: Candidate, party_id: int | None, day: str = ELECTION_DAY) -> int | None:
     """The one MP from the Eduskunta roster with this candidate's name (all
     given names, or the first one) who belonged to ``party_id`` on election
     day, or None."""
@@ -158,7 +203,7 @@ def find_mp(db, c: Candidate, party_id: int | None) -> int | None:
         "  AND (pm.ends_on IS NULL OR pm.ends_on >= ?))"
         " OR (p.party_id = ? AND NOT EXISTS (SELECT 1 FROM party_membership pm"
         "  WHERE pm.person_id = p.id)))",
-        (*sorted(keys), party_id, ELECTION_DAY, ELECTION_DAY, party_id),
+        (*sorted(keys), party_id, day, day, party_id),
     ).fetchall()
     return rows[0][0] if len(rows) == 1 else None
 
@@ -179,9 +224,10 @@ def _council(index: Index, org: str) -> tuple[int, int, str, str | None, str, st
     return row[0], body_id, row[1], row[2], row[3], row[4]
 
 
-def import_results(index: Index, data: bytes) -> dict[str, int]:
-    """Store the elected councillors (and substitutes who have voted) with
-    their parties. Idempotent: replaces earlier ``election`` rows. Commits."""
+def import_results(index: Index, data: bytes, election: Election = LATEST) -> dict[str, int]:
+    """Store the elected councillors (and substitutes who have voted) of one
+    election with their parties. Idempotent: replaces that election's
+    earlier rows (its term's seats). Commits."""
     db = index.db
     parties = people.PartyBook(db)
     by_org: dict[str, list[Candidate]] = defaultdict(list)
@@ -189,10 +235,15 @@ def import_results(index: Index, data: bytes) -> dict[str, int]:
         if c.org and c.result in (ELECTED, SUBSTITUTE):
             by_org[c.org].append(c)
     if not by_org:
-        raise ValueError("No county rows in the file: is it av-2025_ehd_maa.csv(.zip)?")
+        raise ValueError(f"No county rows in the file: is it {election.file_name}?")
 
-    # Municipal councillors (pipeline/kuntavaalit_import.py) keep their rows.
-    db.execute("DELETE FROM membership WHERE source = 'election' AND organisation_kind = 'county'")
+    # Municipal councillors (pipeline/kuntavaalit_import.py) and the other
+    # county term keep their rows.
+    db.execute(
+        "DELETE FROM membership WHERE source = 'election' AND organisation_kind = 'county'"
+        " AND starts_on = ?",
+        (election.term_starts,),
+    )
     counts: dict[str, int] = defaultdict(int)
     for org, candidates in sorted(by_org.items()):
         council = _council(index, org)
@@ -203,10 +254,10 @@ def import_results(index: Index, data: bytes) -> dict[str, int]:
         scope = people.load_scope(db, org_id, org)
         # Elected first, so a substitute with the same name never takes their place.
         for c in sorted(candidates, key=lambda c: (c.result, c.number.zfill(4))):
-            identity = (ELECTION, f"{c.county}:{c.number}")
+            identity = (election.scheme, f"{c.county}:{c.number}")
             party_id = parties.resolve(c.party)
             pid = people.find_by_identifier(db, *identity)
-            mp = find_mp(db, c, party_id)
+            mp = find_mp(db, c, party_id, election.day)
             if pid is not None and mp is not None and pid != mp:
                 # Imported before MPs were matched: fold that person into the MP.
                 people.merge_people(db, mp, pid)
@@ -246,8 +297,19 @@ def import_results(index: Index, data: bytes) -> dict[str, int]:
                 "INSERT INTO membership (person_id, organisation_id, organisation_kind,"
                 " organisation_fi, organisation_sv, body_fi, body_sv, role, party_id, starts_on,"
                 " ends_on, source)"
-                " VALUES (?, ?, 'county', ?, ?, ?, ?, ?, ?, ?, NULL, 'election')",
-                (pid, org_id, org_fi, org_sv, body_fi, body_sv, role, party_id, TERM_STARTS),
+                " VALUES (?, ?, 'county', ?, ?, ?, ?, ?, ?, ?, ?, 'election')",
+                (
+                    pid,
+                    org_id,
+                    org_fi,
+                    org_sv,
+                    body_fi,
+                    body_sv,
+                    role,
+                    party_id,
+                    election.term_starts,
+                    election.term_ends,
+                ),  # fmt: skip
             )
             counts["elected" if role == "member" else "deputies"] += 1
     counts["party_spans"] = rebuild_election_parties(db)
@@ -264,57 +326,65 @@ def rebuild_election_parties(db) -> int:
     roster. Sets ``person.party_id`` too. Does not commit; returns the rows."""
     db.execute("DELETE FROM party_membership WHERE source = 'election'")
     rows = db.execute(
-        "SELECT ms.person_id, ms.party_id FROM membership ms"
+        "SELECT ms.person_id, ms.party_id, ms.starts_on FROM membership ms"
         " JOIN person p ON p.id = ms.person_id"
         " WHERE ms.source = 'election' AND ms.party_id IS NOT NULL AND p.source <> 'eduskunta'"
-        " ORDER BY ms.person_id, CASE ms.organisation_kind WHEN 'county' THEN 0 ELSE 1 END,"
+        " ORDER BY ms.person_id, CASE WHEN ms.ends_on IS NULL THEN 0 ELSE 1 END,"
+        " CASE ms.organisation_kind WHEN 'county' THEN 0 ELSE 1 END,"
         " CASE ms.role WHEN 'member' THEN 0 ELSE 1 END, ms.id"
     ).fetchall()
+    # A seat of an earlier county term dates the party from that election.
+    day_of = {e.term_starts: e.day for e in ELECTIONS.values()}
     done: set[int] = set()
-    for person_id, party_id in rows:
+    for person_id, party_id, starts_on in rows:
         if person_id in done:
             continue
         done.add(person_id)
         db.execute(
             "INSERT INTO party_membership (person_id, party_id, starts_on, ends_on, source)"
             " VALUES (?, ?, ?, NULL, 'election')",
-            (person_id, party_id, ELECTION_DAY),
+            (person_id, party_id, day_of.get(starts_on, ELECTION_DAY)),
         )
         db.execute("UPDATE person SET party_id = ? WHERE id = ?", (party_id, person_id))
     return len(done)
 
 
-def fetch_results(client) -> bytes:
-    return client.get(RESULTS_URL).content
+def fetch_results(client, election: Election = LATEST) -> bytes:
+    return client.get(election.url).content
 
 
-def cached_path(data_dir: Path) -> Path:
-    return data_dir / "elections" / RESULTS_URL.rsplit("/", 1)[1]
+def cached_path(data_dir: Path, election: Election = LATEST) -> Path:
+    return data_dir / "elections" / election.file_name
 
 
-def load_results(data_dir: Path, contact: str | None) -> bytes:
+def load_results(data_dir: Path, contact: str | None, election: Election = LATEST) -> bytes:
     """The result file from the data directory, fetched from vaalit.fi and
     kept there the first time (it does not change after the election)."""
-    path = cached_path(data_dir)
+    path = cached_path(data_dir, election)
     if path.exists():
         return path.read_bytes()
     from .http import PoliteClient
 
     by_hand = (
-        f"download {RESULTS_URL} in a browser and save it as {path.resolve()},"
-        " then run the same command again"
+        f"download {election.url} in a browser (or from the election's"
+        " ladattavat_tiedostot.html page) and save it as"
+        f" {path.resolve()}, then run the same command again"
     )
-    print(f"Fetching {RESULTS_URL} (if this stalls, {by_hand})", flush=True)
+    print(f"Fetching {election.url} (if this stalls, {by_hand})", flush=True)
     try:
         # One retry and a short timeout: if vaalit.fi does not answer this
         # client, say so in a minute rather than after many.
         with PoliteClient(contact, timeout=30.0, max_retries=1) as client:
-            data = fetch_results(client)
+            data = fetch_results(client, election)
     except Exception as e:
         raise SystemExit(
             f"Could not fetch the county election results ({e}). Instead, {by_hand}."
         ) from e
-    parse_results(data)  # fails loudly on an error page before it is kept
+    if not parse_results(data):  # an error page, or another record layout
+        raise SystemExit(
+            f"{election.url} has no county candidate rows this importer can read."
+            f" Instead, {by_hand}."
+        )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
     return data
