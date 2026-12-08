@@ -29,7 +29,7 @@ add_to_env_file() {
 }
 
 step "Python dependencies"
-uv sync
+uv sync --dev
 
 step "Site dependencies"
 if command -v npm >/dev/null 2>&1; then
