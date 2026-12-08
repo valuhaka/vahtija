@@ -252,7 +252,7 @@ No hosting is bought: the site stays on the Cloudflare Worker.
    page (`site/src/i18n/*.ts`, `luka [at] havain [dot] org`, which is
    mail, not the site, so change it only if the mailbox moves) and the
    link preview image (`site/static/og/`, remade with
-   `node scripts/og-images.cjs`, which now reads the new address).
+   `just site og`, which now reads the new address).
 
 ## 3. GitHub secrets
 

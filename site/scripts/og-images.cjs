@@ -5,13 +5,13 @@
  * largest party.
  * The figures carry no words, so one image serves every language. Commit it.
  *
- *   NODE_PATH=$(npm root -g) node scripts/og-images.cjs [origin]
+ *   just site og [origin]
  *
  * The origin defaults to the live site, [tool.vahti] site in pyproject.toml;
  * `just site preview` serves a local build at http://localhost:4321.
  *
- * Needs Playwright with Chromium (not a dependency of the site; any global
- * install will do). PNG keeps the flat figures crisp, well under the
+ * Needs Playwright's Chromium, which the recipe installs
+ * (`npx playwright install chromium`). PNG keeps the flat figures crisp, well under the
  * ~300 KB WhatsApp accepts.
  */
 const { chromium } = require('playwright');
