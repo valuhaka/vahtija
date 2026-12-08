@@ -12,6 +12,7 @@ dependencies = [
   "pymupdf>=1.24,<2",
   "jsonschema>=4.26.0",
   "psycopg[binary]>=3.2",
+  "boto3>=1.35",
 ]
 
 # The site's address. The one place it is written: the pages' canonical,
@@ -35,6 +36,7 @@ vahti-db = "pipeline.db_cli:main"
 vahti-smoke = "pipeline.smoke:main"
 vahti-people = "pipeline.people_cli:main"
 vahti-gym = "pipeline.gym_cli:main"
+vahti-archive = "pipeline.archive:main"
 
 [build-system]
 requires = ["setuptools>=77"]

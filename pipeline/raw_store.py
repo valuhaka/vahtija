@@ -3,9 +3,9 @@
 Files are immutable and keyed by sha256: ``raw/{org}/{sha256}.{ext}``
 (docs/stack.md, section 2). A file that already exists is never rewritten.
 
-``LocalRawStore`` keeps files on disk. The production store is Cloudflare R2;
-an ``R2RawStore`` with the same ``put``/``exists`` interface can be dropped in
-later without touching the adapters.
+``LocalRawStore`` keeps files on disk. ``R2RawStore`` keeps them in a
+Cloudflare R2 bucket with the same ``put``/``exists`` interface; the archive
+(``pipeline/archive.py``, docs/archive.md) collects into it.
 
 ``Index`` wraps the database every stage reads and writes: Postgres
 (Supabase) when ``VAHTI_DATABASE_URL`` is set, else ``data/vahti.sqlite``
@@ -25,6 +25,8 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import mimetypes
+import os
+import threading
 from pathlib import Path
 
 from . import db as dbmod
@@ -86,6 +88,87 @@ class LocalRawStore:
         tmp = path.with_suffix(path.suffix + ".part")
         tmp.write_bytes(content)
         tmp.replace(path)
+        return key, sha, True
+
+
+# Cloudflare R2, through its S3 API. The token needs Object Read & Write on
+# the bucket (docs/archive.md).
+R2_ENV = (
+    "VAHTI_R2_ACCOUNT_ID",
+    "VAHTI_R2_ACCESS_KEY_ID",
+    "VAHTI_R2_SECRET_ACCESS_KEY",
+    "VAHTI_R2_BUCKET",
+)
+
+
+def r2_client():
+    """An S3 client for the R2 account in the VAHTI_R2_* variables, and the bucket."""
+    missing = [name for name in R2_ENV if not os.environ.get(name)]
+    if missing:
+        raise RuntimeError(f"set {', '.join(missing)} (docs/archive.md)")
+    import boto3  # only the archive needs it
+    from botocore.config import Config
+
+    client = boto3.client(
+        "s3",
+        endpoint_url=f"https://{os.environ['VAHTI_R2_ACCOUNT_ID']}.r2.cloudflarestorage.com",
+        aws_access_key_id=os.environ["VAHTI_R2_ACCESS_KEY_ID"],
+        aws_secret_access_key=os.environ["VAHTI_R2_SECRET_ACCESS_KEY"],
+        region_name="auto",
+        config=Config(retries={"max_attempts": 8, "mode": "standard"}, max_pool_connections=32),
+    )
+    return client, os.environ["VAHTI_R2_BUCKET"]
+
+
+class R2RawStore:
+    """Raw files in an R2 bucket, at the same keys as ``LocalRawStore``.
+
+    ``exists`` is asked for every file of every meeting on every run, so the
+    keys of an organisation are listed once (a thousand to a request) and
+    kept; a file this store writes is added to that list. Safe to share
+    between the backfill's threads.
+    """
+
+    def __init__(self, client=None, bucket: str | None = None) -> None:
+        if client is None:
+            client, bucket = r2_client()
+        self.client = client
+        self.bucket = bucket
+        self._keys: dict[str, set[str]] = {}
+        self._lock = threading.Lock()
+
+    def key_for(self, org: str, sha256: str, ext: str) -> str:
+        return f"raw/{org}/{sha256}.{ext}"
+
+    def _org_keys(self, org: str) -> set[str]:
+        with self._lock:
+            keys = self._keys.get(org)
+        if keys is not None:
+            return keys
+        found: set[str] = set()
+        pages = self.client.get_paginator("list_objects_v2")
+        for page in pages.paginate(Bucket=self.bucket, Prefix=f"raw/{org}/"):
+            found.update(obj["Key"] for obj in page.get("Contents", []))
+        with self._lock:
+            return self._keys.setdefault(org, found)
+
+    def exists(self, key: str) -> bool:
+        parts = key.split("/")
+        if len(parts) != 3 or parts[0] != "raw":
+            return False
+        keys = self._org_keys(parts[1])
+        with self._lock:
+            return key in keys
+
+    def put(self, org: str, content: bytes, ext: str) -> tuple[str, str, bool]:
+        """Store ``content``; return (key, sha256, written)."""
+        sha = hashlib.sha256(content).hexdigest()
+        key = self.key_for(org, sha, ext)
+        if self.exists(key):
+            return key, sha, False
+        self.client.put_object(Bucket=self.bucket, Key=key, Body=content)
+        with self._lock:
+            self._keys[org].add(key)
         return key, sha, True
 
 
@@ -496,7 +579,7 @@ class Index:
             (meeting_id,),
         ).fetchall()
 
-    def textless_urls(self, meeting_id: int, store: LocalRawStore) -> set[str]:
+    def textless_urls(self, meeting_id: int, store: LocalRawStore | R2RawStore) -> set[str]:
         """URLs of this meeting whose file is lost: no download of the URL
         has its text extracted, and none has its raw file here.
 
@@ -548,7 +631,9 @@ class Index:
             )
         self.db.commit()
 
-    def requeue_lost(self, meeting_id: int, urls: set[str], store: LocalRawStore) -> int:
+    def requeue_lost(
+        self, meeting_id: int, urls: set[str], store: LocalRawStore | R2RawStore
+    ) -> int:
         """Put the downloads of these URLs whose raw file is here again, and
         whose text was never extracted, back in the extraction queue.
         Returns how many."""

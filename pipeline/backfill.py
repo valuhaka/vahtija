@@ -30,6 +30,7 @@ import datetime as dt
 import logging
 import os
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
@@ -45,7 +46,7 @@ from .adapters import ADAPTERS, Source
 from .console import setup_logging
 from .eduskunta import EduskuntaImporter
 from .http import SHARED_CLOUDS, Pacer, PoliteClient, RobotsDisallowed
-from .raw_store import Index, LocalRawStore, guess_ext
+from .raw_store import Index, LocalRawStore, R2RawStore, guess_ext
 
 log = logging.getLogger("vahti.backfill")
 
@@ -153,12 +154,13 @@ def backfill_source(
     source_id: str,
     source: Source,
     adapter,
-    store: LocalRawStore,
+    store: LocalRawStore | R2RawStore,
     index: Index,
     *,
     refresh: bool = False,
     limit: int | None = None,
     today: dt.date | None = None,
+    oldest_first: bool = False,
 ) -> dict:
     stats = {
         "meetings": 0,
@@ -177,10 +179,19 @@ def backfill_source(
     error: str | None = None
     try:
         meetings = list(adapter.list_meetings(source))
+        if oldest_first:
+            # The archive: the oldest meetings are the next to leave the site.
+            meetings.sort(key=lambda m: m.held_on)
         stats["listed"] = len(meetings)
         log.debug("%s: %d meetings listed", source_id, len(meetings))
         down = 0  # meetings in a row that failed because the site is in trouble
         for n, meeting in enumerate(meetings):
+            if stop.is_set():
+                stats["stopped"] = len(meetings) - n
+                log.warning(
+                    "%s: stopping; %d meeting(s) left for the next run", source_id, stats["stopped"]
+                )
+                break
             if down >= SITE_DOWN_AFTER:
                 stats["stopped"] = len(meetings) - n
                 log.error(
@@ -298,6 +309,11 @@ def backfill_source(
     return stats
 
 
+# Set to stop every job after the meeting it is on (pipeline/archive.py
+# sets it on SIGINT, so a run cut short still saves what it has).
+stop = threading.Event()
+
+
 # Sites collected at once by default. Each host still gets one request a
 # second and each shared cloud its own limit (pipeline/http.py), so more jobs
 # only means more different sites at the same time.
@@ -377,7 +393,14 @@ def _collect_one(sid: str, source: Source, client, store, index, args) -> int:
         return stats["failed"]
     adapter = ADAPTERS[source.platform](client)
     stats = backfill_source(
-        sid, source, adapter, store, index, refresh=args.refresh, limit=args.limit
+        sid,
+        source,
+        adapter,
+        store,
+        index,
+        refresh=args.refresh,
+        limit=args.limit,
+        oldest_first=args.oldest_first,
     )
     print(source_summary(sid, stats, _took(time.monotonic() - started)), flush=True)
     return stats["failed"] + int(bool(stats["stopped"]))
@@ -425,7 +448,19 @@ def main(argv: list[str] | None = None) -> int:
         help=f"collect up to N sites at once (default {DEFAULT_JOBS}, or VAHTI_JOBS); each site"
         " (host) still gets at most one request a second, and each shared cloud ("
         + ", ".join(f"*.{c} {n:g}" for c, n in SHARED_CLOUDS.items())
-        + ") at most that many a second. Needs Postgres; a SQLite file uses 1",
+        + ") at most that many a second",
+    )
+    p.add_argument(
+        "--oldest-first",
+        action="store_true",
+        help="collect each source's oldest listed meeting first (the archive)",
+    )
+    p.add_argument(
+        "--raw",
+        choices=("local", "r2"),
+        default="local",
+        help="where raw files go: <data dir>/raw (default) or the R2 bucket in VAHTI_R2_*"
+        " (docs/archive.md)",
     )
     p.add_argument("-v", "--verbose", action="store_true")
     args = p.parse_args(argv)
@@ -451,7 +486,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.contact:
         p.error("set a contact email with --contact or VAHTI_CONTACT")
 
-    store = LocalRawStore(args.data_dir)
+    store = R2RawStore() if args.raw == "r2" else LocalRawStore(args.data_dir)
     selected = []
     for sid in wanted:
         source = sources[sid]
@@ -471,6 +506,8 @@ def main(argv: list[str] | None = None) -> int:
         try:
             with PoliteClient(args.contact, pacer=pacer) as client:
                 for sid, source in group:
+                    if stop.is_set():
+                        break
                     try:
                         failed += _collect_one(sid, source, client, store, index, args)
                     except RobotsDisallowed as exc:  # the site's choice, not a bug
@@ -497,11 +534,14 @@ def main(argv: list[str] | None = None) -> int:
         return failed, failed_sources
 
     jobs = max(1, args.jobs)
-    if jobs > 1 and not dbmod.is_postgres_url(dbmod.database_url()):
-        log.info(
-            "--jobs %d needs Postgres (VAHTI_DATABASE_URL); collecting one site at a time", jobs
-        )
-        jobs = 1
+    sqlite_jobs = jobs > 1 and not dbmod.is_postgres_url(dbmod.database_url())
+    if sqlite_jobs:
+        # Several writers on one SQLite file: write-ahead logging lets them
+        # take turns (connect_sqlite waits up to a minute for the lock),
+        # folded back into the one file at the end.
+        db = dbmod.connect(args.data_dir)
+        db.execute("PRAGMA journal_mode=WAL")
+        db.close()
     groups = by_host(selected)
     failed = 0
     failed_sources: list[str] = []
@@ -515,6 +555,10 @@ def main(argv: list[str] | None = None) -> int:
     for n, names in results:
         failed += n
         failed_sources += names
+    if sqlite_jobs:
+        db = dbmod.connect(args.data_dir)
+        db.execute("PRAGMA journal_mode=DELETE")
+        db.close()
     print(
         f"Collected {len(selected)} sources in {_took(time.monotonic() - started)}, {jobs} at once"
     )

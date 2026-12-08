@@ -86,6 +86,9 @@ def connect_sqlite(path: Path) -> SqliteConnection:
     db.data_dir = Path(path).parent
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")
+    # The backfill's jobs share the file (WAL, pipeline/backfill.py): wait for
+    # another job's write instead of failing.
+    db.execute("PRAGMA busy_timeout = 60000")
     return db
 
 
