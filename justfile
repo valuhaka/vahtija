@@ -39,6 +39,7 @@ mod gym 'just/gym.just'
 mod db 'just/db.just'
 mod site 'just/site.just'
 mod scout 'just/scout.just'
+mod archive 'just/archive.just'
 
 [private]
 default:
