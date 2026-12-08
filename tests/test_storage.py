@@ -264,3 +264,57 @@ def test_vote_attachments_stay_readable_without_raw_files(store):  # noqa: F811
     (data_dir / text_store.FILENAME).unlink()
     shutil.rmtree(data_dir / "raw")
     assert text_store.pages(db, doc) == before
+
+
+def test_a_meeting_listed_again_over_https_keeps_its_votes(tmp_path):
+    https_takes_over(Index(tmp_path / "vahti.sqlite"))
+
+
+@needs_pg
+def test_a_meeting_listed_again_over_https_on_postgres(pg_url):  # noqa: F811
+    https_takes_over(Index(db=dbmod.connect_postgres(pg_url)))
+
+
+def https_takes_over(index):
+    import datetime as dt
+
+    from pipeline.adapters.base import DocumentRef, FetchedDocument, Meeting
+    from pipeline.backfill import load_sources
+
+    src = load_sources()["pirha-aluevaltuusto"]
+    db = index.db
+    body = index.body_id(src)
+    day = dt.date(2026, 6, 9)
+    old_url, new_url = "http://example.org/m?id=1", "https://example.org/m?id=1"
+    ids = []
+    for n, url in enumerate((old_url, new_url)):
+        # Both stored, as before upsert_meeting looked for the other scheme.
+        mid = db.execute(
+            "INSERT INTO meeting (body_id, held_on, source_url, listed_status)"
+            " VALUES (?, ?, ?, 'minutes') RETURNING id",
+            (body, day.isoformat(), url),
+        ).fetchone()[0]
+        ref = DocumentRef(kind="minutes", source_url=url + "&doc=1")
+        index.add_document(mid, FetchedDocument(ref, b"x", ""), f"raw/{n}", "sha")
+        doc = index.document_id(mid, ref.source_url, "sha")
+        item = db.execute(
+            "INSERT INTO agenda_item (meeting_id, section_no, title, text, document_id, source,"
+            " updated_at) VALUES (?, '5', 'T', 'T', ?, 'minutes_pdf', 'now') RETURNING id",
+            (mid, doc),
+        ).fetchone()[0]
+        save_votes(db, item, [Vote(seq=1, question="Q", ballots=[Ballot("A", "yes", None)])],
+                   extracted_by="test")  # fmt: skip
+        ids.append(mid)
+    db.commit()
+    first_vote = db.execute(
+        "SELECT v.uuid FROM vote v JOIN agenda_item a ON a.id = v.agenda_item_id"
+        " WHERE a.meeting_id = ?",
+        (ids[0],),
+    ).fetchone()[0]
+
+    row = index.upsert_meeting(body, Meeting(src, day, new_url, "minutes"))
+    assert row["id"] == ids[0]
+    assert [r[0] for r in db.execute("SELECT id FROM meeting")] == [ids[0]]
+    assert [r[0] for r in db.execute("SELECT source_url FROM document")] == [new_url + "&doc=1"]
+    assert [r[0] for r in db.execute("SELECT uuid FROM vote")] == [first_vote]
+    index.close()
