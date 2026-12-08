@@ -178,6 +178,26 @@ def test_import_councillors(tmp_path):
     assert "Mäkelä, Aino" in board_names
 
 
+def test_a_family_name_printed_alone_gets_the_councillors_full_name(tmp_path):
+    index = asikkala_index(tmp_path, [("Blum", "yes"), ("Laakso", "no")])
+    db = index.db
+    people.update(db)
+    rows = [
+        row(30, "Anna", "Blum", "vihr", role="deputy"),
+        row(31, "Mikko", "Laakso", "kok"),
+        row(32, "Ville", "Laakso", "sd", role="deputy"),
+    ]
+    stats = kuntavaalit_import.import_councillors(index, rows, {"016": "asikkala"},
+                                                  only={"asikkala"})  # fmt: skip
+    assert stats["family_names_completed"] == 1
+    names = {r[0] for r in db.execute("SELECT display_name FROM person")}
+    assert "Anna Blum" in names and "Blum" not in names
+    assert db.execute(
+        "SELECT party_id IS NOT NULL FROM person WHERE slug = 'anna-blum'"
+    ).fetchone()[0]
+    index.close()
+
+
 def test_pilot_is_collected_by_default(monkeypatch):
     from pipeline import backfill
 

@@ -22,6 +22,10 @@ def test_name_keys_ignore_order_case_and_diacritics():
     assert people.name_key("Hakkinen Åsa") == people.name_key("Åsa Häkkinen")
     assert people.split_written_name("Anna-Maija Korhonen") == ("Anna-Maija", "Korhonen")
     assert people.split_written_name("Korhonen") == (None, "Korhonen")
+    assert people.split_written_name("af Hällström") == (None, "af Hällström")
+    assert people.split_written_name("Mikael af Hällström") == ("Mikael", "af Hällström")
+    assert people.split_written_name("af Hällström Mikael") == ("Mikael", "af Hällström")
+    assert people.split_written_name("Anna van der Meer") == ("Anna", "van der Meer")
     variants = people.name_variants("Antti Petteri", "Petteri", "Orpo")
     assert ("Antti Petteri Orpo", "official") in variants
     assert ("Petteri Orpo", "calling") in variants
@@ -632,6 +636,41 @@ def test_first_county_term_from_the_2022_election(tmp_path):
     first = {e.name.split(",")[0] for e in people.reference_roster(db, body, "2024-05-06")}
     second = {e.name.split(",")[0] for e in people.reference_roster(db, body, "2025-11-03")}
     assert "Virtanen" in first and "Virtanen" not in second
+    index.close()
+
+
+def test_family_names_printed_alone_get_the_full_name_from_the_election(tmp_path):
+    from pipeline import elections
+
+    # Minutes that print family names only: a substitute and a particle name.
+    index = council_index(
+        tmp_path,
+        [("2025-11-03", [("Blum", None, "yes"), ("af Hällström", None, "no"),
+                         ("Laakso", None, "yes")])],
+    )  # fmt: skip
+    db = index.db
+    people.update(db)
+    lines = [
+        result_line("08", "R", "12", "Anna", "Blum", "VIHR", "2"),
+        result_line("08", "R", "13", "Mikael", "af Hällström", "RKP", "1"),
+        # Two Laaksos on the lists: nobody can tell which one voted.
+        result_line("08", "R", "14", "Mikko", "Laakso", "KOK", "1"),
+        result_line("08", "R", "15", "Ville", "Laakso", "SDP", "2"),
+    ]
+    stats = elections.import_results(index, "\n".join(lines).encode("iso-8859-1"))
+    assert stats["family_names_completed"] == 2
+    rows = db.execute(
+        "SELECT p.slug, p.display_name, pa.slug FROM person p"
+        " LEFT JOIN party pa ON pa.id = p.party_id ORDER BY p.slug"
+    ).fetchall()
+    assert [tuple(r) for r in rows] == [
+        ("anna-blum", "Anna Blum", "vihr"),
+        ("laakso", "Laakso", None),
+        ("mikael-af-hallstrom", "Mikael af Hällström", "r"),
+        ("mikko-laakso", "Mikko Laakso", "kok"),
+    ]
+    # The old addresses redirect.
+    assert people.find_person(db, "slug:blum") == people.find_person(db, "anna-blum")
     index.close()
 
 
