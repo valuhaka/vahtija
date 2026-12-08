@@ -344,8 +344,7 @@ export function renderParties(
   const q = getDictionary(locale).party;
   // Parties and Eduskunta's other groups (parties.ts PARLIAMENTARY_GROUPS) in one table, ordered by seats.
   const rows = all;
-  // Figures first in the source, so a narrow screen shows them above the
-  // table; a wide one puts them in the left-hand column, the table in the middle (style.css).
+  // The figures flank the table on a wide screen and sit under it on a narrow one (style.css).
   const body = html`<h1>${q.indexTitle}</h1>
 <div class="parties-layout">
 ${figures && seatFigures(figures, locale)}

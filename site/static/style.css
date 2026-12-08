@@ -2602,16 +2602,21 @@ h2 .count {
   object-fit: contain;
 }
 
-/* --- Parties page: tables on the left, seat figures on the right; figures first on a narrow screen --- */
+/*
+ * Parties page: the table in the middle, Eduskunta's hall on its left and
+ * the county map on its right; on a narrower screen the table first, the
+ * two figures side by side under it.
+ */
 .parties-layout {
   display: grid;
-  /* The table in the middle of the page, the figures in the left column, the right one left empty. */
   grid-template-columns: minmax(0, 1fr) minmax(0, 600px) minmax(0, 1fr);
-  grid-template-areas: "figures tables .";
+  grid-template-areas: "hall tables counties";
   gap: 24px 40px;
   align-items: start;
 }
-.parties-figures { grid-area: figures; min-width: 0; }
+.parties-figures { display: contents; }
+.parties-figures .seat-figures { grid-area: hall; min-width: 0; }
+.parties-figures .seat-figures.counties { grid-area: counties; }
 .parties-tables { grid-area: tables; min-width: 0; }
 .parties-tables { max-width: 600px; }
 .parties-table thead th { white-space: normal; }
@@ -2762,9 +2767,12 @@ h2 .count {
 }
 @media (max-width: 1100px) {
   .parties-layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "figures" "tables";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "tables tables" "hall counties";
+    gap: 24px 16px;
   }
+  .parties-tables { max-width: none; }
+  .parties-figures .seat-figures h2 { font-size: 1.1rem; }
 }
 @media (max-width: 720px) {
   .parties-table { --table-size: 14px; }
