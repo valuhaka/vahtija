@@ -44,7 +44,8 @@ figures-data:
 
 # Remake the link preview image, site/static/og/levels.png, from the live level pages (commit it)
 og *origin:
-    cd site && NODE_PATH="$(npm root -g)" node scripts/og-images.cjs "$@"
+    cd site && npx playwright install chromium
+    cd site && node scripts/og-images.cjs "$@"
 
 # Type-check and test the site, as CI does
 check:

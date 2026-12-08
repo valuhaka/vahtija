@@ -49,8 +49,8 @@ shared on WhatsApp, LinkedIn, X and the like show a preview. The image,
 figures, taken from the live level pages: Eduskunta's hall and the
 municipalities' map. They carry no words, so one image
 serves every language (WhatsApp skips images over about 300 KB). Make it
-again after the councils change, with Playwright installed:
-`just site og` (or `NODE_PATH=$(npm root -g) node scripts/og-images.cjs`).
+again after the councils change with `just site og`, which installs
+Playwright's Chromium on first use.
 
 For search engines, kept plain: each page has its own title and meta
 description (the `seo` strings in `src/i18n/`), a canonical URL, hreflang
