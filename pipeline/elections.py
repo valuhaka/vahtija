@@ -231,7 +231,10 @@ def import_results(index: Index, data: bytes, election: Election = LATEST) -> di
     db = index.db
     parties = people.PartyBook(db)
     by_org: dict[str, list[Candidate]] = defaultdict(list)
+    stood: dict[str, list[Candidate]] = defaultdict(list)  # every candidate, elected or not
     for c in parse_results(data):
+        if c.org:
+            stood[c.org].append(c)
         if c.org and c.result in (ELECTED, SUBSTITUTE):
             by_org[c.org].append(c)
     if not by_org:
@@ -323,8 +326,68 @@ def import_results(index: Index, data: bytes, election: Election = LATEST) -> di
             )
             counts["elected" if role == "member" else "deputies"] += 1
     counts["party_spans"] = rebuild_election_parties(db)
+    counts["candidate_parties"] = candidate_parties(db, index, stood, election)
+    if not counts["candidate_parties"]:
+        del counts["candidate_parties"]
     db.commit()
     return dict(counts)
+
+
+def candidate_parties(
+    db, index: Index, stood: dict[str, list[Candidate]], election: Election
+) -> int:
+    """The party of people seen voting in a county who hold no seat from the
+    election (board members who were not elected, deputies the minutes name
+    differently) but stood as candidates there: the one candidate of that
+    full name in the county, with ``party_membership`` source
+    ``candidacy:<election>``. Replaces that election's earlier rows. Does
+    not commit; returns how many people got a party."""
+    source = f"candidacy:{election.scheme}"
+    before = {
+        r[0]
+        for r in db.execute(
+            "SELECT person_id FROM party_membership WHERE source = ?", (source,)
+        ).fetchall()
+    }
+    db.execute("DELETE FROM party_membership WHERE source = ?", (source,))
+    parties = people.PartyBook(db)
+    given: set[int] = set()
+    for org, candidates in sorted(stood.items()):
+        council = _council(index, org)
+        if council is None:
+            continue
+        by_name: dict[str, list[Candidate]] = defaultdict(list)
+        for c in candidates:
+            by_name[people.name_key(c.name)].append(c)
+        for pid, shown, party in db.execute(
+            "SELECT p.id, p.display_name, p.party_id FROM person p"
+            " WHERE p.source = 'ballot'"
+            " AND p.id IN (SELECT person_id FROM person_identifier WHERE scheme = ?)"
+            " AND NOT EXISTS (SELECT 1 FROM membership m WHERE m.person_id = p.id"
+            "                 AND m.source = 'election')",
+            (f"ballot:{org}",),
+        ).fetchall():
+            if party is not None and pid not in before:
+                continue  # a party from the minutes or another election
+            fits = by_name.get(people.name_key(shown), [])
+            party_id = parties.resolve(fits[0].party) if len(fits) == 1 else None
+            if party_id is None:
+                continue
+            db.execute(
+                "INSERT INTO party_membership (person_id, party_id, starts_on, ends_on, source)"
+                " VALUES (?, ?, ?, NULL, ?)",
+                (pid, party_id, election.day, source),
+            )
+            db.execute("UPDATE person SET party_id = ? WHERE id = ?", (party_id, pid))
+            given.add(pid)
+    # Someone who had a party from this election and no longer fits one.
+    for pid in before - given:
+        db.execute(
+            "UPDATE person SET party_id = (SELECT party_id FROM party_membership"
+            " WHERE person_id = ? ORDER BY starts_on DESC LIMIT 1) WHERE id = ?",
+            (pid, pid),
+        )
+    return len(given)
 
 
 def rebuild_election_parties(db) -> int:
