@@ -135,7 +135,7 @@ describe('vote pages', () => {
     assert.doesNotMatch(page, /side-parties|side-badge/);
     assert.match(page, /<div class="vote-side won">[\s\S]*?<div class="seat-squares" aria-hidden="true"><span class="seat-block" style="--cols:\d+"><i[^>]* style="background:#[0-9a-f]{6}"/);
     assert.match(page, /<\/figure>\n[\s\S]*?class="sortable compact ballot-table">/);
-    assert.match(page, /<div class="page-end-tools">\n<button type="button" class="share-open" hidden data-share-open>[\s\S]*<\/dialog>\n<a class="page-end-button report-button"[^>]*>[\s\S]*?<\/a>\n<a class="page-end-button" href="\/kokoukset\/5\/#v2"><svg[\s\S]*?<\/svg><span>Koko kokous Vahdissa<\/span><\/a>\n<a class="page-end-button" href="https:\/\/example\.org\/vote\/55560" rel="external"><svg[\s\S]*?<\/svg><span>Äänestys eduskunnan sivuilla<\/span>/);
+    assert.match(page, /<div class="page-end-tools">\n<button type="button" class="share-open" hidden data-share-open>[\s\S]*<\/dialog>\n<a class="page-end-button report-button"[^>]*>[\s\S]*?<\/a>\n<a class="page-end-button" href="\/kokoukset\/5\/#v2"><svg[\s\S]*?<\/svg><span>Koko kokous Vahdissa<\/span><\/a>\n<a class="page-end-button" href="https:\/\/example\.org\/vote\/55560" target="_blank" rel="external"><svg[\s\S]*?<\/svg><span>Äänestys eduskunnan sivuilla<\/span>/);
     assert.match(page, new RegExp(`https://havain.org/aanestykset/${UUID}/`));
     assert.match(page, /data:text\/csv/);
   });
