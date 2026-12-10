@@ -332,6 +332,23 @@ CHECKS: list[Check] = [
               AND stated_yes IS NULL AND stated_no IS NULL ORDER BY id""",
     ),
     Check(
+        "board-vote-too-big",
+        "warn",
+        "board votes with more voters than a board has seats: a council or"
+        " committee vote quoted in the board's minutes, which would seat its"
+        " voters on the board (pipeline/people.py derive_from_ballots)",
+        """SELECT v.id, o.slug, m.held_on, ai.section_no,
+                  coalesce(v.stated_total, coalesce(v.stated_yes, 0) + coalesce(v.stated_no, 0)
+                    + coalesce(v.stated_blank, 0) + coalesce(v.stated_absent, 0)) AS voters
+             FROM vote v JOIN agenda_item ai ON ai.id = v.agenda_item_id
+             JOIN meeting m ON m.id = ai.meeting_id JOIN body b ON b.id = m.body_id
+             JOIN organisation o ON o.id = b.organisation_id
+            WHERE b.kind = 'board' AND v.status <> 'rejected'
+              AND coalesce(v.stated_total, coalesce(v.stated_yes, 0) + coalesce(v.stated_no, 0)
+                    + coalesce(v.stated_blank, 0) + coalesce(v.stated_absent, 0)) > 25
+            ORDER BY m.held_on DESC, v.id""",
+    ),
+    Check(
         "item-empty",
         "warn",
         "agenda items with no text",
