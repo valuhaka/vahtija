@@ -204,6 +204,9 @@ describe('search box on the front page', () => {
       assert.match(page, /<form class="search-bar" role="search"[^>]*data-search-bar>/);
       assert.match(page, /<dialog class="search-card"[^>]*data-search-card>/);
       assert.match(page, /<input class="search-query" type="search" name="q"/);
+      // The card's box is a form to the search page, where Enter goes on a phone.
+      const searchPage = locale === 'fi' ? '/haku/' : `/${locale}/haku/`;
+      assert.match(page, new RegExp(`<form class="search-row" role="search" action="${searchPage}" method="get" data-search-form>\n<input class="search-query"`));
       // The helper bar: field, term, operator.
       assert.match(page, /<form class="search-row search-builder" data-search-builder>\n<select name="field"[^]*<input type="text" name="term"[^]*<select name="op"/);
       for (const key of ['title', 'party', 'yes', 'date']) assert.match(page, new RegExp(`data-sort-key="${key}"`));

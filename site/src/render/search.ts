@@ -9,7 +9,8 @@
  * the query.
  *
  * The bar is a plain form, so /?q=… links work; the card opens on such a
- * link. The card and its script need JavaScript; without it the bar submits
+ * link. The card's query box is a form too, to the search page (/haku/):
+ * on a phone Enter goes there, elsewhere the card keeps the search. The card and its script need JavaScript; without it the bar submits
  * to the front page and nothing more happens.
  */
 import { fold } from '../client/fold.ts';
@@ -19,7 +20,7 @@ import { levelOf } from '../levels.ts';
 import { PARTY_ORDER, partyColour } from '../party-colours.ts';
 import { SEARCH_DIR } from '../search.ts';
 import { html, raw, type SafeHtml } from './html.ts';
-import { localePath } from './layout.ts';
+import { localePath, searchPath } from './layout.ts';
 import { partyAbbreviation, partyName } from './person.ts';
 
 /** JSON for a <script type="application/json">: "<" escaped so no string can close the element. */
@@ -83,10 +84,10 @@ ${magnifier}<input type="search" name="q" placeholder="${s.placeholder}" aria-la
 </form>
 <dialog class="search-card" aria-label="${s.label}" data-search-card>
 <div class="search-card-head">
-<div class="search-row">
+<form class="search-row" role="search" action="${searchPath(locale)}" method="get" data-search-form>
 <input class="search-query" type="search" name="q" placeholder="${s.placeholder}" aria-label="${s.label}" autocomplete="off" enterkeyhint="search" data-search-query>
 <button type="button" class="icon-btn" aria-label="${s.close}" title="${s.close}" data-search-close>${close}</button>
-</div>
+</form>
 <form class="search-row search-builder" data-search-builder>
 <select name="field" aria-label="${s.field}">
 ${FIELDS.map(([value, key]) => html`<option value="${value}">${s.fields[key]}</option>\n`)}</select>
