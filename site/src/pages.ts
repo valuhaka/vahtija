@@ -97,12 +97,13 @@ export function personRows(data: PersonData): number {
 /** A page the Worker may render: which kind, which language, and its key in the shard. */
 export type PageRoute =
   | { kind: 'meeting'; locale: Locale; id: number; slash: boolean }
-  | { kind: 'person'; locale: Locale; slug: string; slash: boolean }
+  /** `embed`: the person's embed page, /upota/edustajat/<slug>/ (src/render/embed.ts). */
+  | { kind: 'person'; locale: Locale; slug: string; slash: boolean; embed: boolean }
   /** `named`: the address went on past the uuid (/aanestykset/<uuid>/some-words/), redirected to the uuid alone. */
   /** `embed`: the vote's embed page, /upota/aanestykset/<uuid>/ (src/render/share.ts). */
   | { kind: 'vote'; locale: Locale; uuid: string; slash: boolean; named: boolean; embed: boolean };
 
-const ROUTE = new RegExp(`^/(?:(sv|en)/)?(${SEGMENT.meetings}|${SEGMENT.people})/([a-z0-9-]+)(/?)$`);
+const ROUTE = new RegExp(`^/(?:(sv|en)/)?(${EMBED_SEGMENT}/)?(${SEGMENT.meetings}|${SEGMENT.people})/([a-z0-9-]+)(/?)$`);
 const VOTE_ROUTE = new RegExp(
   `^/(?:(sv|en)/)?(${EMBED_SEGMENT}/)?${VOTE_SEGMENT}/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:/([^/]+))?(/?)$`,
 );
@@ -124,12 +125,13 @@ export function routeOf(pathname: string): PageRoute | null {
   if (!m) return null;
   const locale = (m[1] ?? 'fi') as Locale;
   if (!LOCALES.includes(locale)) return null;
-  const slash = m[4] === '/';
-  if (m[2] === SEGMENT.meetings) {
-    if (!/^[0-9]{1,9}$/.test(m[3]!)) return null;
-    return { kind: 'meeting', locale, id: Number(m[3]), slash };
+  const embed = Boolean(m[2]);
+  const slash = m[5] === '/';
+  if (m[3] === SEGMENT.meetings) {
+    if (embed || !/^[0-9]{1,9}$/.test(m[4]!)) return null;
+    return { kind: 'meeting', locale, id: Number(m[4]), slash };
   }
-  return { kind: 'person', locale, slug: m[3]!, slash };
+  return { kind: 'person', locale, slug: m[4]!, slash, embed };
 }
 
 /** The shard file that holds a route's page input. */

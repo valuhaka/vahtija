@@ -79,6 +79,21 @@ export function voteEmbedPath(locale: Locale, uuid: string): string {
 }
 
 /**
+ * The embed page of a representative, a party or a council: the page's own
+ * address with /upota/ before it, e.g. /upota/edustajat/sanna-marin/,
+ * /upota/puolueet/kok/, /upota/tampere/ (src/render/embed.ts).
+ */
+export function embedPathOf(pagePath: string): string {
+  const m = /^\/((?:sv|en)\/)?(.*)$/.exec(pagePath)!;
+  return `/${m[1] ?? ''}${EMBED_SEGMENT}/${m[2]}`;
+}
+
+/** Where an embed page goes, relative to dist/: its address, without the leading /, and index.html. */
+export function embedFileOf(pagePath: string): string {
+  return `${embedPathOf(pagePath).slice(1)}index.html`;
+}
+
+/**
  * Where to link a vote: its own page when it has a uuid, else (a database
  * from before votes had one) the vote on its meeting page.
  */

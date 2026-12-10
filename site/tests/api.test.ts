@@ -31,7 +31,9 @@ function assets(seen: string[] = []): Env {
 
 test('API routes: meetings by numeric id, people by slug, nothing else', () => {
   assert.deepEqual(apiRouteOf(`${API_PREFIX}/meetings/12.json`), { kind: 'meeting', id: 12 });
-  assert.deepEqual(apiRouteOf(`${API_PREFIX}/people/maija-meikalainen.json`), { kind: 'person', slug: 'maija-meikalainen' });
+  assert.deepEqual(apiRouteOf(`${API_PREFIX}/people/maija-meikalainen.json`), { kind: 'person', slug: 'maija-meikalainen', csv: false });
+  assert.deepEqual(apiRouteOf(`${API_PREFIX}/people/maija-meikalainen.csv`), { kind: 'person', slug: 'maija-meikalainen', csv: true });
+  assert.equal(apiRouteOf(`${API_PREFIX}/meetings/12.csv`), null);
   assert.deepEqual(apiRouteOf(`${API_PREFIX}/`), { kind: 'index' });
   assert.equal(apiRouteOf(`${API_PREFIX}/meetings/abc.json`), null);
   assert.equal(apiRouteOf(`${API_PREFIX}/meetings/12`), null);

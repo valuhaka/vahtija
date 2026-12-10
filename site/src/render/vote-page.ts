@@ -32,7 +32,7 @@ import {
   votePath,
   type Crumb,
 } from './layout.ts';
-import { EMBED_VIEWS, shareBox, type EmbedView } from './share.ts';
+import { EMBED_VIEWS, voteEmbedViews, type EmbedView } from './share.ts';
 import { apiVoteUrl } from '../api.ts';
 import { partyAbbreviation, partyName } from './person.ts';
 import { ballotsSection, countText, reviewBadge } from './vote.ts';
@@ -302,8 +302,9 @@ ${siblings}
     share: {
     url,
     title: `${title}, ${dict.share.vote} ${vote.seq}`,
+    heading: dict.share.heading,
     cite: { org, body, date: meeting.held_on.slice(0, 10), title, seq: vote.seq, uuid: vote.uuid!, url },
-    embedUrl: `${SITE_ORIGIN}${voteEmbedPath(locale, vote.uuid!)}`,
+    embed: { url: `${SITE_ORIGIN}${voteEmbedPath(locale, vote.uuid!)}`, views: voteEmbedViews(locale) },
     downloads: [
       ...(ballots.length > 0
         ? [{ label: dict.share.ballots, links: [{ label: 'CSV', href: csvHref(ballots, locale), download: `vahti-${vote.uuid}.csv` }] }]

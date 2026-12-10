@@ -11,6 +11,7 @@ import { recordedTip } from './recorded.ts';
 import { columns, contentPage, tablePanel } from './content-page.ts';
 import { absolute, layout, meetingPath, partyPath, peoplePath, personPath, regionPath } from './layout.ts';
 import { formerParties } from '../parties.ts';
+import { personShare } from './page-share.ts';
 
 /** The frame without a photo: a plain silhouette, in the photos' 10:13 shape. */
 const PORTRAIT_PLACEHOLDER = raw(
@@ -34,12 +35,12 @@ export function foldName(text: string): string {
   return fold(text);
 }
 
-function choiceLabel(choice: Choice | 'tie', locale: Locale): string {
+export function choiceLabel(choice: Choice | 'tie', locale: Locale): string {
   const t = getDictionary(locale);
   return choice === 'tie' ? t.person.tie : t.votes[choice];
 }
 
-function bodyName(row: { body_fi: string; body_sv: string | null }, locale: Locale): string {
+export function bodyName(row: { body_fi: string; body_sv: string | null }, locale: Locale): string {
   return localisedName({ name_fi: row.body_fi, name_sv: row.body_sv }, locale);
 }
 
@@ -154,7 +155,7 @@ export function councilName(
 }
 
 /** One line for a seat: "Eduskunta, Pirkanmaan vaalipiiri" or "Valtiovarainministeri" or "Pirkanmaan aluevaltuusto". */
-function seatSummary(seat: PersonSeat, locale: Locale): string {
+export function seatSummary(seat: PersonSeat, locale: Locale): string {
   const org = organisationName(seat, locale);
   const body = bodyName(seat, locale);
   const role = seat.role === 'member' ? null : roleLabel(seat.role, locale);
@@ -178,7 +179,7 @@ export function personParty(person: Person): Party | null {
 }
 
 /** The main current seats for the list: Eduskunta and councils, committees left out. */
-function headlineSeats(person: Person): PersonSeat[] {
+export function headlineSeats(person: Person): PersonSeat[] {
   const current = currentSeats(person);
   const main = current.filter(
     (s) => s.organisation_kind === 'government' || s.organisation_kind !== 'parliament' || s.body_fi === 'Eduskunta' || s.body_fi === 'Täysistunto',
@@ -462,7 +463,7 @@ ${columns(
 
   const seo = getDictionary(locale).seo;
   return contentPage({
-    share: { url: absolute(personPath(locale, person.slug)), title: person.display_name },
+    share: personShare(locale, person.slug, person.display_name, ballots.length),
     wide: true,
     locale,
     title: person.display_name,

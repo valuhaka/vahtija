@@ -11,8 +11,9 @@ import { recordedTip } from './recorded.ts';
 import { columns, contentPage, tablePanel } from './content-page.ts';
 import { html, type SafeHtml } from './html.ts';
 import { peek } from './card-table.ts';
-import { absolute, layout, levelPath, meetingPath, partiesPath, partyPath, personPath, regionPath, voteHref } from './layout.ts';
+import { layout, levelPath, meetingPath, partiesPath, partyPath, personPath, regionPath, voteHref } from './layout.ts';
 import { partyAbbreviationShown, partyName } from './person.ts';
+import { partyShare } from './page-share.ts';
 import { countyFigure, parliamentFigure, seatLegend } from './seat-figures.ts';
 import type { CountyMapFile, FigureSeat } from '../seat-figures.ts';
 import { CHOICES, outcomeText, voteLabel } from './vote.ts';
@@ -221,7 +222,7 @@ ${columns(votesSection(data, locale), html`${membersSection(data, locale)}
 ${formerSection(data, locale)}`)}`;
 
   return contentPage({
-    share: { url: absolute(partyPath(locale, data.party.slug)), title: name },
+    share: partyShare(locale, data.party.slug, name, data.votes.length),
     wide: true,
     locale,
     title: name,

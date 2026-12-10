@@ -17,13 +17,14 @@ import { handleReport, type ReportEnv } from './report-worker.ts';
 import { pausedRedirectOf } from './render/layout.ts';
 import { renderMeeting, type MeetingData } from './render/meeting.ts';
 import { renderPerson, type PersonData } from './render/person.ts';
+import { renderPersonEmbed } from './render/embed.ts';
 import { routeOf, shardFileOf, shardKeyOf, type PageRoute } from './pages.ts';
 import { renderVoteEmbed, renderVotePage, type VoteData } from './render/vote-page.ts';
 import { HSTS, SITE_ORIGIN, redirectOf, voteEmbedPath, votePath } from './render/layout.ts';
 import { SITE_HOST } from './origin.ts';
 // The API's imports stand apart from the page routes' above.
 import { meetingShard, meetingShardFile, personShard, personShardFile, voteShard, voteShardFile } from './pages.ts';
-import { API_HEADERS, API_PREFIX, apiRouteOf, meetingJson, personJson, voteJson } from './api.ts';
+import { API_HEADERS, API_PREFIX, CSV_HEADERS, apiRouteOf, meetingJson, personCsv, personJson, voteJson } from './api.ts';
 
 export interface Env extends ReportEnv {
   ASSETS: { fetch(request: Request | URL | string): Promise<Response> };
@@ -54,7 +55,7 @@ async function loadShard(env: Env, origin: string, file: string): Promise<Record
   return shard;
 }
 
-/** The JSON API: a meeting or person from its shard; the lists and big records are files. */
+/** The JSON API: a meeting or person (or the person's ballots as CSV) from its shard; the lists and big records are files. */
 async function handleApi(request: Request, env: Env, url: URL): Promise<Response | null> {
   if (!url.pathname.startsWith(API_PREFIX)) return null;
   const route = apiRouteOf(url.pathname);
@@ -70,6 +71,9 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
           : personShardFile(personShard(route.slug));
     const shard = await loadShard(env, url.origin, file);
     const input = shard?.[route.kind === 'meeting' ? String(route.id) : route.kind === 'vote' ? route.uuid : route.slug];
+    if (input && route.kind === 'person' && route.csv) {
+      return new Response(request.method === 'HEAD' ? null : personCsv(input as PersonData, url.origin), { headers: CSV_HEADERS });
+    }
     if (input) {
       return json(
         200,
@@ -87,6 +91,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
 function renderRoute(route: PageRoute, input: unknown, url: URL): string {
   if (route.kind === 'vote' && route.embed) return renderVoteEmbed(route.locale, input as VoteData, url.searchParams.get('v'));
   if (route.kind === 'vote') return renderVotePage(route.locale, input as VoteData);
+  if (route.kind === 'person' && route.embed) return renderPersonEmbed(route.locale, input as PersonData, url.searchParams.get('v'));
   return route.kind === 'meeting'
     ? renderMeeting(route.locale, input as MeetingData)
     : renderPerson(route.locale, input as PersonData);

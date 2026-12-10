@@ -7,7 +7,8 @@ not a live database API.
 
 ## Endpoints
 
-Every address ends in `.json`. `/api/v1/` redirects to the index.
+Every address ends in `.json`, or `.csv` for the tables a page's share box
+offers. `/api/v1/` redirects to the index.
 
 | Address | What | Served as |
 |---|---|---|
@@ -19,12 +20,21 @@ Every address ends in `.json`. `/api/v1/` redirects to the index.
 | `/api/v1/votes/{year}.json` | Every vote held that year, with counts, outcome and source | File |
 | `/api/v1/meetings/{id}.json` | A meeting: agenda items with text, votes, named ballots with parties | Worker, from the meeting's shard; a file for big meetings |
 | `/api/v1/people/{slug}.json` | A person: seats, party history, links, every ballot | Worker, from the person's shard; a file for MPs and other big pages |
+| `/api/v1/people/{slug}.csv` | The same person's ballots, one row per vote | Worker, from the person's shard; a file for big pages |
+| `/api/v1/parties/{slug}.json` | A party: its groups of members, its former members, and each vote with its members' counts, majority and dissent | File |
+| `/api/v1/parties/{slug}.csv` | The same votes: the whole vote's counts, then the party's | File |
+| `/api/v1/regions/{slug}.json` | A council (`eduskunta` too): its seats now, its meetings and votes | File |
+| `/api/v1/regions/{slug}.csv` | The same votes, one row per vote | File |
 | `/api/v1/votes/{uuid}.json` | A vote: its meeting, sides, parties and named ballots | Worker, from the vote's shard |
 
 A meeting or person record is the input of its page (`MeetingData`,
 `PersonData`), with `api` and `page` (the Finnish page's address) added. In a
 meeting, each named ballot names its party by `party_slug`, and the party
 rows are given once, in `parties`.
+
+The CSV files are UTF-8 with a byte order mark, comma-separated, with
+English column names and the codes the JSON uses (`yes`, `no`, `blank`,
+`absent`), so a spreadsheet opens them as they are.
 
 A meeting too big for one file (over 25 MiB, an Eduskunta budget session)
 has its ballots in parts: `ballots` is empty and `ballot_parts` lists

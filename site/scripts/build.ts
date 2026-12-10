@@ -18,7 +18,7 @@ import { dirname, join } from 'node:path';
 import sharp from 'sharp';
 import { loadPortraits, portraitOf, publicPortrait } from '../src/portraits.ts';
 import { fileURLToPath } from 'node:url';
-import type { AgendaItem, CoverageSpan, Party, Person, VoteBallot, VoteSummary } from '../src/db/index.ts';
+import type { AgendaItem, CoverageSpan, Party, Person, Region, VoteBallot, VoteSummary } from '../src/db/index.ts';
 import {
   getOverview,
   listAgendaItemsByMeeting,
@@ -32,9 +32,23 @@ import {
   openDatabase,
 } from '../src/db/index.ts';
 import { writeDumps, type Manifest } from '../src/dumps.ts';
-import { apiHeadersRule, apiListFiles, apiPersonFile, meetingFiles, personJson } from '../src/api.ts';
+import {
+  apiHeadersRule,
+  apiListFiles,
+  apiPartyFile,
+  apiPersonFile,
+  apiRegionFile,
+  meetingFiles,
+  partyCsv,
+  partyJson,
+  personCsv,
+  personJson,
+  regionCsv,
+  regionJson,
+} from '../src/api.ts';
+import { renderCouncilEmbed, renderPartyEmbed, renderPersonEmbed, type CouncilEmbedData } from '../src/render/embed.ts';
 import { VERSION } from '../src/version.ts';
-import { LOCALES } from '../src/i18n/index.ts';
+import { LOCALES, getDictionary, localisedName } from '../src/i18n/index.ts';
 import type { HomeData } from '../src/render/home.ts';
 import { REST_FILE, renderHome, renderVoteRest } from '../src/render/home.ts';
 import { AUTHOR_THUMBNAIL, renderAbout, sourceKey } from '../src/render/about.ts';
@@ -59,6 +73,7 @@ import {
   levelFile,
   localeFile,
   meetingFile,
+  embedFileOf,
   partyFile,
   personFile,
   regionFile,
@@ -78,7 +93,7 @@ import {
 import { renderMeeting, type MeetingData } from '../src/render/meeting.ts';
 import { notFoundFile, renderNotFound } from '../src/render/not-found.ts';
 import { renderParties, renderParty, type SeatFigures } from '../src/render/party.ts';
-import { boardOutsiders, councilSeats, loadFigureData, parliamentSeats } from '../src/seat-figures.ts';
+import { boardOutsiders, councilSeats, loadFigureData, parliamentSeats, type FigureSeat } from '../src/seat-figures.ts';
 
 /** The front page's Edustajat picture, written by the build from data/eduskunta-seating.json. */
 import { hasFullName, personParty, renderPeople, renderPerson, type PersonData } from '../src/render/person.ts';
@@ -328,6 +343,21 @@ export async function build(): Promise<void> {
     authorPhoto: existsSync(join(SITE, 'static', 'about', AUTHOR_THUMBNAIL)) ? `/assets/about/${AUTHOR_THUMBNAIL}` : undefined,
   };
 
+  // Councils with a page of their own (Eduskunta's is its level page): their
+  // seats, meetings and votes, for their embeds and API files.
+  const seatsOf = (region: Region): readonly FigureSeat[] =>
+    (region.slug === LEVEL_SEGMENT.parliament
+      ? home.parliament
+      : (levelOf(region.kind) === 'municipality' ? home.municipalities?.councils : home.counties?.councils)?.get(region.slug)) ?? [];
+  const councils = data.regions
+    .filter((r) => regionHasOwnPage(r) || r.slug === LEVEL_SEGMENT.parliament)
+    .map((region) => ({
+      region,
+      seats: seatsOf(region),
+      meetings: data.meetings.filter((m) => m.organisation_slug === region.slug),
+      votes: data.votes.filter((v) => v.organisation_slug === region.slug),
+    }));
+
   // Meeting and person pages: small ones go into shards for the Worker to
   // render on request, big ones are written as files (src/pages.ts).
   const shards = new ShardWriter();
@@ -418,8 +448,22 @@ export async function build(): Promise<void> {
         apiFiles += 1;
       }
     }
-    for (const input of staticPeople) await write(apiPersonFile(input.person.slug), personJson(input, SITE_ORIGIN));
-    apiFiles += staticPeople.length;
+    for (const input of staticPeople) {
+      await write(apiPersonFile(input.person.slug), personJson(input, SITE_ORIGIN));
+      await write(apiPersonFile(input.person.slug, 'csv'), personCsv(input, SITE_ORIGIN));
+    }
+    apiFiles += 2 * staticPeople.length;
+    // Each party's and council's record and votes, for their share boxes (src/render/page-share.ts).
+    for (const party of parties) {
+      await write(apiPartyFile(party.party.slug), partyJson(party, SITE_ORIGIN));
+      await write(apiPartyFile(party.party.slug, 'csv'), partyCsv(party, SITE_ORIGIN));
+    }
+    apiFiles += 2 * parties.length;
+    for (const council of councils) {
+      await write(apiRegionFile(council.region.slug), regionJson(council, SITE_ORIGIN));
+      await write(apiRegionFile(council.region.slug, 'csv'), regionCsv(council.votes, SITE_ORIGIN));
+    }
+    apiFiles += 2 * councils.length;
   }
 
   // Keyword search: a Pagefind index of every vote (src/search.ts), searched from the front page.
@@ -463,11 +507,26 @@ export async function build(): Promise<void> {
       await writeRest(regionFile(locale, region.slug), renderVoteRest(locale, home, { kind: 'region', region }));
       pages += 1;
     }
+    // Each council's embed (src/render/embed.ts).
+    for (const council of councils) {
+      const embed: CouncilEmbedData = {
+        region: council.region,
+        title: council.region.slug === LEVEL_SEGMENT.parliament ? getDictionary(locale).levels.parliament.name : localisedName(council.region, locale),
+        seats: council.seats,
+        parliament: council.region.slug === LEVEL_SEGMENT.parliament,
+        votes: council.votes,
+        meetings: council.meetings.length,
+      };
+      await write(embedFileOf(regionPath(locale, council.region.slug)), renderCouncilEmbed(locale, embed));
+    }
     // Representatives: the browser, and one page per person.
     await write(personFile(locale, null), renderPeople(locale, data.people, ballotsOf));
     pages += 1;
     for (const input of staticPeople) {
+      const path = personPath(locale, input.person.slug);
       await write(personFile(locale, input.person.slug), renderPerson(locale, input));
+      // The small ones' embeds are rendered on request with their pages (src/worker.ts).
+      await write(embedFileOf(path), renderPersonEmbed(locale, input));
       pages += 1;
     }
     // Parties: the index, and one page per party.
@@ -475,6 +534,7 @@ export async function build(): Promise<void> {
     pages += 1;
     for (const party of parties) {
       await write(partyFile(locale, party.party.slug), renderParty(locale, party, partyLogo(party.party.slug)));
+      await write(embedFileOf(partyPath(locale, party.party.slug)), renderPartyEmbed(locale, party, partyLogo(party.party.slug)));
       pages += 1;
     }
     for (const input of staticMeetings) {
