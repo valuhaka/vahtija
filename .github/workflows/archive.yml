@@ -4,12 +4,18 @@
 #
 # Off until you turn it on: the nightly run only happens when the repository
 # variable VAHTI_ARCHIVE_SCHEDULE is "on". "Run workflow" in the Actions tab
-# works either way. Turn it on after the first catch-up (`just archive` on
-# your machine): a lock in the bucket keeps the two from running at once.
+# works either way. Turn it on after the first catch-up: a lock in the
+# bucket keeps two runs from running at once.
 #
 # Secrets: VAHTI_CONTACT (the address in the User-Agent) and the R2 ones,
 # VAHTI_R2_ACCOUNT_ID, VAHTI_R2_ACCESS_KEY_ID, VAHTI_R2_SECRET_ACCESS_KEY;
 # variable VAHTI_R2_BUCKET.
+#
+# The first catch-up (about a day and a half, docs/archive.md) runs here too:
+# a run that stops at its five hours starts the next one itself, up to
+# "rounds" runs in a row, so "Run workflow" once is enough. The repository is
+# public, so the minutes are free. One run at a time: the vendor clouds' rate
+# limits, not the runner, set the pace, and the bucket's lock allows one.
 name: archive
 on:
   schedule:
@@ -20,6 +26,10 @@ on:
         description: "Source ids, space separated; empty = every county and municipality"
         required: false
         default: ""
+      rounds:
+        description: "Runs left in a row, this one included, while there is more to collect"
+        required: false
+        default: "12"
 
 concurrency:
   group: archive
@@ -27,6 +37,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: write
 
 jobs:
   archive:
@@ -55,11 +66,37 @@ jobs:
       - run: uv sync --locked
 
       - name: Collect into the archive
+        id: collect
         env:
           SOURCES: ${{ inputs.sources }}
         # Stops itself after five hours (SIGINT), so the index is saved to
-        # the bucket and the lock removed; the next night carries on.
-        run: timeout --signal=INT --kill-after=15m 5h uv run vahti-archive run $SOURCES || [ $? -eq 124 ]
+        # the bucket and the lock removed; the next run carries on.
+        run: |
+          code=0
+          timeout --signal=INT --kill-after=15m 5h uv run vahti-archive run $SOURCES || code=$?
+          if [ "$code" -eq 124 ]; then
+            echo "more=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          exit "$code"
+
+      - name: Carry on in a new run
+        # Queued behind this one (concurrency), so it starts once this job
+        # has dropped the lock.
+        if: steps.collect.outputs.more == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCES: ${{ inputs.sources }}
+          ROUNDS: ${{ inputs.rounds || '12' }}
+        run: |
+          left=$(( ROUNDS - 1 ))
+          if [ "$left" -le 0 ]; then
+            echo "::warning::Stopped after the last of the rounds asked for; the next night carries on."
+            exit 0
+          fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/archive.yml/dispatches" \
+            -f "ref=$GITHUB_REF_NAME" -f "inputs[sources]=$SOURCES" -f "inputs[rounds]=$left"
+          echo "Started the next run ($left left)." >> "$GITHUB_STEP_SUMMARY"
 
       - name: MPs' portraits
         # New MPs' photos; those held are not fetched again (docs/archive.md).
