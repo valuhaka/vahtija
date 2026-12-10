@@ -270,7 +270,8 @@ function partiesTable(
   const rows = parties
     .map((p) => ({ p, seats: LEVELS.map((l) => seatCount(p, l)) }))
     .sort((a, b) => b.seats[0]! - a.seats[0]! || b.seats[1]! - a.seats[1]! || b.seats[2]! - a.seats[2]!);
-  return html`<div class="scroll">
+  const past = rows.some(({ seats }) => seats.every((n) => n === 0));
+  return html`${past && html`<label class="past-filter"><input type="checkbox" class="past-toggle"> ${t.seats.formerParties}</label>\n`}<div class="scroll">
 <table class="sortable fit parties-table">
 ${caption && html`<caption>${caption}</caption>`}
 <thead>
@@ -281,7 +282,8 @@ ${LEVELS.map((l, i) => html`<th scope="col" class="num" data-type="number"${i ==
 <tbody>
 ${rows.map(({ p, seats }) => {
   const abbr = partyAbbreviationShown(p.party, locale);
-  return html`<tr>
+  // A party with no seats now at any level: hidden until the box above the table is ticked.
+  return html`<tr${seats.every((n) => n === 0) ? html` class="past"` : ''}>
 <td class="party-name" data-sort="${partyName(p.party, locale)}">${
     hasLogos && partyMark(logo(p.party.slug))
   }<a href="${partyPath(locale, p.party.slug)}">${partyName(p.party, locale)}</a>${abbr && html` <span class="muted">${abbr}</span>`}</td>

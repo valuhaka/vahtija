@@ -271,3 +271,22 @@ export interface CoverageSpan {
   last: string;
   meetings: number;
 }
+
+/** One party's result in one election of a council (table election_result, pipeline/election_history.py). */
+export interface ElectionResult {
+  /** The council's organisation slug. */
+  organisation: string;
+  /** Election day, YYYY-MM-DD. */
+  held_on: string;
+  /** The source's abbreviation ('SDP', 'IKL'). */
+  party: string;
+  /** Vahti's party, when there is one. */
+  party_slug: string | null;
+  name_fi: string | null;
+  name_sv: string | null;
+  name_en: string | null;
+  seats: number;
+  votes: number | null;
+  /** Where the numbers are from (URL). */
+  source: string;
+}
