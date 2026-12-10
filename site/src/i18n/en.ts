@@ -461,6 +461,7 @@ export const en: Dictionary = {
       unknownPerson: 'a voter not on the body\'s member list',
       negative: '{choice}: negative count',
       unknownChoice: 'unknown choice',
+      headcount: 'votes add up to {sum}, the council has {seats} seats',
     },
     empty: 'No voting results have been published yet.',
     noDatabase: 'Could not connect to the database, so no results can be shown.',

@@ -11,6 +11,7 @@
  * database cannot be reached or has no meetings, so a broken connection is
  * never published over the live site.
  */
+import { checkHeadcounts } from '../src/headcount.ts';
 import { robotsTxt, sitemapFiles, type PagePath } from '../src/sitemap.ts';
 import { existsSync } from 'node:fs';
 import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
@@ -262,6 +263,12 @@ export async function build(): Promise<void> {
     map: figureData.map,
     pages: new Set(data.regions.filter(regionHasOwnPage).map((r) => r.slug)),
   };
+  // Council votes whose counts do not add up to the council's seats are marked to be checked.
+  const municipalCouncils = councilSeats(data.people, book, 'municipality');
+  const councilSize = new Map<string, number>();
+  for (const councils of [figures.councils, municipalCouncils]) for (const [slug, seats] of councils) councilSize.set(slug, seats.length);
+  const headcountMarked = checkHeadcounts(data.votes, councilSize);
+  if (headcountMarked > 0) console.log(`[vahti] ${headcountMarked} council votes do not add up to the council's seats: marked to check`);
   const home: HomeData = {
     ...data,
     interest,
@@ -271,7 +278,7 @@ export async function build(): Promise<void> {
     municipalities: figureData.municipalities
       ? {
           map: figureData.municipalities,
-          councils: councilSeats(data.people, book, 'municipality'),
+          councils: municipalCouncils,
           outsiders: boardOutsiders(data.people, book, 'municipality'),
         }
       : undefined,

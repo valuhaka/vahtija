@@ -460,6 +460,7 @@ export const sv: Dictionary = {
       unknownPerson: 'en röstande som inte finns i organets medlemsförteckning',
       negative: '{choice}: negativt tal',
       unknownChoice: 'okänd röst',
+      headcount: 'rösterna sammanlagt {sum}, fullmäktige har {seats} platser',
     },
     empty: 'Inga omröstningsresultat har publicerats ännu.',
     noDatabase: 'Ingen anslutning till databasen, så resultaten kan inte visas.',

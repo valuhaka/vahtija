@@ -464,6 +464,7 @@ export const fi = {
       unknownPerson: 'äänestäjä, jota ei ole toimielimen jäsenluettelossa',
       negative: '{choice}: negatiivinen luku',
       unknownChoice: 'tuntematon ääni',
+      headcount: 'äänet yhteensä {sum}, valtuustossa {seats} paikkaa',
     },
     empty: 'Äänestystuloksia ei ole vielä julkaistu.',
     noDatabase: 'Tietokantaan ei saatu yhteyttä, joten tuloksia ei voida näyttää.',
