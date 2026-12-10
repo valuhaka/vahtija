@@ -448,7 +448,7 @@ ${seatLegend(data.parliament, locale, undefined, { label: getDictionary(locale).
 <h1 id="hero-heading">${title}</h1>
 ${emptyLevel && html`<p class="notice">${t.levels.empty}</p>\n`}${
     data.overview && !emptyLevel && !councilOnly && figures(meetingRows.length, voteRows.length, locale)
-  }${councilOnly && html`<p class="muted">${t.seats.notCollected}</p>\n`}
+  }
 </div>
 ${picker}
 ${hall}
@@ -482,7 +482,7 @@ ${peek(meetings, locale, { title: `${title}: ${t.meetings.heading}` })}
     scripts,
     description: (scope.kind === 'region' ? t.seo.region : t.seo.level).replace('{name}', title),
     section: level ?? undefined,
-    banner: scope.kind === 'level' ? coverageBanner(data, scope.level, locale) : null,
+    banner: scope.kind === 'level' ? coverageBanner(data, scope.level, locale) : councilOnly ? t.seats.notCollected : null,
     pathFor: scope.kind === 'region' ? (l) => regionPath(l, scope.region.slug) : (l) => levelPath(l, scope.level),
   });
 }
