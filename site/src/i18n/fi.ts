@@ -581,7 +581,7 @@ export const fi = {
     anySide: 'Mikä tahansa kanta',
     allLevels: 'Kaikki tasot',
     allPlaces: 'Kaikki paikat',
-    from: 'Alkaen',
+    from: 'Alk.',
     to: 'Asti',
     reset: 'Tyhjennä suodattimet',
   },

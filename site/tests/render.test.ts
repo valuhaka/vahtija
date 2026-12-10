@@ -869,7 +869,7 @@ describe('representative page', () => {
       assert.match(page, /<a href="\/en\/puolueet\/kok\/">National Coalition Party<\/a>/);
       // Representatives at each level, not vote tallies: Eduskunta 3, county councils 1, municipalities none.
       assert.match(page, /<th scope="col" class="num" data-type="number" aria-sort="descending">Parliament<\/th>/);
-      assert.match(page, /puolueet\/kok\/">National Coalition Party<\/a> <span class="muted">KOK<\/span><\/td>\n<td class="num" data-sort="3">3<\/td>\n<td class="num" data-sort="1">1<\/td>\n<td class="num" data-sort="0"><\/td>/);
+      assert.match(page, /puolueet\/kok\/">National Coalition Party<\/a> <span class="muted">KOK<\/span><\/td>\n<td class="num" data-sort="3">3<\/td>\n<td class="num" data-sort="1">1<\/td>\n<td class="num" data-sort="0">0<\/td>/);
       assert.doesNotMatch(page, /Cohesion|>Votes</);
       assert.match(page, /table-sort\.js/);
       assert.match(renderParties('fi', []), /Puolueita ei ole vielä tuotu\./);

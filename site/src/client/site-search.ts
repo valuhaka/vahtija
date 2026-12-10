@@ -153,10 +153,10 @@ if (link && header) {
   document.addEventListener('click', (e) => {
     if (!panel.hidden && !panel.contains(e.target as Node) && !link.contains(e.target as Node)) close();
   });
-  // "/" opens the search from anywhere but a text box, as on many sites.
+  // "/" or F opens the search from anywhere but a text box, as on many sites.
   document.addEventListener('keydown', (e) => {
     const target = e.target as HTMLElement;
-    if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+    if ((e.key !== '/' && e.key !== 'f' && e.key !== 'F') || e.metaKey || e.ctrlKey || e.altKey) return;
     if (target.closest('input, textarea, select, [contenteditable="true"]') || document.querySelector('dialog[open]')) return;
     e.preventDefault();
     open();

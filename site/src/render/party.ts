@@ -64,7 +64,7 @@ function membersSection(data: PartyData, locale: Locale): SafeHtml {
     }</td>
 <td data-sort="${level ? LEVELS.length - LEVELS.indexOf(level) : 0}">${levelName}</td>
 <td>${g.organisation_slug ? html`<a href="${regionPath(locale, g.organisation_slug)}">${org}</a>` : org}</td>
-<td class="num" data-label="${q.votes}" data-sort="${b?.votes ?? 0}">${b ? formatNumber(b.votes, locale) : ''}</td>
+<td class="num" data-label="${q.votes}" data-sort="${b?.votes ?? 0}">${formatNumber(b?.votes ?? 0, locale)}</td>
 <td class="num" data-label="${p.attendance}" data-sort="${b && b.votes > 0 ? b.present / b.votes : -1}">${shareText(b?.present ?? 0, b?.votes ?? 0, locale)}</td>
 <td class="num" data-label="${q.withMajority}" data-sort="${b && b.withMajorityOf > 0 ? b.withMajority / b.withMajorityOf : -1}">${shareText(b?.withMajority ?? 0, b?.withMajorityOf ?? 0, locale)}</td>
 </tr>
@@ -285,7 +285,7 @@ ${rows.map(({ p, seats }) => {
 <td class="party-name" data-sort="${partyName(p.party, locale)}">${
     hasLogos && partyMark(logo(p.party.slug))
   }<a href="${partyPath(locale, p.party.slug)}">${partyName(p.party, locale)}</a>${abbr && html` <span class="muted">${abbr}</span>`}</td>
-${seats.map((n) => html`<td class="num" data-sort="${n}">${n === 0 ? '' : formatNumber(n, locale)}</td>\n`)}</tr>
+${seats.map((n) => html`<td class="num" data-sort="${n}">${formatNumber(n, locale)}</td>\n`)}</tr>
 `;
 })}</tbody>
 </table>
