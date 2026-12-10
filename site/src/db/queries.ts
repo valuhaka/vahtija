@@ -435,8 +435,13 @@ export async function listBallotsByMeeting(db: SqlClient): Promise<Map<number, V
 export async function listParties(db: SqlClient): Promise<Party[]> {
   if (!(await db.hasTable('party'))) return [];
   return db.all<Party>(
-    'SELECT slug, name_fi, name_sv, name_en, abbreviation_fi, abbreviation_sv FROM party ORDER BY name_fi',
+    `SELECT slug, name_fi, name_sv, name_en, abbreviation_fi, abbreviation_sv${await partyKind(db)} FROM party ORDER BY name_fi`,
   );
+}
+
+/** ', kind' when the party table has it (migration 20261210120000_party_kind). */
+async function partyKind(db: SqlClient): Promise<string> {
+  return (await db.hasColumn('party', 'kind')) ? ', kind' : '';
 }
 
 type PartyRow = Party & { id: number };
@@ -444,7 +449,7 @@ type PartyRow = Party & { id: number };
 /** Every party by id. */
 async function partiesById(db: SqlClient): Promise<Map<number, Party>> {
   const rows = await db.all<PartyRow>(
-    'SELECT id, slug, name_fi, name_sv, name_en, abbreviation_fi, abbreviation_sv FROM party',
+    `SELECT id, slug, name_fi, name_sv, name_en, abbreviation_fi, abbreviation_sv${await partyKind(db)} FROM party`,
   );
   return new Map(rows.map(({ id, ...party }) => [Number(id), party]));
 }

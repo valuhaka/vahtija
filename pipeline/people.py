@@ -221,7 +221,7 @@ class PartyBook:
                 if len(folded) >= 4:
                     self.keywords.append((folded, pid))
         self.keywords.sort(key=lambda kw: -len(kw[0]))
-        for row in db.execute("SELECT id, slug FROM party"):
+        for row in db.execute("SELECT id, slug FROM party WHERE kind <> 'local'"):
             self.by_alias.setdefault(party_alias(row[1]), row[0])
 
     def _upsert(self, slug, name_fi, name_sv, name_en, abbr_fi, abbr_sv) -> int:
@@ -264,7 +264,9 @@ class PartyBook:
         """Move people off parties that were added from text naming a known
         party (an older import added English group names as parties), and
         delete those rows. Returns how many were folded."""
-        rows = self.db.execute("SELECT id, slug, name_fi FROM party").fetchall()
+        rows = self.db.execute(
+            "SELECT id, slug, name_fi FROM party WHERE kind <> 'local'"
+        ).fetchall()
         folded = 0
         for pid, slug, name in rows:
             if slug in self.known_slugs:
@@ -280,6 +282,18 @@ class PartyBook:
             self.by_alias = {a: (target if p == pid else p) for a, p in self.by_alias.items()}
             folded += 1
         return folded
+
+    def local_list(self, org: str, abbreviation: str, name: str | None) -> int:
+        """A municipal local list (valitsijayhdistys, yhteislista: no party in
+        the election file) as a group of its own, slug '<municipality>-<list>'.
+        Never matched from text: two towns' lists can share an abbreviation."""
+        slug = f"{org}-{slugify(abbreviation)}"
+        return self.db.execute(
+            "INSERT INTO party (slug, name_fi, abbreviation_fi, kind) VALUES (?, ?, ?, 'local')"
+            " ON CONFLICT(slug) DO UPDATE SET name_fi=excluded.name_fi,"
+            " abbreviation_fi=excluded.abbreviation_fi, kind='local' RETURNING id",
+            (slug, (name or abbreviation).strip(), abbreviation.strip()),
+        ).fetchone()[0]
 
     def resolve(self, written: str | None) -> int | None:
         alias = party_alias(written)

@@ -47,7 +47,7 @@ import { listInventory, type InventoryRows } from '../src/db/inventory.ts';
 import { computeInventory } from '../src/inventory.ts';
 import { LEVELS, LEVEL_SEGMENT, levelOf, regionHasOwnPage } from '../src/levels.ts';
 import { interestScores } from '../src/interest.ts';
-import { PartyBook, memberCount, partyPages, personBallots, type PartyBallot } from '../src/parties.ts';
+import { PartyBook, isNationalParty, memberCount, partyPages, personBallots, type PartyBallot } from '../src/parties.ts';
 import {
   HSTS,
   RESERVED_SEGMENTS,
@@ -250,7 +250,9 @@ export async function build(): Promise<void> {
   const parties = partyPages(book, data.votes, [...resolved.values()].flat(), data.people, data.regions);
   // Person pages: the same resolved ballots, so their party majority matches the meeting pages.
   const ballotsOf = personBallots([...resolved.values()].flat(), voteById);
-  const listed = parties.filter((p) => memberCount(p) > 0 || p.votes.length > 0);
+  // The parties index, search and filters list parties; a local list has its
+  // own page, reached from its councillors' pages.
+  const listed = parties.filter((p) => isNationalParty(p.party) && (memberCount(p) > 0 || p.votes.length > 0));
   const interest = interestScores(data.votes, [...resolved.values()].flat());
 
   // Seat figures on the Parties page and the county pages: the files in data/
@@ -281,7 +283,7 @@ export async function build(): Promise<void> {
   // Front page: the search card's lists of parties, places and years that have votes.
   const votedSlugs = new Set(data.votes.map((v) => v.organisation_slug));
   const landing = {
-    parties: [...book.bySlug.values()],
+    parties: [...book.bySlug.values()].filter(isNationalParty),
     regions: data.regions.filter((r) => votedSlugs.has(r.slug)),
     years: [...new Set(data.votes.map((v) => v.held_on.slice(0, 4)))].sort(),
   };

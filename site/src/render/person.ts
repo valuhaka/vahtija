@@ -10,7 +10,7 @@ import { personCharts } from './person-charts.ts';
 import { recordedTip } from './recorded.ts';
 import { columns, contentPage, tablePanel } from './content-page.ts';
 import { absolute, layout, meetingPath, partyPath, peoplePath, personPath, regionPath } from './layout.ts';
-import { formerParties } from '../parties.ts';
+import { formerParties, isNationalParty } from '../parties.ts';
 
 /** The frame without a photo: a plain silhouette, in the photos' 10:13 shape. */
 const PORTRAIT_PLACEHOLDER = raw(
@@ -521,7 +521,8 @@ export function renderPeople(locale: Locale, people: readonly Person[], ballotsO
   const districts = new Map<string, string>();
   for (const person of people) {
     const party = personParty(person);
-    if (party) parties.set(party.slug, party);
+    // Local lists are one council's each: too many for the filter.
+    if (party && isNationalParty(party)) parties.set(party.slug, party);
     for (const s of person.seats) {
       if (s.organisation_kind !== 'government') {
         const name = organisationName(s, locale);

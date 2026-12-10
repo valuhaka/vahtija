@@ -40,6 +40,11 @@ export function isParliamentaryGroup(party: Pick<Party, 'slug'>): boolean {
   return PARLIAMENTARY_GROUPS.has(party.slug);
 }
 
+/** Is this a party, rather than one municipality's local list (valitsijayhdistys)? */
+export function isNationalParty(party: Pick<Party, 'kind'>): boolean {
+  return party.kind !== 'local';
+}
+
 /** Is `day` (YYYY-MM-DD...) inside the span? Open ends count as covering. */
 function covers(span: { starts_on: string | null; ends_on: string | null }, day: string): boolean {
   const d = day.slice(0, 10);
@@ -63,8 +68,11 @@ export class PartyBook {
     for (const p of parties) this.bySlug.set(p.slug, p);
     // Slugs first, so a slug always wins over another party's abbreviation or name.
     const forms = (p: Party) => [p.slug, p.abbreviation_fi, p.abbreviation_sv, p.name_fi, p.name_sv, p.name_en];
+    // A local list is never read from printed text: two towns' lists can
+    // share an abbreviation, and one can look like a party's.
     for (let i = 0; i < 6; i++) {
       for (const p of parties) {
+        if (!isNationalParty(p)) continue;
         const key = partyKey(forms(p)[i]);
         if (key && !this.byKey.has(key)) this.byKey.set(key, p);
       }

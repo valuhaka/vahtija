@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Party, Person, VoteBallot, VoteSummary } from '../src/db/index.ts';
-import { PartyBook, partyPages, personBallots, seatCount } from '../src/parties.ts';
+import { PartyBook, isNationalParty, partyPages, personBallots, seatCount } from '../src/parties.ts';
 import { councilSeats } from '../src/seat-figures.ts';
 import { councilName } from '../src/render/person.ts';
 
@@ -114,5 +114,16 @@ describe('county boards', () => {
     assert.equal(councilName(s, 'sv'), 'Birkalands välfärdsområdesstyrelse');
     assert.equal(councilName(s, 'en'), 'Pirkanmaa County Board');
     assert.equal(councilName({ ...s, body_fi: 'Aluevaltuusto' }, 'en'), 'Pirkanmaa County Council');
+  });
+});
+
+describe('local lists', () => {
+  it('are never read from printed text, but resolve through their councillors', () => {
+    const local = { ...party('kemijarvi-kempar'), abbreviation_fi: 'KOK', kind: 'local' } as Party;
+    const book = new PartyBook([local, KOK]);
+    assert.equal(book.find('KOK')?.slug, 'kok');
+    assert.equal(book.find('kemijarvi-kempar'), null);
+    assert.equal(isNationalParty(local), false);
+    assert.equal(isNationalParty(KOK), true);
   });
 });

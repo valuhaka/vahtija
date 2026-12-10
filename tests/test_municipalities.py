@@ -198,6 +198,29 @@ def test_a_family_name_printed_alone_gets_the_councillors_full_name(tmp_path):
     index.close()
 
 
+def test_local_lists_are_groups_of_their_own(tmp_path):
+    index = asikkala_index(tmp_path, [("Virtanen Matti", "yes")])
+    db = index.db
+    people.update(db)
+    local = row(40, "Matti", "Virtanen", "")
+    local["list_abbreviation"], local["list_name"] = "AsYL", "Asikkalan yhteislista"
+    liberal = row(41, "Aino", "Mäkelä", "")
+    liberal["list_abbreviation"], liberal["list_name"] = "LIBE", "Liberaalipuolue - Vapaus valita"
+    kuntavaalit_import.import_councillors(index, [local, liberal], {"016": "asikkala"},
+                                          only={"asikkala"})  # fmt: skip
+    rows = db.execute(
+        "SELECT p.display_name, pa.slug, pa.name_fi, pa.kind FROM person p"
+        " JOIN party pa ON pa.id = p.party_id ORDER BY 1"
+    ).fetchall()
+    assert [tuple(r) for r in rows] == [
+        ("Aino Mäkelä", "libe", "Liberaalipuolue – Vapaus valita", "party"),
+        ("Matti Virtanen", "asikkala-asyl", "Asikkalan yhteislista", "local"),
+    ]
+    # A ballot printing the list's abbreviation is not read as that list.
+    assert people.PartyBook(db).known("AsYL") is None
+    index.close()
+
+
 def test_pilot_is_collected_by_default(monkeypatch):
     from pipeline import backfill
 

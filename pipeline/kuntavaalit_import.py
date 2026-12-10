@@ -28,9 +28,11 @@ person made from the municipal identity, so their uuid differs from the
 CSV's. Import the county councillors first (``just people aluevaalit``) to
 avoid that; ``just pipeline`` does.
 
-Local lists (valitsijayhdistykset, yhteislistat) have no party slug and get
-no party. Party history (``party_membership`` source ``election``) is
-rebuilt from every ``election`` seat, county and municipal, by
+Local lists (valitsijayhdistykset, yhteislistat) have no party slug: each
+becomes a group of its own (``party`` kind ``local``, slug
+``<municipality>-<list abbreviation>``, named as in the election file).
+Party history (``party_membership`` source ``election``) is rebuilt from
+every ``election`` seat, county and municipal, by
 ``elections.rebuild_election_parties``.
 
 Committees and boards are not in the election: their members come from the
@@ -233,7 +235,15 @@ def import_councillors(
             )
             taken.add(pid)
             seated.add(pid, row["family_name"], people.name_key(name))
-            party_id = parties.resolve(row["party"]) if row["party"] else None
+            if row["party"]:
+                party_id = parties.resolve(row["party"])
+            elif row.get("list_abbreviation"):
+                # A registered party the scouting did not know, else a local list.
+                party_id = parties.known(row["list_abbreviation"]) or parties.local_list(
+                    org, row["list_abbreviation"], row.get("list_name")
+                )
+            else:
+                party_id = None
             db.execute(
                 "INSERT INTO membership (person_id, organisation_id, organisation_kind,"
                 " organisation_fi, organisation_sv, body_fi, body_sv, role, party_id, starts_on,"

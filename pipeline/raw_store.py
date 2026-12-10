@@ -344,7 +344,10 @@ CREATE TABLE IF NOT EXISTS party (
   name_sv TEXT,
   name_en TEXT,
   abbreviation_fi TEXT,
-  abbreviation_sv TEXT
+  abbreviation_sv TEXT,
+  -- 'party', or 'local': a municipal local list (valitsijayhdistys,
+  -- yhteislista) from the election file, slug '<municipality>-<list>'
+  kind TEXT NOT NULL DEFAULT 'party'
 );
 CREATE TABLE IF NOT EXISTS person (
   id INTEGER PRIMARY KEY,
@@ -461,6 +464,7 @@ _ADDED_COLUMNS = (
     ("party_membership", "group_name_sv", "TEXT"),
     ("party_membership", "group_name_en", "TEXT"),
     ("document", "bytes", "INTEGER"),
+    ("party", "kind", "TEXT NOT NULL DEFAULT 'party'"),
 )
 
 
