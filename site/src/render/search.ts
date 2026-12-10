@@ -57,7 +57,6 @@ export interface SearchData {
 const FIELDS = [
   ['', 'all'],
   ['asia', 'title'],
-  ['puolue', 'party'],
   ['puolue=jaa', 'partyYes'],
   ['puolue=ei', 'partyNo'],
   ['puolue=hajaantui', 'partySplit'],
