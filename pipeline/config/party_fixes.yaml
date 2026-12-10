@@ -1,0 +1,26 @@
+# Hand-made fixes to parties, applied whenever parties are loaded
+# (pipeline/party_fixes.py), so `just people update` and a rebuilt database
+# keep them. parties.yaml lists the registered parties; this file fixes the
+# rows minutes and election files made on their own, e.g. a list written
+# only as 'PKPY'.
+#
+# party: the party fixed: its slug ('pkpy', 'kuopio-pkpy') or a way of
+#   writing it that parties.yaml knows.
+# name_fi, name_sv, name_en, abbreviation_fi, abbreviation_sv: names to set.
+# kind: 'party' or 'local' (a local list, shown with the independents).
+# aliases: other ways sources write it; ballots written so count for it.
+# same_as: other rows that are the same party; their people, seats and
+#   party history move here and the rows are deleted.
+# note: why the entry is here; not applied.
+#
+# Rather than editing by hand: just parties name <party> "<full name>",
+# just parties alias <party> <written>..., just parties same <keep> <other>...
+#
+# Example:
+#
+# parties:
+#   - party: pkpy
+#     name_fi: Pienten kuntien puolesta yhteislista
+#     kind: local
+
+parties: []
