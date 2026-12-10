@@ -113,6 +113,7 @@ if (root && form && strings) {
       void run();
     },
     historyHref: (query) => `${location.pathname}?q=${encodeURIComponent(query)}`,
+    allWhenEmpty: true,
   });
   const run = () => {
     void drawHits();

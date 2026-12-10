@@ -103,7 +103,7 @@ ${shareBox(locale, { url: absolute(path), title: `${p.title} · ${t.site.name}`,
 ${filters}
 <div class="search-page-results" data-search-page>
 <ul class="site-hits" hidden data-site-hits></ul>
-${voteResults(locale)}
+${voteResults(locale, { pager: true })}
 </div>
 </div>
 ${searchStrings(locale, data)}`;

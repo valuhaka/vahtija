@@ -1253,6 +1253,21 @@ html.card-open {
   font-weight: 500;
 }
 
+.search-pager {
+  padding: 10px 0 12px;
+}
+
+.search-pager[hidden] {
+  display: none;
+}
+
+/* Under the front page's search bar: every vote on the search page. */
+.show-all-votes {
+  display: table;
+  margin: 12px auto 0;
+  font-size: 16px;
+}
+
 main > section + section#meetings {
   margin-top: 48px;
 }
@@ -1984,13 +1999,6 @@ main > .hero {
   flex-direction: column;
 }
 
-/* Before a search: as tall as the query box, helper bar and history, its top where the bar was. */
-.search-card.compact {
-  height: fit-content;
-  max-height: calc(100dvh - 48px);
-  margin-top: var(--search-top, 18vh);
-}
-
 .search-card::backdrop {
   background: rgb(20 22 24 / 0.55);
 }
@@ -2001,14 +2009,6 @@ main > .hero {
   gap: 10px;
   padding: 16px 16px 14px 20px;
   border-bottom: 1px solid var(--rule);
-}
-
-.search-card.compact .search-card-head:has(+ .search-card-body > [data-search-history][hidden]) {
-  border-bottom: 0;
-}
-
-.search-card.compact .search-card-body:not(:has(> :not([hidden]))) {
-  display: none;
 }
 
 .search-row {
@@ -2177,8 +2177,7 @@ main > .hero {
 }
 
 @media (max-width: 720px) {
-  .search-card,
-  .search-card.compact {
+  .search-card {
     width: 100vw;
     height: 100dvh;
     max-height: none;

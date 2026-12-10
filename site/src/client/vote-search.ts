@@ -108,6 +108,8 @@ export interface VoteSearchOptions {
   historyHref: (query: string) => string;
   /** The history or results were shown or hidden. */
   onLayout?: () => void;
+  /** With no query, list every vote, newest first, instead of the history (the search page). */
+  allWhenEmpty?: boolean;
 }
 
 export interface VoteSearch {
@@ -135,6 +137,11 @@ export function voteSearch(opts: VoteSearchOptions): VoteSearch {
   const rowsEl = q<HTMLTableSectionElement>('[data-search-rows]');
   const partyHead = q<HTMLTableCellElement>('[data-search-party]');
   const more = q<HTMLButtonElement>('[data-search-more]');
+  // The search page pages through the results (|< < > >| and 50 / 100 / 500 a page) instead of "Show more".
+  const pager = root.querySelector<HTMLElement>('[data-search-pager]');
+  const pagerRange = pager?.querySelector<HTMLElement>('.pager-range');
+  let page = 0;
+  let size = Number(pager?.querySelector<HTMLButtonElement>('.pager-size')?.dataset.size ?? PAGE);
 
   const dates = new Intl.DateTimeFormat(s.tag, { dateStyle: 'medium', timeZone: 'UTC' });
   const times = new Intl.DateTimeFormat(s.tag, { dateStyle: 'short', timeStyle: 'short' });
@@ -340,8 +347,34 @@ export function voteSearch(opts: VoteSearchOptions): VoteSearch {
     return tr;
   };
 
+  /** Draws the page `page` of `size` rows, and the pager under it. */
+  const showPage = async (mine: number) => {
+    const pages = Math.max(1, Math.ceil(rows.length / size));
+    page = Math.max(0, Math.min(page, pages - 1));
+    const from = page * size;
+    const slice = rows.slice(from, from + size);
+    const found = await Promise.all(slice.map((r) => (r.data ? Promise.resolve(r.data) : r.load())));
+    if (mine !== generation || !pager) return;
+    rowsEl.replaceChildren(...found.map(row));
+    pager.hidden = rows.length <= Math.min(...[...pager.querySelectorAll<HTMLButtonElement>('.pager-size')].map((b) => Number(b.dataset.size)));
+    if (pagerRange) {
+      pagerRange.textContent = (pager.dataset.range ?? '')
+        .replace('{from}', numbers.format(rows.length === 0 ? 0 : from + 1))
+        .replace('{to}', numbers.format(from + slice.length))
+        .replace('{total}', numbers.format(rows.length));
+    }
+    const at = (name: string) => pager.querySelector<HTMLButtonElement>(`[data-page="${name}"]`)!;
+    at('first').disabled = at('prev').disabled = page === 0;
+    at('next').disabled = at('last').disabled = page >= pages - 1;
+    for (const b of pager.querySelectorAll<HTMLButtonElement>('.pager-size')) b.setAttribute('aria-pressed', String(Number(b.dataset.size) === size));
+  };
+
   /** Draws the next page of results; `fresh` replaces what is shown once the new rows are ready. */
   const showMore = async (mine: number, fresh = false) => {
+    if (pager) {
+      if (fresh) page = 0;
+      return showPage(mine);
+    }
     const next = rows.slice(shown, shown + PAGE);
     shown += next.length;
     more.hidden = true;
@@ -383,6 +416,24 @@ export function voteSearch(opts: VoteSearchOptions): VoteSearch {
     rows = [];
     shown = 0;
     more.hidden = true;
+    if (pager) pager.hidden = true;
+    if (!query && opts.allWhenEmpty) {
+      historyBox.hidden = true;
+      resultsBox.hidden = false;
+      parsed = null;
+      partyHead.hidden = true;
+      if (sort?.key === 'party') sort = null;
+      drawSort();
+      const engine = await load();
+      if (mine !== generation) return;
+      const all = engine ? await engine.search(null, { sort: pagefindSort() ?? { date: 'desc' } }) : null;
+      if (mine !== generation) return;
+      rows = (all?.results ?? []).map((x) => ({ id: x.id, load: () => x.data() }));
+      table.hidden = rows.length === 0;
+      status.textContent = engine ? (rows.length === 0 ? s.none : '') : s.unavailable;
+      await showMore(mine, true);
+      return;
+    }
     if (!query) {
       rowsEl.replaceChildren();
       status.textContent = '';
@@ -457,6 +508,19 @@ export function voteSearch(opts: VoteSearchOptions): VoteSearch {
   });
 
   more.addEventListener('click', () => void showMore(generation));
+  pager?.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('button');
+    if (!b) return;
+    if (b.dataset.size) {
+      size = Number(b.dataset.size);
+      page = 0;
+    } else {
+      const to = b.dataset.page;
+      page = to === 'first' ? 0 : to === 'prev' ? page - 1 : to === 'next' ? page + 1 : to === 'last' ? Number.MAX_SAFE_INTEGER : page;
+    }
+    void showPage(generation);
+    table.scrollIntoView({ block: 'nearest' });
+  });
 
   return { run, load, ctx };
 }

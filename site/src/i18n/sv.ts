@@ -561,6 +561,7 @@ export const sv: Dictionary = {
     split: 'splittrat',
     absent: 'frånvarande',
     none: 'Inga träffar.',
+    showAllVotes: 'Visa alla omröstningar',
     more: 'Visa fler',
     unavailable: 'Sökningen är inte tillgänglig just nu.',
   },

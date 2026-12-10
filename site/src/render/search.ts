@@ -16,7 +16,7 @@
 import { fold } from '../client/fold.ts';
 import { regionNames } from '../aliases.ts';
 import type { Party, Region } from '../db/index.ts';
-import { LOCALE_TAGS, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
+import { LOCALE_TAGS, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import { levelOf } from '../levels.ts';
 import { PARTY_ORDER, partyColour } from '../party-colours.ts';
 import { SEARCH_DIR } from '../search.ts';
@@ -164,7 +164,32 @@ export function searchStrings(locale: Locale, data: SearchData = {}): SafeHtml {
  * searches: filled by src/client/vote-search.ts. On the search card and
  * the search page.
  */
-export function voteResults(locale: Locale): SafeHtml {
+/** Lucide's chevron-first, chevron-left, chevron-right and chevron-last (ISC), as in src/client/peek.ts. */
+const PAGER_ICONS = {
+  first: 'm17 18-6-6 6-6M7 6v12',
+  prev: 'm15 18-6-6 6-6',
+  next: 'm9 18 6-6-6-6',
+  last: 'm7 18 6-6-6-6M17 6v12',
+} as const;
+const PAGE_SIZES = [50, 100, 500] as const;
+
+/** The search page's pager under the results: |< < 1–50 / 812 > >| and 50 / 100 / 500 a page. */
+function resultsPager(locale: Locale): SafeHtml {
+  const t = getDictionary(locale).votes;
+  const label = { first: t.pagerFirst, prev: t.pagerPrev, next: t.pagerNext, last: t.pagerLast };
+  const step = (name: keyof typeof PAGER_ICONS) =>
+    html`<button type="button" class="pager-btn" data-page="${name}" aria-label="${label[name]}" title="${label[name]}">${raw(
+      `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="${PAGER_ICONS[name]}"/></svg>`,
+    )}</button>`;
+  return html`<div class="pager search-pager" hidden data-search-pager data-range="${t.pagerRange}">
+<div class="pager-nav">${step('first')}${step('prev')}<span class="pager-range" aria-live="polite"></span>${step('next')}${step('last')}</div>
+<div class="pager-sizes" role="group" aria-label="${t.pagerSize}">${PAGE_SIZES.map(
+    (n, i) => html`<button type="button" class="pager-size" data-size="${n}" aria-pressed="${i === 0 ? 'true' : 'false'}">${formatNumber(n, locale)}</button>`,
+  )}</div>
+</div>`;
+}
+
+export function voteResults(locale: Locale, { pager = false }: { pager?: boolean } = {}): SafeHtml {
   const t = getDictionary(locale);
   const s = t.search;
   return html`<div hidden data-search-history>
@@ -196,5 +221,6 @@ export function voteResults(locale: Locale): SafeHtml {
 </table>
 </div>
 <button type="button" class="peek-toggle" hidden data-search-more>${s.more}</button>
+${pager && resultsPager(locale)}
 </div>`;
 }

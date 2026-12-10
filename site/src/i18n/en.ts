@@ -562,6 +562,7 @@ export const en: Dictionary = {
     split: 'split',
     absent: 'absent',
     none: 'No matches.',
+    showAllVotes: 'Show all votes',
     more: 'Show more',
     unavailable: 'Search is not available right now.',
   },

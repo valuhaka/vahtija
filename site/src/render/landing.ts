@@ -1,6 +1,6 @@
 import { LOCALE_TAGS, getDictionary, type Locale } from '../i18n/index.ts';
 import { html } from './html.ts';
-import { aboutPath, absolute, layout, levelPath, localePath, partiesPath, peoplePath } from './layout.ts';
+import { aboutPath, absolute, layout, levelPath, localePath, partiesPath, peoplePath, searchPath } from './layout.ts';
 import { searchBox, type SearchData } from './search.ts';
 
 /** What the front page needs beyond the dictionary: the search card's lists. Optional, so the page renders on its own. */
@@ -24,7 +24,9 @@ export function renderLanding(locale: Locale, data: LandingData = {}): string {
   ];
   const body = html`<section class="page-head home-head" aria-labelledby="hero-heading">
 <h1 id="hero-heading" class="sr-only">${t.home.title}</h1>
-${searchBox(locale, data)}</section>
+${searchBox(locale, data)}
+<a class="peek-toggle show-all-votes" href="${searchPath(locale)}">${t.search.showAllVotes}</a>
+</section>
 <p class="home-links">
 ${links.map((l) => html`<a href="${l.href}">${l.title}</a>\n`)}</p>`;
   return layout({

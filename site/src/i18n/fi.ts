@@ -565,6 +565,7 @@ export const fi = {
     split: 'hajaantui',
     absent: 'poissa',
     none: 'Ei osumia.',
+    showAllVotes: 'Näytä kaikki äänestykset',
     more: 'Näytä lisää',
     unavailable: 'Haku ei ole juuri nyt käytettävissä.',
   },

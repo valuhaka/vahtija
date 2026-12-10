@@ -34,13 +34,11 @@ if (bar && card && strings) {
     history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
   };
 
-  /** With nothing to list, the card is just the box and the helper bar, over the search bar. */
-  const fit = () => {
-    const compact = resultsBox.hidden === true;
-    card.classList.toggle('compact', compact);
-    const top = bar.getBoundingClientRect().top - 17;
-    card.style.setProperty('--search-top', `${Math.max(24, Math.round(top))}px`);
-  };
+  /**
+   * The card opens at its full size even before a search, with or without a
+   * history: a smaller card had no room for the helper bar's drop-downs.
+   */
+  const fit = () => {};
 
   const setQuery = (query: string) => {
     input.value = query;
