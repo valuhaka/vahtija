@@ -58,9 +58,13 @@ def test_uuid_is_stable_for_the_same_identity():
 # --- councils -------------------------------------------------------------------
 
 
-def council_index(tmp_path, votes: list[tuple[str, list[tuple[str, str | None, str]]]]):
+def council_index(
+    tmp_path,
+    votes: list[tuple[str, list[tuple[str, str | None, str]]]],
+    source: str = "pirha-aluevaltuusto",
+):
     """An index with one Pirha meeting per entry: (date, [(name, party, choice)])."""
-    src = load_sources()["pirha-aluevaltuusto"]
+    src = load_sources()[source]
     index = Index(tmp_path / "vahti.sqlite")
     db = index.db
     body = index.body_id(src)
@@ -103,7 +107,7 @@ def test_council_names_link_within_the_organisation(tmp_path):
             ("2025-06-10", [("Matti Juhani Virtanen", "KOK", "yes"),
                             ("Liisa Korhonen", "SDP", "no"),
                             ("Pekka Korhonen", "PS", "no"), ("Nieminen", "Vihr.", "yes")]),
-            ("2025-09-01", [("Virtanen Matti", "Kok.", "yes"), ("Korhonen Liisa", "SDP", "yes"),
+            ("2025-10-06", [("Virtanen Matti", "Kok.", "yes"), ("Korhonen Liisa", "SDP", "yes"),
                             ("Pekka Korhonen", "KD", "no"), ("Aino Nieminen", "VIHR", "blank")]),
         ],
     )  # fmt: skip
@@ -133,7 +137,7 @@ def test_council_names_link_within_the_organisation(tmp_path):
     ).fetchall()
     assert [tuple(s) for s in spans] == [
         ("ps", "2025-06-10", "2025-06-10"),
-        ("kd", "2025-09-01", None),
+        ("kd", "2025-10-06", None),
     ]
     current = db.execute(
         "SELECT pa.slug FROM person p JOIN party pa ON pa.id = p.party_id WHERE p.id = ?", (pekka,)
@@ -772,6 +776,40 @@ def test_board_roster_offers_the_councillors(tmp_path):
     council_names = {r.name: r for r in people.reference_roster(db, council, "2025-11-03")}
     assert council_names["Korhonen, Liisa"].role == "member"
     index.close()
+
+
+def test_board_seats_from_an_earlier_term_are_not_current(tmp_path):
+    """A board's seats come from its latest named vote, but only within the
+    sitting term: voters of a vote before the term began are the old board
+    (or, when a council vote was misread as the board's, the old council)."""
+    old = council_index(
+        tmp_path / "old",
+        [("2025-02-25", [("Matti Virtanen", "KOK", "yes"), ("Liisa Korhonen", "SDP", "no")])],
+        source="pirha-aluehallitus",
+    )
+    people.update(old.db)
+    ends = {r[0] for r in old.db.execute("SELECT ends_on FROM membership WHERE source = 'ballots'")}
+    assert ends == {"2025-02-25"}
+    old.close()
+
+    new = council_index(
+        tmp_path / "new",
+        [
+            ("2025-02-25", [("Matti Virtanen", "KOK", "yes"), ("Liisa Korhonen", "SDP", "no")]),
+            ("2025-11-03", [("Liisa Korhonen", "SDP", "yes"), ("Aino Nieminen", "VIHR", "no")]),
+        ],
+        source="pirha-aluehallitus",
+    )
+    people.update(new.db)
+    seats = {
+        r[0]: r[1]
+        for r in new.db.execute(
+            "SELECT p.display_name, m.ends_on FROM membership m JOIN person p ON p.id = m.person_id"
+            " WHERE m.source = 'ballots'"
+        )
+    }
+    assert seats == {"Matti Virtanen": "2025-02-25", "Liisa Korhonen": None, "Aino Nieminen": None}
+    new.close()
 
 
 def test_vote_extraction_names_the_person_from_the_members_list(tmp_path):

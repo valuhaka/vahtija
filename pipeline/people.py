@@ -701,7 +701,16 @@ def derive_from_ballots(db: Connection, parties: PartyBook) -> dict[str, int]:
     """Rebuild the ``ballots`` rows of membership and party_membership.
 
     People with an Eduskunta roster entry keep its parliament seats and party
-    history; ballots only add bodies the roster does not cover."""
+    history; ballots only add bodies the roster does not cover.
+
+    A seat is current when the person voted in the body's latest named vote
+    and that vote falls in the sitting term. A board whose last named vote
+    was in the previous term has no current members from ballots: its
+    voters then were the old board, not the one sitting now."""
+    from .elections import TERM_STARTS as county_term
+    from .kuntavaalit_import import TERM_STARTS as municipal_term
+
+    term_starts = {"county": county_term, "municipality": municipal_term}
     db.execute("DELETE FROM membership WHERE source = 'ballots'")
     db.execute("DELETE FROM party_membership WHERE source = 'ballots'")
     roster_parliament = {
@@ -791,7 +800,9 @@ def derive_from_ballots(db: Connection, parties: PartyBook) -> dict[str, int]:
                 body_sv,
                 party_id,
                 first,
-                None if last >= last_vote.get(body_id, last) else last,
+                None
+                if last >= last_vote.get(body_id, last) and last >= term_starts.get(kind, last)
+                else last,
             ),
         )
         n_seats += 1
