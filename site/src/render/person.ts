@@ -406,11 +406,22 @@ function identityRows(person: Person, locale: Locale): SafeHtml {
   });
   const eduskunta = person.identifiers.find((i) => i.scheme === 'eduskunta');
   const others = person.identifiers.filter((i) => i.scheme !== 'eduskunta');
-  return html`${other.length > 0 && html`<div><dt>${p.alsoWritten}</dt><dd>${other.join(', ')}</dd></div>\n`}${
-    eduskunta && html`<div><dt>${p.eduskuntaId}</dt><dd>${eduskunta.value}</dd></div>\n`
-  }${others.map((i) => html`<div><dt>${i.scheme}</dt><dd>${i.value}</dd></div>\n`)}<div><dt>${p.vahtiId}</dt><dd class="vahtija-id">${person.uuid}</dd></div>
+  return html`${other.length > 0 && html`<div><dt>${p.alsoWritten}</dt><dd>${other.join(', ')}</dd></div>\n`}</dl>
+<details class="person-ids">
+<summary>${CHEVRON_DOWN}${p.idsHeading}</summary>
+<dl class="contact">
+${eduskunta && html`<div><dt>${p.eduskuntaId}</dt><dd>${eduskunta.value}</dd></div>\n`}${others.map(
+    (i) => html`<div><dt>${i.scheme}</dt><dd>${i.value}</dd></div>\n`,
+  )}<div><dt>${p.vahtiId}</dt><dd class="vahtija-id">${person.uuid}</dd></div>
+</dl>
+</details>
 `;
 }
+
+/** Lucide's chevron-down (ISC), turned up by CSS while the ids are open. */
+const CHEVRON_DOWN = raw(
+  '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>',
+);
 
 export function renderPerson(locale: Locale, data: PersonData): string {
   const t = getDictionary(locale);
@@ -452,8 +463,7 @@ ${data.logo && shownParty && html`<a class="person-party-logo" href="${partyPath
 ${[...contact, ...sites].map(
   (l) =>
     html`<div><dt>${linkLabel(l, locale)}</dt><dd><a href="${currentUrl(l.url)}"${l.kind === 'email' || l.kind === 'phone' ? '' : html` target="_blank" rel="external"`}>${linkText(l)}</a></dd></div>\n`,
-)}${identityRows(person, locale)}</dl>
-</div>
+)}${identityRows(person, locale)}</div>
 </section>
 ${columns(
   votesSection(ballots, locale, `${person.display_name}: ${p.votesHeading}`),

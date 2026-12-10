@@ -4111,7 +4111,7 @@ main > .person-hero {
   align-content: start;
   gap: 16px;
 }
-.hero-side .contact { justify-self: stretch; }
+.hero-side .contact, .hero-side .person-ids { justify-self: stretch; }
 .person-party-logo { display: block; line-height: 0; }
 .person-party-logo img {
   width: 72px;
@@ -4128,4 +4128,28 @@ main > .person-hero {
   }
   .person-party-logo img { width: 44px; height: 44px; }
   .person-hero:has(.person-party-logo) .hero-text { padding-right: 52px; }
+}
+
+/* A person's ids, folded under their contact details. */
+.person-ids > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  list-style: none;
+}
+
+.person-ids > summary::-webkit-details-marker {
+  display: none;
+}
+
+.person-ids > summary svg {
+  transition: transform 0.15s;
+}
+
+.person-ids[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+.person-ids > .contact {
+  margin-top: 4px;
 }

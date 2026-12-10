@@ -309,6 +309,7 @@ export const fi = {
     period: 'Aika',
     ballotDates: 'Kun tehtävä on päätelty äänestyksistä, aika on ensimmäinen ja viimeinen havaittu äänestys.',
     identityHeading: 'Nimet ja tunnisteet',
+    idsHeading: 'Tunnisteet',
     alsoWritten: 'Kirjoitettu myös',
     vahtiId: 'Vahtija-ID',
     eduskuntaId: 'Eduskunnan henkilönumero',

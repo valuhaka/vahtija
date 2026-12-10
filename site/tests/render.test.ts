@@ -673,8 +673,9 @@ describe('representative page', () => {
     assert.match(page, /<td>Kansallisen kokoomuksen eduskuntaryhmä<\/td>/);
     assert.doesNotMatch(page, /Parliamentary Group/);
     assert.match(page, /<dt>Kirjoitettu myös<\/dt><dd>Maria Esimerkki<\/dd>/);
-    // The ids sit under the contact details, not in the folded box.
-    assert.match(page, /<dl class="contact"[^>]*>[\s\S]*<dt>Eduskunnan henkilönumero<\/dt><dd>9001<\/dd>[\s\S]*<\/dl>\n<\/div>\n<\/section>/);
+    // The ids sit under the contact details, folded under "Tunnisteet".
+    assert.match(page, /<details class="person-ids">\n<summary><svg[\s\S]*?<\/svg>Tunnisteet<\/summary>\n<dl class="contact">\n<div><dt>Eduskunnan henkilönumero<\/dt><dd>9001<\/dd>[\s\S]*<\/dl>\n<\/details>\n<\/div>\n<\/section>/);
+    assert.doesNotMatch(page, /<details class="person-ids" open/);
     assert.doesNotMatch(page, /identity-heading/);
     assert.match(page, /<dt>Vahtija-ID<\/dt><dd class="vahtija-id">6f1c1a52-0000-5000-8000-000000000007<\/dd>/);
     assert.doesNotMatch(page, /<details class="more">/);

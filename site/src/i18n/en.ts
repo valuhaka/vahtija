@@ -306,6 +306,7 @@ export const en: Dictionary = {
     period: 'Period',
     ballotDates: 'Where a role is inferred from votes, the period is the first and last vote seen.',
     identityHeading: 'Names and ids',
+    idsHeading: 'Identifiers',
     alsoWritten: 'Also written as',
     vahtiId: 'Vahtija ID',
     eduskuntaId: 'Eduskunta person number',

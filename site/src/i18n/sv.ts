@@ -305,6 +305,7 @@ export const sv: Dictionary = {
     period: 'Tid',
     ballotDates: 'När uppdraget härletts ur omröstningar är tiden den första och sista omröstning som setts.',
     identityHeading: 'Namn och id',
+    idsHeading: 'Identifierare',
     alsoWritten: 'Skrivs också',
     vahtiId: 'Vahtija-id',
     eduskuntaId: 'Riksdagens person-id',
