@@ -597,7 +597,7 @@ ${body}
 <p>${t.footer.openData} <a href="${aboutPath(locale)}">${t.footer.readMore}</a></p>
 <div class="footer-end">
 <a class="repo-link" href="${REPOSITORY}" target="_blank" rel="external" aria-label="${t.footer.repository}: valuhaka/vahti">valuhaka/vahti ${GITHUB_MARK}</a>
-${VERSION && html`<span class="site-version" title="${t.footer.version} ${VERSION}">v${VERSION}</span>`}
+${VERSION && html`<a class="site-version" href="${REPOSITORY}/releases/tag/v${VERSION}" target="_blank" rel="external" title="${t.footer.version} ${VERSION}">v${VERSION}</a>`}
 </div>
 </div>
 </footer>

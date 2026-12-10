@@ -470,7 +470,6 @@ export const sv: Dictionary = {
     no: 'Nej',
     blank: 'Blankt',
     absent: 'Frånvarande',
-    source: 'Protokoll',
     member: 'Ledamot',
     party: 'Parti',
     choice: 'Röst',

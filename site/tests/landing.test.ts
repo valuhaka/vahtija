@@ -170,8 +170,8 @@ describe('version', () => {
     assert.equal(VERSION, parseVersion(pyproject));
     assert.match(VERSION, /^\d+\.\d+\.\d+/);
     for (const locale of ['fi', 'sv', 'en'] as const) {
-      assert.ok(renderLanding(locale).includes(`<span class="site-version" title="`), locale);
-      assert.ok(renderLanding(locale).includes(`>v${VERSION}</span>`), locale);
+      assert.ok(renderLanding(locale).includes(`<a class="site-version" href="https://github.com/valuhaka/vahti/releases/tag/v${VERSION}" target="_blank" rel="external"`), locale);
+      assert.ok(renderLanding(locale).includes(`>v${VERSION}</a>`), locale);
     }
   });
 

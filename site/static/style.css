@@ -2289,6 +2289,12 @@ details.more section {
 
 .site-version {
   font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.site-version:hover {
+  text-decoration: underline;
 }
 
 .repo-link {

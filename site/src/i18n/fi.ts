@@ -474,7 +474,6 @@ export const fi = {
     no: 'Ei',
     blank: 'Tyhjä',
     absent: 'Poissa',
-    source: 'Pöytäkirja',
     member: 'Edustaja',
     party: 'Puolue',
     choice: 'Ääni',

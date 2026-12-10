@@ -471,7 +471,6 @@ export const en: Dictionary = {
     no: 'No',
     blank: 'Blank',
     absent: 'Absent',
-    source: 'Minutes',
     member: 'Member',
     party: 'Party',
     choice: 'Vote',
