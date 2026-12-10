@@ -1105,11 +1105,6 @@ main > .about-layout {
   color: var(--link-hover);
 }
 
-/* Rows past the folded view or the card's page (src/client/peek.ts). */
-tr.off-page {
-  display: none;
-}
-
 /*
  * The whole table in a card over the page: rounded, lifted off a dimmed
  * page, its header and pager fixed and the rows scrolling between them.
@@ -1414,8 +1409,8 @@ td:last-child {
   padding-right: var(--cell-pad);
 }
 
-/* Every other shown row shaded, counting past rows a filter or a page hides. */
-tbody tr:nth-child(even of :not([hidden], .off-page)) {
+/* Every other shown row shaded, counting past rows a filter hides. */
+tbody tr:nth-child(even of :not([hidden])) {
   background: var(--stripe);
 }
 
@@ -2389,8 +2384,7 @@ details.more section {
     padding: 10px var(--cell-pad);
   }
 
-  table.stack tbody tr[hidden],
-  table.stack tbody tr.off-page {
+  table.stack tbody tr[hidden] {
     display: none;
   }
 
@@ -3696,8 +3690,7 @@ main.content-page > :first-child {
   gap: 2px 12px;
   padding: 10px var(--cell-pad);
 }
-.content-side tbody tr[hidden],
-.content-side tbody tr.off-page {
+.content-side tbody tr[hidden] {
   display: none;
 }
 .content-side tbody tr::before {

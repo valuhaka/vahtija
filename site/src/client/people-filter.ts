@@ -9,11 +9,12 @@
  * and the whole list is shown.
  */
 import { fold } from './fold.ts';
+import { tableRows } from './table-rows.ts';
 
 const form = document.querySelector<HTMLFormElement>('form[data-people-filter]');
-const rows = [...document.querySelectorAll<HTMLTableRowElement>('table.people-table tbody tr')];
+const table = document.querySelector<HTMLTableElement>('table.people-table');
 
-if (form) {
+if (form && table) {
   form.hidden = false;
   const output = form.querySelector<HTMLOutputElement>('output');
   const params = new URLSearchParams(location.search);
@@ -23,7 +24,7 @@ if (form) {
     if (field && value !== null) field.value = value;
   }
   // Before any seat is known to be current (only former members), show everyone.
-  const anyCurrent = rows.some((r) => r.dataset.current === '1');
+  const anyCurrent = tableRows(table).some((r) => r.dataset.current === '1');
   const former = form.elements.namedItem('former') as HTMLInputElement | null;
   if (former) former.checked = params.get('former') === '1';
 
@@ -35,6 +36,8 @@ if (form) {
     const district = String(data.get('district') ?? '');
     const includeFormer = data.get('former') !== null;
     let shown = 0;
+    // The folded table keeps most rows out of the page (src/client/table-rows.ts).
+    const rows = tableRows(table);
     for (const row of rows) {
       const d = row.dataset;
       const text = ` ${d.search ?? ''}`;
@@ -53,7 +56,7 @@ if (form) {
       if (match) shown += 1;
     }
     // The folded table and its card (src/client/peek.ts) show the first page again.
-    rows[0]?.closest('table')?.dispatchEvent(new Event('rows-filtered', { bubbles: true }));
+    table.dispatchEvent(new Event('rows-filtered', { bubbles: true }));
     if (output) output.value = `${output.dataset.label ?? ''} ${shown} / ${rows.length}`;
 
     const next = new URLSearchParams();

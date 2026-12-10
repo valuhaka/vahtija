@@ -10,7 +10,12 @@
  * the rows to the table. Sorting (src/client/table-sort.ts) and the filters
  * (src/client/person-filter.ts) work on every row; the pager then shows
  * the first page again. Without JavaScript the whole table shows in the page.
+ *
+ * Only the rows on view are in the table: the rest wait outside the document
+ * (src/client/table-rows.ts), so opening and closing the card restyles a
+ * page of rows, not thousands of them.
  */
+import { keepTableRows, setTableRows, tableRows } from './table-rows.ts';
 
 /** Taller than this (in px) and a table is folded to it. */
 const PEEK_HEIGHT = 420;
@@ -123,17 +128,21 @@ function enhance(box: HTMLElement): void {
   // The button under the folded table, made with the page view below.
   const more = document.createElement('button');
 
-  const rows = () => Array.from(tbody.rows).filter((r) => !r.classList.contains('empty'));
+  keepTableRows(table);
+  const rows = () => tableRows(table);
+  // The empty-table row ("no votes yet") stays in the tbody.
+  const empty = Array.from(tbody.rows).filter((r) => r.classList.contains('empty'));
 
-  function apply(): void {
-    const all = rows();
-    const shown = all.filter((r) => !r.hidden);
+  /** Puts the rows of the current page (or the folded view) in the table, touching it only if they changed. */
+  function fill(): void {
+    const shown = rows().filter((r) => !r.hidden);
     const pages = Math.max(1, Math.ceil(shown.length / size));
     page = Math.min(page, pages - 1);
     const start = open ? page * size : 0;
-    const end = open ? start + size : IN_PAGE;
-    for (const r of all) r.classList.remove('off-page');
-    shown.forEach((r, i) => r.classList.toggle('off-page', i < start || i >= end));
+    const end = Math.min(open ? start + size : IN_PAGE, shown.length);
+    const want = [...empty, ...shown.slice(start, end)];
+    const have = tbody.rows;
+    if (have.length !== want.length || want.some((r, i) => have[i] !== r)) tbody.replaceChildren(...want);
     const total = shown.length;
     range.textContent =
       status ??
@@ -144,6 +153,10 @@ function enhance(box: HTMLElement): void {
     first.disabled = prev.disabled = page === 0;
     next.disabled = last.disabled = page >= pages - 1;
     for (const b of sizeButtons) b.setAttribute('aria-pressed', String(Number(b.dataset.size) === size));
+  }
+
+  /** Folds the table in the page while it is taller than the fold. */
+  function measure(): void {
     if (!open) {
       // A short table (a search that found a few names) shows whole, without the fade or the button.
       box.classList.remove('is-folded');
@@ -151,6 +164,11 @@ function enhance(box: HTMLElement): void {
       box.classList.toggle('is-folded', fold);
       more.hidden = !fold;
     }
+  }
+
+  function apply(): void {
+    fill();
+    measure();
   }
 
   const go = (to: number) => {
@@ -184,7 +202,7 @@ function enhance(box: HTMLElement): void {
         const template = document.createElement('template');
         template.innerHTML = `<table><tbody>${await res.text()}</tbody></table>`;
         const added = template.content.querySelector('tbody')?.rows;
-        if (added) tbody.append(...Array.from(added));
+        if (added) setTableRows(table, [...rows(), ...Array.from(added)]);
         // "Showing the 200 most interesting of 2 797" no longer holds.
         box.querySelectorAll('[data-shown-note]').forEach((n) => n.remove());
         body.querySelectorAll('[data-shown-note]').forEach((n) => n.remove());
@@ -236,11 +254,13 @@ function enhance(box: HTMLElement): void {
     if (e.target === dialog && downOutside) dialog.close();
   });
   dialog.addEventListener('close', () => {
-    box.append(...Array.from(body.childNodes));
-    box.style.height = '';
+    // Back to the folded rows before the table returns to the page, so only those are restyled there.
     open = false;
     page = 0;
-    apply();
+    fill();
+    box.append(...Array.from(body.childNodes));
+    box.style.height = '';
+    measure();
     document.documentElement.classList.remove('card-open');
     more.focus({ preventScroll: true });
   });

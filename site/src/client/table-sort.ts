@@ -13,6 +13,7 @@
  *
  * After sorting, the table gets a `table-sorted` event.
  */
+import { setTableRows, tableRows } from './table-rows.ts';
 
 type Direction = 'ascending' | 'descending';
 
@@ -32,14 +33,14 @@ function sortTable(table: HTMLTableElement, column: number, numeric: boolean, di
       const y = sortKey(b, column);
       return sign * (numeric ? Number(x) - Number(y) : collator.compare(x, y));
     });
-  const all = Array.from(body.rows);
   if (table.classList.contains('grouped')) {
+    const all = Array.from(body.rows);
     for (const head of order(all.filter((r) => r.classList.contains('group-head')))) {
       const group = head.dataset.group;
       body.append(head, ...order(all.filter((r) => r !== head && r.dataset.group === group)));
     }
   } else {
-    body.append(...order(all));
+    setTableRows(table, order(tableRows(table)));
   }
   // The pager (src/client/peek.ts) shows the first page of the new order.
   table.dispatchEvent(new Event('table-sorted', { bubbles: true }));
