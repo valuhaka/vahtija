@@ -584,7 +584,6 @@ export const en: Dictionary = {
   },
   report: {
     link: 'Report an error',
-    footer: 'Report an error.',
     title: 'Report an error',
     message: 'Describe the problem.',
     /** The message box's ghost text; {page} is the page's address,, or the site's address and … from the footer's link. */

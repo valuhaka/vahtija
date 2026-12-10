@@ -587,7 +587,6 @@ export const fi = {
   },
   report: {
     link: 'Ilmoita virheestä',
-    footer: 'Ilmoita virheestä.',
     title: 'Ilmoita virheestä',
     message: 'Kuvaile ongelma.',
     /** The message box's ghost text; {page} is the page's address,, or the site's address and … from the footer's link. */

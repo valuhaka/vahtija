@@ -57,11 +57,11 @@ describe('language menu', () => {
 });
 
 describe('footer', () => {
-  it('links to the About page, the error form and the repository in every language', () => {
-    assert.match(renderLanding('fi'), /<p>Käytämme avointa dataa\. <a href="\/tietoa\/">Lue lisää\.<\/a> <a href="\/virheilmoitus\/" rel="nofollow">Ilmoita virheestä\.<\/a><\/p>/);
-    assert.match(renderLanding('sv'), /<p>Vi använder öppna data\. <a href="\/sv\/tietoa\/">Läs mer\.<\/a> <a href="\/sv\/virheilmoitus\/" rel="nofollow">Rapportera ett fel\.<\/a><\/p>/);
+  it('links to the About page and the repository in every language', () => {
+    assert.match(renderLanding('fi'), /<p>Käytämme avointa dataa\. <a href="\/tietoa\/">Lue lisää\.<\/a><\/p>/);
+    assert.match(renderLanding('sv'), /<p>Vi använder öppna data\. <a href="\/sv\/tietoa\/">Läs mer\.<\/a><\/p>/);
     const en = renderLanding('en');
-    assert.match(en, /<p>We use open data\. <a href="\/en\/tietoa\/">Read more\.<\/a> <a href="\/en\/virheilmoitus\/" rel="nofollow">Report an error\.<\/a><\/p>/);
+    assert.match(en, /<p>We use open data\. <a href="\/en\/tietoa\/">Read more\.<\/a><\/p>/);
     assert.match(en, /<a class="repo-link" href="https:\/\/github\.com\/valuhaka\/vahti"[^>]*>valuhaka\/vahti <svg class="github-mark"/);
   });
 });

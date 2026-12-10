@@ -583,7 +583,6 @@ export const sv: Dictionary = {
   },
   report: {
     link: 'Rapportera ett fel',
-    footer: 'Rapportera ett fel.',
     title: 'Rapportera ett fel',
     message: 'Beskriv problemet.',
     /** The message box's ghost text; {page} is the page's address,, or the site's address and … from the footer's link. */
