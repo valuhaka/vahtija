@@ -1,7 +1,7 @@
 import type { Portrait } from '../portraits.ts';
 import { otherNames } from '../aliases.ts';
 import { fold } from '../client/fold.ts';
-import { formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
+import { authorityName, formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import { levelOf, LEVELS } from '../levels.ts';
 import type { Choice, Party, PartySpan, Person, PersonBallot, PersonLink, PersonSeat } from '../db/index.ts';
 import { html, raw, type SafeHtml } from './html.ts';
@@ -160,7 +160,12 @@ function seatSummary(seat: PersonSeat, locale: Locale): string {
   const role = seat.role === 'member' ? null : roleLabel(seat.role, locale);
   if (seat.organisation_kind === 'government') return body;
   const council = councilName(seat, locale);
-  const parts = council ? [council, role] : [org, body !== org ? body : null, role, constituency(seat, locale)];
+  const authority = authorityName(seat, locale);
+  const parts = council
+    ? [council, role]
+    : authority
+      ? [authority, role, constituency(seat, locale)]
+      : [org, body !== org ? body : null, role, constituency(seat, locale)];
   return parts.filter(Boolean).join(', ');
 }
 
@@ -340,7 +345,8 @@ function seatsSection(person: Person, ballots: readonly PersonBallot[], locale: 
   const row = (s: PersonSeat) => {
     const org = organisationName(s, locale);
     const body = bodyName(s, locale);
-    const place = s.organisation_kind === 'government' ? org : body === org ? org : `${org}: ${body}`;
+    const place =
+      s.organisation_kind === 'government' ? org : body === org ? org : (authorityName(s, locale) ?? `${org}: ${body}`);
     const title = s.title && s.title !== body && s.organisation_kind === 'government' ? ` (${s.title})` : '';
     return html`<tr${s.ends_on !== null ? html` class="former"` : ''}>
 <td>${s.organisation_slug ? html`<a href="${regionPath(locale, s.organisation_slug)}">${place}</a>` : place}</td>

@@ -1,5 +1,5 @@
 import { otherNames } from '../aliases.ts';
-import { formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
+import { authorityName, formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import type { MeetingSummary, Overview, Region, VoteSummary } from '../db/index.ts';
 import { html, raw, type SafeHtml } from './html.ts';
 import { levelOf, type Level } from '../levels.ts';
@@ -189,9 +189,11 @@ function meetingsTable(meetings: readonly MeetingSummary[], locale: Locale, orga
 ${meetings.map(
   (m) => html`<tr>
 <td data-sort="${m.held_on}"><a href="${meetingPath(locale, m.id)}">${formatDate(m.held_on, locale)}</a></td>
-<td>${localisedName({ name_fi: m.body_fi, name_sv: m.body_sv }, locale)}${
-    organisation &&
-    html`, ${localisedName({ name_fi: m.organisation_fi, name_sv: m.organisation_sv }, locale)}`
+<td>${
+    (organisation && authorityName(m, locale)) ||
+    html`${localisedName({ name_fi: m.body_fi, name_sv: m.body_sv }, locale)}${
+      organisation && html`, ${localisedName({ name_fi: m.organisation_fi, name_sv: m.organisation_sv }, locale)}`
+    }`
   }${m.listed_status && m.listed_status !== 'minutes' && html` <span class="muted">(${statusLabel(m.listed_status, locale)})</span>`}</td>
 <td class="num" data-sort="${m.votes}">${formatNumber(m.votes, locale)}</td>
 </tr>

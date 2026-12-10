@@ -79,6 +79,10 @@ describe('search records', () => {
     assert.equal(meta.place_fi, 'Aluevaltuusto, Pirkanmaan hyvinvointialue');
     assert.equal(meta.place_sv, 'Välfärdsområdesfullmäktige, Birkalands välfärdsområde');
     assert.equal(meta.place_en, 'Regional council, Pirkanmaan hyvinvointialue');
+    // With the organisation's genitive, the Finnish place reads as one name.
+    const named = searchRecord({ ...vote, organisation_genitive_fi: 'Pirkanmaan' }, pirha).meta;
+    assert.equal(named.place_fi, 'Pirkanmaan aluevaltuusto');
+    assert.equal(named.place_sv, 'Välfärdsområdesfullmäktige, Birkalands välfärdsområde');
     assert.equal(meta.yes, '45');
     assert.equal(meta.no, '30');
     assert.equal(meta.outcome, 'yes');

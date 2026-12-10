@@ -31,6 +31,8 @@ export interface VoteSummary {
   organisation_slug: string;
   organisation_fi: string;
   organisation_sv: string | null;
+  /** organisation.genitive_fi: "Tampereen", "Pirkanmaan"; null where there is none or the database predates it. */
+  organisation_genitive_fi?: string | null;
   body_fi: string;
   body_sv: string | null;
   /** body.kind: 'council' | 'board' | 'committee' | 'plenary'. */
@@ -85,6 +87,8 @@ export interface MeetingSummary {
   organisation_slug: string;
   organisation_fi: string;
   organisation_sv: string | null;
+  /** organisation.genitive_fi: "Tampereen", "Pirkanmaan"; null where there is none or the database predates it. */
+  organisation_genitive_fi?: string | null;
   body_fi: string;
   body_sv: string | null;
   /** body.kind: 'council' | 'board' | 'committee' | 'plenary'. */
@@ -169,6 +173,8 @@ export interface PersonSeat {
   organisation_kind: string;
   organisation_fi: string;
   organisation_sv: string | null;
+  /** organisation.genitive_fi: "Tampereen", "Pirkanmaan"; null where there is none or the database predates it. */
+  organisation_genitive_fi?: string | null;
   body_fi: string;
   body_sv: string | null;
   /** body.kind when Vahti collects the body ('council', 'board', ...), else null. */
