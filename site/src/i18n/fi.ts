@@ -584,6 +584,14 @@ export const fi = {
     from: 'Alkaen',
     to: 'Asti',
     reset: 'Tyhjennä suodattimet',
+    /** The share box (src/render/search-page.ts): the results' name with and without a query, and their kind in a citation. */
+    results: 'Hakutulokset',
+    resultsOf: 'Hakutulokset: {q}',
+    shareHeading: 'Jaa haku',
+    citeKind: 'Tietokantahaku',
+    embedLink: 'Koko haku Vahdissa',
+    /** The results as CSV (src/client/search-page.ts): the header row. */
+    csvHeader: 'päivämäärä,asia,tarkenne,paikka,tulos,jaa,ei,puolueet (jaa–ei),osoite',
   },
   report: {
     link: 'Ilmoita virheestä',

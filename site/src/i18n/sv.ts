@@ -580,6 +580,14 @@ export const sv: Dictionary = {
     from: 'Från',
     to: 'Till',
     reset: 'Rensa filtren',
+    /** The share box (src/render/search-page.ts): the results' name with and without a query, and their kind in a citation. */
+    results: 'Sökresultat',
+    resultsOf: 'Sökresultat: {q}',
+    shareHeading: 'Dela sökningen',
+    citeKind: 'Databassökning',
+    embedLink: 'Hela sökningen i Vahti',
+    /** The results as CSV (src/client/search-page.ts): the header row. */
+    csvHeader: 'datum,ärende,precisering,plats,utfall,ja,nej,partier (ja–nej),adress',
   },
   report: {
     link: 'Rapportera ett fel',

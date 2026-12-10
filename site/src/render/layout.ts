@@ -78,6 +78,16 @@ export function voteEmbedPath(locale: Locale, uuid: string): string {
   return `${localePath(locale)}${EMBED_SEGMENT}/${VOTE_SEGMENT}/${uuid}/`;
 }
 
+/** URL path of the search's embed page, e.g. /sv/upota/haku/?q=sote (src/render/search-embed.ts). */
+export function searchEmbedPath(locale: Locale, query?: string): string {
+  return `${localePath(locale)}${EMBED_SEGMENT}/${SEGMENT.search}/${query ? `?q=${encodeURIComponent(query)}` : ''}`;
+}
+
+/** Where the search's embed page goes, relative to dist/. */
+export function searchEmbedFile(locale: Locale): string {
+  return `${locale === 'fi' ? '' : `${locale}/`}${EMBED_SEGMENT}/${SEGMENT.search}/index.html`;
+}
+
 /**
  * Where to link a vote: its own page when it has a uuid, else (a database
  * from before votes had one) the vote on its meeting page.

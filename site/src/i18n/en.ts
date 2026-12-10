@@ -581,6 +581,14 @@ export const en: Dictionary = {
     from: 'From',
     to: 'To',
     reset: 'Clear filters',
+    /** The share box (src/render/search-page.ts): the results' name with and without a query, and their kind in a citation. */
+    results: 'Search results',
+    resultsOf: 'Search results: {q}',
+    shareHeading: 'Share this search',
+    citeKind: 'Database search',
+    embedLink: 'The whole search on Vahti',
+    /** The results as CSV (src/client/search-page.ts): the header row. */
+    csvHeader: 'date,matter,detail,place,outcome,yes,no,parties (yes–no),url',
   },
   report: {
     link: 'Report an error',

@@ -7,7 +7,8 @@
  * from the site's own files and renders the page with the same functions
  * the build uses. Anything else goes back to the static files, which answer
  * with the right language's 404 page. An old address (src/render/layout.ts
- * redirectOf) is sent to its new one. The JSON API (src/api.ts) answers a
+ * redirectOf) is sent to its new one. The search page runs the Worker first,
+ * so a shared search's link preview names it (src/search-preview.ts). The JSON API (src/api.ts) answers a
  * meeting or person from the same shards.
  *
  * The same handler serves `npm run serve` and `npm run dev` locally
@@ -21,6 +22,7 @@ import { routeOf, shardFileOf, shardKeyOf, type PageRoute } from './pages.ts';
 import { renderVoteEmbed, renderVotePage, type VoteData } from './render/vote-page.ts';
 import { HSTS, SITE_ORIGIN, redirectOf, voteEmbedPath, votePath } from './render/layout.ts';
 import { SITE_HOST } from './origin.ts';
+import { searchPageLocale, withSearchTitle } from './search-preview.ts';
 // The API's imports stand apart from the page routes' above.
 import { meetingShard, meetingShardFile, personShard, personShardFile, voteShard, voteShardFile } from './pages.ts';
 import { API_HEADERS, API_PREFIX, apiRouteOf, meetingJson, personJson, voteJson } from './api.ts';
@@ -92,6 +94,23 @@ function renderRoute(route: PageRoute, input: unknown, url: URL): string {
     : renderPerson(route.locale, input as PersonData);
 }
 
+/** The search page with a query, its link preview naming the search (src/search-preview.ts). */
+async function handleSearchPreview(request: Request, env: Env, url: URL): Promise<Response | null> {
+  const locale = searchPageLocale(url.pathname);
+  const query = url.searchParams.get('q');
+  if (!locale || !query?.trim() || (request.method !== 'GET' && request.method !== 'HEAD')) return null;
+  const page = await env.ASSETS.fetch(new URL(url.pathname, url.origin));
+  if (!page.ok) return page;
+  const body = withSearchTitle(await page.text(), locale, query, url.href);
+  return new Response(request.method === 'HEAD' ? null : body, {
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': CACHE_CONTROL,
+      ...(url.protocol === 'https:' ? { 'strict-transport-security': HSTS } : {}),
+    },
+  });
+}
+
 export async function handle(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   // Static files never reach the Worker, so Cloudflare's "Always Use HTTPS"
@@ -111,6 +130,8 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   if (moved) return Response.redirect(`${url.origin}${moved}${url.search}`, 301);
   const api = await handleApi(request, env, url);
   if (api) return api;
+  const search = await handleSearchPreview(request, env, url);
+  if (search) return search;
   const route = request.method === 'GET' || request.method === 'HEAD' ? routeOf(url.pathname) : null;
   if (route) {
     const shard = await loadShard(env, url.origin, shardFileOf(route));
