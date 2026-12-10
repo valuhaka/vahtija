@@ -26,7 +26,7 @@
  */
 import { LOCALES, type Locale } from './i18n/index.ts';
 import { EMBED_SEGMENT, SEGMENT, VOTE_SEGMENT } from './render/layout.ts';
-import type { MeetingData } from './render/meeting.ts';
+import type { MeetingData, OrganisationSeats } from './render/meeting.ts';
 import type { PersonData } from './render/person.ts';
 import type { VoteData } from './render/vote-page.ts';
 
@@ -82,6 +82,15 @@ export function personShardFile(shard: number): string {
 
 export function voteShardFile(shard: number): string {
   return `${SHARD_DIR}/votes/${shard}.json`;
+}
+
+/**
+ * The seats of one organisation's bodies (src/render/meeting.ts
+ * OrganisationSeats), for the corner of its meeting pages: one file per
+ * organisation, not a copy in every meeting's input.
+ */
+export function seatsShardFile(organisation: string): string {
+  return `${SHARD_DIR}/seats/${organisation}.json`;
 }
 
 /** Rows of a meeting page's input, for STATIC_ROWS. */
@@ -153,6 +162,7 @@ export class ShardWriter {
   readonly meetings = new Map<number, MeetingShard>();
   readonly people = new Map<number, PersonShard>();
   readonly votes = new Map<number, VoteShard>();
+  readonly seats = new Map<string, OrganisationSeats>();
 
   addMeeting(data: MeetingData): void {
     const shard = meetingShard(data.meeting.id);
@@ -175,11 +185,16 @@ export class ShardWriter {
     this.votes.set(shard, map);
   }
 
+  addSeats(organisation: string, seats: OrganisationSeats): void {
+    this.seats.set(organisation, seats);
+  }
+
   /** [path relative to dist/, JSON] for every shard. */
   *files(): Generator<[string, string]> {
     for (const [shard, map] of this.meetings) yield [meetingShardFile(shard), JSON.stringify(map)];
     for (const [shard, map] of this.people) yield [personShardFile(shard), JSON.stringify(map)];
     for (const [shard, map] of this.votes) yield [voteShardFile(shard), JSON.stringify(map)];
+    for (const [org, seats] of this.seats) yield [seatsShardFile(org), JSON.stringify(seats)];
   }
 
   get pageCount(): number {

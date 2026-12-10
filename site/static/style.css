@@ -4136,3 +4136,123 @@ main > .person-hero {
   .person-party-logo img { width: 44px; height: 44px; }
   .person-hero:has(.person-party-logo) .hero-text { padding-right: 52px; }
 }
+
+/*
+ * A meeting page (src/render/meeting.ts): one table of the agenda items,
+ * each a shaded subtitle row with its votes under it, sorted by § first.
+ */
+.meeting-page .vote-head {
+  margin-bottom: 24px;
+}
+.meeting-table tbody tr:nth-child(even of :not([hidden], .off-page)):not(.item-row) {
+  background: none;
+}
+.meeting-table tbody tr.item-row {
+  background: var(--stripe);
+}
+.meeting-table tr.item-row + tr.item-row {
+  border-top: 2px solid var(--page);
+}
+.meeting-table tr.item-row th {
+  font-weight: 500;
+  text-align: left;
+  white-space: normal;
+}
+.meeting-table tr.item-row .vote-org {
+  font-weight: 300;
+}
+.meeting-table tr.item-row .candidate {
+  font-size: 15px;
+  font-weight: 300;
+  white-space: nowrap;
+}
+.meeting-table .idx {
+  width: 4.5em;
+  white-space: nowrap;
+}
+.meeting-table tr.vote-row .idx {
+  color: var(--muted);
+}
+.meeting-table tr.vote-row td.vote-name {
+  padding-left: 20px;
+}
+
+@media (max-width: 720px) {
+  /* § and title on one line; a vote's number, then its name, then the counts. */
+  .meeting-table tbody tr.item-row {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+  }
+  .meeting-table tr.item-row .idx {
+    width: auto;
+    flex: none;
+  }
+  .meeting-table tbody tr.vote-row {
+    grid-template-columns: 2em repeat(4, max-content) 1fr;
+  }
+  .meeting-table tr.vote-row .idx {
+    grid-row: 1;
+    grid-column: 1;
+    width: auto;
+  }
+  .meeting-table tr.vote-row td.vote-name {
+    grid-row: 1;
+    grid-column: 2 / -1;
+    padding-left: 0;
+  }
+  .meeting-table tr.vote-row td.count {
+    grid-row: 2;
+  }
+  .meeting-table tr.vote-row td.count:nth-child(3) { grid-column: 2; }
+  .meeting-table tr.vote-row td.count:nth-child(4) { grid-column: 3; }
+  .meeting-table tr.vote-row td.count:nth-child(5) { grid-column: 4; }
+  .meeting-table tr.vote-row td.count:nth-child(6) { grid-column: 5; }
+  .meeting-table thead th.idx {
+    width: auto;
+  }
+}
+
+/*
+ * The end of a page with something beside its buttons (a meeting's seats):
+ * the buttons in the bottom left, it in the bottom right corner; on a phone
+ * it comes first, between the page and the buttons.
+ */
+.page-end.with-aside {
+  margin-top: 40px;
+}
+.page-end.with-aside .page-end-tools {
+  margin-top: 24px;
+}
+.page-end-aside .seat-figure.council-seats svg,
+.page-end-aside .seat-figure.hall svg {
+  max-width: 340px;
+  margin: 0 auto;
+}
+.page-end-button.icon-only {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+.page-end-aside .seat-legend {
+  justify-content: center;
+  font-size: 0.85rem;
+  margin-top: 8px;
+}
+@media (min-width: 761px) {
+  .page-end.with-aside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+    align-items: end;
+    gap: 32px;
+  }
+  .page-end.with-aside .page-end-aside {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .page-end.with-aside .page-end-tools {
+    grid-column: 1;
+    grid-row: 1;
+    margin-top: 0;
+    align-self: end;
+  }
+}

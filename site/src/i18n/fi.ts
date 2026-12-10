@@ -381,6 +381,7 @@ export const fi = {
     viewBallots: 'Kaikki äänet',
     ballots: 'Nimetyt äänet',
     whole: 'Äänestys kokonaan',
+    wholeMeeting: 'Kokous kokonaan',
     all: 'Koko aineisto',
     openData: 'Avoin data',
     vote: 'äänestys',

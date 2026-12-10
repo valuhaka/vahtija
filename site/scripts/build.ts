@@ -75,10 +75,10 @@ import {
   searchPath,
   siteIndexPath,
 } from '../src/render/layout.ts';
-import { renderMeeting, type MeetingData } from '../src/render/meeting.ts';
+import { meetingSeats, renderMeeting, type MeetingData, type OrganisationSeats } from '../src/render/meeting.ts';
 import { notFoundFile, renderNotFound } from '../src/render/not-found.ts';
 import { renderParties, renderParty, type SeatFigures } from '../src/render/party.ts';
-import { boardOutsiders, councilSeats, loadFigureData, parliamentSeats } from '../src/seat-figures.ts';
+import { boardOutsiders, byParty, councilSeats, loadFigureData, parliamentSeats } from '../src/seat-figures.ts';
 
 /** The front page's Edustajat picture, written by the build from data/eduskunta-seating.json. */
 import { hasFullName, personParty, renderPeople, renderPerson, type PersonData } from '../src/render/person.ts';
@@ -331,6 +331,21 @@ export async function build(): Promise<void> {
   // Meeting and person pages: small ones go into shards for the Worker to
   // render on request, big ones are written as files (src/pages.ts).
   const shards = new ShardWriter();
+  // The seats in a meeting page's corner: each organisation's bodies once, in their own file.
+  const orgSeats = new Map<string, OrganisationSeats>();
+  for (const region of data.regions) {
+    if (levelOf(region.kind) === 'parliament') {
+      if (figures.parliament) orgSeats.set(region.slug, { hall: figures.parliament });
+      continue;
+    }
+    const kind = region.kind === 'municipality' ? 'municipality' : 'county';
+    const figure = kind === 'municipality' ? home.municipalities : home.counties;
+    const council = (kind === 'county' ? figures.councils : (figure?.councils ?? councilSeats(data.people, book, kind))).get(region.slug) ?? [];
+    const outsiders = (figure?.outsiders ?? boardOutsiders(data.people, book, kind)).get(region.slug) ?? [];
+    const board = [...council.filter((s) => s.board), ...outsiders];
+    if (council.length > 0 || board.length > 0) orgSeats.set(region.slug, { council, board: byParty(board) });
+  }
+  for (const [org, seats] of orgSeats) shards.addSeats(org, seats);
   const staticMeetings: MeetingData[] = [];
   for (const meeting of data.meetings) {
     const input: MeetingData = {
@@ -340,7 +355,7 @@ export async function build(): Promise<void> {
       ballots: resolved.get(meeting.id) ?? [],
       region: regionBySlug.get(meeting.organisation_slug),
     };
-    if (meetingRows(input) > STATIC_ROWS) staticMeetings.push(input);
+    if (meetingRows(input) > STATIC_ROWS) staticMeetings.push({ ...input, seats: meetingSeats(meeting, orgSeats.get(meeting.organisation_slug)) });
     else shards.addMeeting(input);
   }
   // Portraits (src/portraits.ts): only the people with one get a frame, and only their files are copied.
