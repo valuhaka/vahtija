@@ -14,6 +14,7 @@
  * to the front page and nothing more happens.
  */
 import { fold } from '../client/fold.ts';
+import { regionNames } from '../aliases.ts';
 import type { Party, Region } from '../db/index.ts';
 import { LOCALE_TAGS, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import { levelOf } from '../levels.ts';
@@ -150,7 +151,7 @@ export function searchStrings(locale: Locale, data: SearchData = {}): SafeHtml {
       slug: r.slug,
       name: localisedName(r, locale),
       level: levelOf(r.kind),
-      aliases: [...new Set([r.slug, r.name_fi, r.name_sv].filter((n): n is string => Boolean(n)).map(fold))],
+      aliases: [...new Set([r.slug, ...regionNames(r)].map(fold))],
     })),
     years: data.years ?? [],
   };

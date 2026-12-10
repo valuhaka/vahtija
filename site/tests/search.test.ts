@@ -251,7 +251,7 @@ describe('search box on the front page', () => {
 describe('search page', () => {
   for (const locale of LOCALES) {
     it(`has the box, the filters, the corner buttons and the results (${locale})`, () => {
-      const page = renderSearchPage(locale, { parties: [party], regions: [pirha], years: ['2024', '2025'] });
+      const page = renderSearchPage(locale, { parties: [party], regions: [pirha, { slug: 'luvn', name_fi: 'Länsi-Uudenmaan hyvinvointialue', name_sv: 'Västra Nylands välfärdsområde', kind: 'county' }], years: ['2024', '2025'] });
       const t = getDictionary(locale);
       assert.match(page, /<form class="search-page-form" id="search-form" role="search" action="[^"]*haku\/" method="get">/);
       // The filters' default choices are the ghost text of their drop-downs (src/client/combo-select.ts).
@@ -260,7 +260,8 @@ describe('search page', () => {
       }
       assert.ok(page.includes(`<option value="">${t.searchPage.allParties}</option>`));
       assert.match(page, /<option value="kesk">/);
-      assert.match(page, /<optgroup label="[^"]+">\n<option value="pirha">/);
+      assert.match(page, /<optgroup label="[^"]+">\n<option value="pirha"[^>]*>/);
+      assert.match(page, /<option value="luvn" data-aliases="[^"]*LUVN[^"]*">/);
       // Newest year first.
       assert.match(page, /<option>2025<\/option>\n<option>2024<\/option>/);
       // Share and report in the top right corner, before the results.

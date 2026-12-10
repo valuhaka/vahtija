@@ -14,6 +14,7 @@
  *
  * Built in every language, like the front page.
  */
+import { otherNames } from '../aliases.ts';
 import { getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import { LEVELS, levelOf } from '../levels.ts';
 import { FLAG_ICON } from './content-page.ts';
@@ -70,7 +71,11 @@ ${select(
     return (
       inLevel.length > 0 &&
       html`<optgroup label="${t.levels[level].name}">
-${inLevel.map((r) => html`<option value="${r.slug}">${localisedName(r, locale)}</option>\n`)}</optgroup>
+${inLevel.map((r) => {
+  const name = localisedName(r, locale);
+  const aliases = otherNames(r, name);
+  return html`<option value="${r.slug}"${aliases.length > 0 && html` data-aliases="${aliases.join('|')}"`}>${name}</option>\n`;
+})}</optgroup>
 `
     );
   })}`,
