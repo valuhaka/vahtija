@@ -2950,6 +2950,14 @@ html.night-mode {
 .side-n strong {
   font-weight: 600;
 }
+.seat-block > a {
+  display: block;
+  line-height: 0;
+}
+.seat-block > a:hover i {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
 .seat-squares i,
 .seat-legend i {
   width: 11px;

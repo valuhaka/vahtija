@@ -165,8 +165,11 @@ function squares(list: readonly PartyBallot[], locale: Locale): SafeHtml | false
   return html`<div class="seat-squares" aria-hidden="true">${groups.map(
     (group) =>
       html`<span class="seat-block" style="--cols:${Math.ceil(group.length / rows)}">${group.map(
-        (b) =>
-          html`<i${breaksRanks(b) ? html` class="rebel"` : ''} style="background:${partyColour(b.party_row)}" title="${b.name}${b.party_row || b.party ? ` (${shortParty(b, locale)})` : ''}"></i>`,
+        (b) => {
+          const square = html`<i${breaksRanks(b) ? html` class="rebel"` : ''} style="background:${partyColour(b.party_row)}" title="${b.name}${b.party_row || b.party ? ` (${shortParty(b, locale)})` : ''}"></i>`;
+          // A link for the pointer only: the ballot table under the figure names everyone with the same links.
+          return b.person_slug ? html`<a href="${personPath(locale, b.person_slug)}" tabindex="-1">${square}</a>` : square;
+        },
       )}</span>`,
   )}</div>`;
 }
