@@ -1077,7 +1077,7 @@ main > .about-layout {
  */
 .peek.is-folded,
 .js .peek:not(.peek-ready) {
-  max-height: calc(420px + var(--peek-extra, 0px));
+  max-height: var(--peek-height, calc(420px + var(--peek-extra, 0px)));
   overflow: hidden;
   -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
   mask-image: linear-gradient(to bottom, #000 60%, transparent);

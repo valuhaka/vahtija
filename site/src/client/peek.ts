@@ -19,6 +19,8 @@ import { keepTableRows, setTableRows, tableRows } from './table-rows.ts';
 
 /** Taller than this (in px) and a table is folded to it. */
 const PEEK_HEIGHT = 420;
+/** Never folded shorter than this (in px), whatever the side column. */
+const MIN_FOLD = 240;
 /** Rows kept in the page while folded; the rest wait for the card. */
 const IN_PAGE = 50;
 const SIZES = [50, 100, 500, 1000] as const;
@@ -71,6 +73,8 @@ function enhance(box: HTMLElement): void {
   const filtered = box.querySelector('form') !== null;
   if (!filtered && !tall(box)) return;
   const table: HTMLTableElement = found;
+  // Filters above the table (a party's or representative's votes) do not use up the fold.
+  const form = box.querySelector('form');
   const tbody: HTMLTableSectionElement = foundBody;
   const d = box.dataset;
   const title = d.title ?? '';
@@ -155,12 +159,38 @@ function enhance(box: HTMLElement): void {
     for (const b of sizeButtons) b.setAttribute('aria-pressed', String(Number(b.dataset.size) === size));
   }
 
+  /**
+   * The folded height: at most the header and the first IN_PAGE rows. Beside
+   * a side column (a representative's or party's page) the fold ends where
+   * that column ends, its button included; elsewhere it is PEEK_HEIGHT.
+   */
+  function foldHeight(): number {
+    const top = box.getBoundingClientRect().top;
+    const extra = form ? form.offsetHeight + 24 : 0;
+    let want = PEEK_HEIGHT + extra;
+    const main = box.closest<HTMLElement>('.content-main');
+    const side = main?.parentElement?.querySelector<HTMLElement>(':scope > .content-side');
+    if (main && side && side.offsetHeight > 0 && side.getBoundingClientRect().left >= main.getBoundingClientRect().right - 1) {
+      const button = more.hidden ? 44 : more.offsetHeight;
+      const after = main.getBoundingClientRect().bottom - (more.hidden ? box : more).getBoundingClientRect().bottom;
+      // The column's own content, not its grid cell, which is as tall as this one.
+      const sideBottom = Math.max(...Array.from(side.children, (c) => c.getBoundingClientRect().bottom));
+      want = sideBottom - top - button - 4 - Math.max(0, after);
+    }
+    const shown = Array.from(tbody.rows).filter((r) => !r.hidden && !r.classList.contains('empty'));
+    const last = shown[Math.min(IN_PAGE, shown.length) - 1];
+    const cap = last ? last.getBoundingClientRect().bottom - top : Infinity;
+    return Math.round(Math.max(MIN_FOLD + extra, Math.min(want, cap)));
+  }
+
   /** Folds the table in the page while it is taller than the fold. */
   function measure(): void {
     if (!open) {
       // A short table (a search that found a few names) shows whole, without the fade or the button.
       box.classList.remove('is-folded');
-      const fold = tall(box);
+      const height = foldHeight();
+      box.style.setProperty('--peek-height', `${height}px`);
+      const fold = box.scrollHeight > height + 40;
       box.classList.toggle('is-folded', fold);
       more.hidden = !fold;
     }
@@ -225,10 +255,17 @@ function enhance(box: HTMLElement): void {
   more.setAttribute('aria-haspopup', 'dialog');
   more.textContent = d.more ?? '';
   box.classList.add('is-folded');
-  // Filters above the table (a party's or representative's votes) do not use up the fold.
-  const form = box.querySelector('form');
   if (form) box.style.setProperty('--peek-extra', `${form.offsetHeight + 24}px`);
   box.after(more);
+  // The fold follows the side column and the window.
+  let pending = 0;
+  const remeasure = () => {
+    cancelAnimationFrame(pending);
+    pending = requestAnimationFrame(measure);
+  };
+  window.addEventListener('resize', remeasure);
+  const sideColumn = box.closest('.content-main')?.parentElement?.querySelector(':scope > .content-side');
+  if (sideColumn) new ResizeObserver(remeasure).observe(sideColumn);
 
   more.addEventListener('click', () => {
     // Keep the page's height while the table is in the card, so it does not jump.
