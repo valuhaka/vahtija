@@ -259,7 +259,9 @@ def import_results(index: Index, data: bytes, election: Election = LATEST) -> di
         # Elected first, so a substitute with the same name never takes their place.
         for c in sorted(candidates, key=lambda c: (c.result, c.number.zfill(4))):
             identity = (election.scheme, f"{c.county}:{c.number}")
-            party_id = parties.resolve(c.party)
+            # A list that is no registered party (an yhteislista of
+            # independents) is a local list of the county.
+            party_id = parties.list_or_party(org, c.party)
             pid = people.find_by_identifier(db, *identity)
             mp = find_mp(db, c, party_id, election.day)
             if pid is not None and mp is not None and pid != mp:
@@ -370,7 +372,7 @@ def candidate_parties(
             if party is not None and pid not in before:
                 continue  # a party from the minutes or another election
             fits = by_name.get(people.name_key(shown), [])
-            party_id = parties.resolve(fits[0].party) if len(fits) == 1 else None
+            party_id = parties.list_or_party(org, fits[0].party) if len(fits) == 1 else None
             if party_id is None:
                 continue
             db.execute(

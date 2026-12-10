@@ -11,6 +11,7 @@
 import type { Choice, Party, Person, PersonBallot, PersonSeat, Region, VoteBallot, VoteSummary } from './db/index.ts';
 import { majorityOf } from './db/majority.ts';
 import { levelOf, type Level } from './levels.ts';
+import { INDEPENDENTS_GROUP, partyGroup } from './party-colours.ts';
 
 /** 'Kok.' -> 'kok', 'kok01' -> 'kok', 'Gröna ' -> 'grona'. */
 export function partyKey(text: string | null | undefined): string {
@@ -77,6 +78,11 @@ export class PartyBook {
         if (key && !this.byKey.has(key)) this.byKey.set(key, p);
       }
     }
+    // Independents and local lists are one group, under the independents' slug.
+    if (parties.some((p) => p.kind === 'local' || p.slug === INDEPENDENTS_GROUP.slug)) {
+      this.bySlug.set(INDEPENDENTS_GROUP.slug, INDEPENDENTS_GROUP);
+    }
+    for (const p of parties) if (p.kind === 'local') this.bySlug.delete(p.slug);
     this.people = new Map(people.map((p) => [p.id, p]));
   }
 
@@ -325,27 +331,34 @@ export function partyPages(
 
   // Votes: tally each party's ballots per vote.
   const perVote = new Map<string, PartyVote>();
+  // Local lists and independents count as one group; its majority is the
+  // group's, each ballot's dissent is from its own list.
+  const choicesOf = new Map<PartyVote, Choice[]>();
   for (const b of ballots) {
     if (!b.party_row) continue;
     const vote = voteById.get(b.vote_id);
     if (!vote) continue;
-    const key = `${b.vote_id}\u0000${b.party_row.slug}`;
+    const party = partyGroup(b.party_row);
+    const key = `${b.vote_id}\u0000${party.slug}`;
     let pv = perVote.get(key);
     if (!pv) {
       pv = { vote, counts: { yes: 0, no: 0, blank: 0, absent: 0 }, majority: b.majority, present: 0, dissent: 0 };
       perVote.set(key, pv);
-      page(b.party_row).votes.push(pv);
+      choicesOf.set(pv, []);
+      page(party).votes.push(pv);
     }
     pv.counts[b.choice] += 1;
+    choicesOf.get(pv)?.push(b.choice);
     if (b.choice !== 'absent') pv.present += 1;
     if (dissents(b)) pv.dissent += 1;
   }
+  for (const [pv, choices] of choicesOf) pv.majority = majorityOf(choices);
 
   // Members with a page: current seats in Eduskunta and the councils.
   const linked = new Set<string>();
   for (const person of people) {
     for (const seat of person.seats.filter(groupSeat)) {
-      const party = seat.party ?? person.party;
+      const party = partyGroup(seat.party ?? person.party);
       if (!party) continue;
       const g = groupIn(page(book.bySlug.get(party.slug) ?? party), {
         organisation_slug: seat.organisation_slug,
@@ -380,7 +393,9 @@ export function partyPages(
   // Former members: people who left the party for another.
   for (const person of people) {
     for (const f of formerParties(person)) {
-      page(book.bySlug.get(f.party.slug) ?? f.party).former.push({
+      const was = partyGroup(f.party);
+      if (person.party && partyGroup(person.party).slug === was.slug) continue;
+      page(book.bySlug.get(was.slug) ?? was).former.push({
         name: person.display_name,
         slug: person.slug,
         until: f.until,
@@ -403,7 +418,7 @@ export function partyPages(
     const vote = voteById.get(b.vote_id);
     if (!vote) continue;
     if (b.person_id !== null && linked.has(`${vote.organisation_slug}\u0000${b.person_id}`)) continue;
-    const g = groupIn(page(b.party_row), {
+    const g = groupIn(page(partyGroup(b.party_row)), {
       organisation_slug: vote.organisation_slug,
       organisation_fi: vote.organisation_fi,
       organisation_sv: vote.organisation_sv,
@@ -422,7 +437,7 @@ export function partyPages(
     if (!b.party_row) continue;
     const vote = voteById.get(b.vote_id);
     if (!vote || !isMainBody(vote)) continue;
-    const key = memberKey(vote.organisation_slug, b.party_row.slug, b.person_slug ?? b.name);
+    const key = memberKey(vote.organisation_slug, partyGroup(b.party_row).slug, b.person_slug ?? b.name);
     let t = tally.get(key);
     if (!t) tally.set(key, (t = { votes: 0, present: 0, withMajorityOf: 0, withMajority: 0 }));
     t.votes += 1;

@@ -940,3 +940,22 @@ def test_people_who_stood_but_hold_no_seat_take_their_candidacy_party(tmp_path):
         ("Aino Mäkelä", "sd"), ("Kalle Niemi", "ps"), ("Ville Ojala", None),
     ]  # fmt: skip
     index.close()
+
+
+def test_a_county_list_of_independents_is_a_local_list(tmp_path):
+    from pipeline import elections
+
+    index = council_index(tmp_path, [("2025-11-03", [("Matti Virtanen", None, "yes")])])
+    db = index.db
+    people.update(db)
+    # Imported as a party of its own before local lists were.
+    db.execute("INSERT INTO party (slug, name_fi) VALUES ('uskuy', 'USKUY')")
+    lines = [result_line("08", "R", "12", "Matti", "Virtanen", "USKUY", "1")]
+    elections.import_results(index, "\n".join(lines).encode("iso-8859-1"))
+    stats = people.update(db)
+    assert stats["parties_dropped"] == 1
+    row = db.execute(
+        "SELECT pa.slug, pa.kind FROM person p JOIN party pa ON pa.id = p.party_id"
+    ).fetchone()
+    assert tuple(row) == ("pirha-uskuy", "local")
+    index.close()

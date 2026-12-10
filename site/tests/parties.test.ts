@@ -118,12 +118,30 @@ describe('county boards', () => {
 });
 
 describe('local lists', () => {
-  it('are never read from printed text, but resolve through their councillors', () => {
-    const local = { ...party('kemijarvi-kempar'), abbreviation_fi: 'KOK', kind: 'local' } as Party;
+  const local = { ...party('kemijarvi-kempar'), abbreviation_fi: 'KOK', kind: 'local' } as Party;
+  const other = { ...party('kemijarvi-tupu'), kind: 'local' } as Party;
+
+  it('are never read from printed text', () => {
     const book = new PartyBook([local, KOK]);
     assert.equal(book.find('KOK')?.slug, 'kok');
     assert.equal(book.find('kemijarvi-kempar'), null);
     assert.equal(isNationalParty(local), false);
     assert.equal(isNationalParty(KOK), true);
+  });
+
+  it('count with the independents as one group with one page', () => {
+    const book = new PartyBook([local, other, KOK], [person(1, local), person(2, other), person(3, KOK)]);
+    const votes = new Map([[1, vote]]);
+    const resolved = book.resolve([ballot(1, 'yes'), ballot(2, 'yes'), ballot(3, 'no')], votes);
+    const pages = partyPages(book, [vote], resolved, [person(1, local), person(2, other), person(3, KOK)]);
+    const slugs = pages.map((p) => p.party.slug).sort();
+    assert.deepEqual(slugs, ['kok', 'sit']);
+    const sit = pages.find((p) => p.party.slug === 'sit');
+    assert.equal(sit?.party.name_fi, 'Sitoutumattomat ja paikalliset listat');
+    assert.equal(sit?.votes[0]?.counts.yes, 2);
+    assert.equal(sit?.votes[0]?.majority, 'yes');
+    assert.equal(sit?.groups[0]?.members.length, 2);
+    // A councillor's own ballot still names their list.
+    assert.equal(resolved[0]?.party_row?.slug, 'kemijarvi-kempar');
   });
 });

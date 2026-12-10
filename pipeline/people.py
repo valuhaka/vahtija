@@ -295,6 +295,38 @@ class PartyBook:
             (slug, (name or abbreviation).strip(), abbreviation.strip()),
         ).fetchone()[0]
 
+    def drop_unused(self) -> dict[str, int]:
+        """Delete parties added from text or an election file that nobody
+        belongs to any more (a county list imported as a party before local
+        lists were, 'USKUY'). Parties in parties.yaml stay."""
+        unused = [
+            (pid, slug)
+            for pid, slug in self.db.execute(
+                "SELECT id, slug FROM party p WHERE"
+                " NOT EXISTS (SELECT 1 FROM person x WHERE x.party_id = p.id)"
+                " AND NOT EXISTS (SELECT 1 FROM party_membership x WHERE x.party_id = p.id)"
+                " AND NOT EXISTS (SELECT 1 FROM membership x WHERE x.party_id = p.id)"
+            ).fetchall()
+            if slug not in self.known_slugs
+        ]
+        for pid, _ in unused:
+            self.db.execute("DELETE FROM party WHERE id = ?", (pid,))
+        self.by_alias = {a: p for a, p in self.by_alias.items() if p not in {i for i, _ in unused}}
+        return {"parties_dropped": len(unused)} if unused else {}
+
+    def list_or_party(self, org: str, abbreviation: str, name: str | None = None) -> int | None:
+        """A registered party the election file's list abbreviation names,
+        else that list as a local list of ``org`` (an yhteislista such as
+        'USKUY', Uudenmaan sitoutumattomien Keski-Uudenmaan yhteislista)."""
+        if not (abbreviation or "").strip():
+            return None
+        pid = self.known(abbreviation)
+        if pid is not None:
+            row = self.db.execute("SELECT slug FROM party WHERE id = ?", (pid,)).fetchone()
+            if row and row[0] in self.known_slugs:
+                return pid
+        return self.local_list(org, abbreviation, name)
+
     def resolve(self, written: str | None) -> int | None:
         alias = party_alias(written)
         if not alias:
@@ -1089,6 +1121,7 @@ def update(db: Connection) -> dict[str, int]:
         apply_overrides(db),
         drop_unused(db),
         derive_from_ballots(db, parties),
+        parties.drop_unused(),
     ):
         for k, v in part.items():
             stats[k] = stats.get(k, 0) + v

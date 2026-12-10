@@ -237,13 +237,11 @@ def import_councillors(
             seated.add(pid, row["family_name"], people.name_key(name))
             if row["party"]:
                 party_id = parties.resolve(row["party"])
-            elif row.get("list_abbreviation"):
-                # A registered party the scouting did not know, else a local list.
-                party_id = parties.known(row["list_abbreviation"]) or parties.local_list(
-                    org, row["list_abbreviation"], row.get("list_name")
-                )
             else:
-                party_id = None
+                # A registered party the scouting did not know, else a local list.
+                party_id = parties.list_or_party(
+                    org, row.get("list_abbreviation", ""), row.get("list_name")
+                )
             db.execute(
                 "INSERT INTO membership (person_id, organisation_id, organisation_kind,"
                 " organisation_fi, organisation_sv, body_fi, body_sv, role, party_id, starts_on,"
