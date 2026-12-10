@@ -1075,7 +1075,8 @@ main > .about-layout {
  * Votes and meetings on the level and region pages: each table shows its
  * top and fades out, with a button under it for the rest (src/client/peek.ts).
  */
-.peek.is-folded {
+.peek.is-folded,
+.js .peek:not(.peek-ready) {
   max-height: calc(420px + var(--peek-extra, 0px));
   overflow: hidden;
   -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);

@@ -268,5 +268,9 @@ function enhance(box: HTMLElement): void {
   apply();
 }
 
-document.querySelectorAll<HTMLElement>('[data-peek]').forEach(enhance);
+// Until this runs, style.css folds every table so a long one does not show whole first.
+document.querySelectorAll<HTMLElement>('[data-peek]').forEach((box) => {
+  enhance(box);
+  box.classList.add('peek-ready');
+});
 export {};
