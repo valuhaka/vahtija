@@ -4,7 +4,7 @@
  * figures, its people in Eduskunta and each council, then how it voted.
  */
 import type { Choice } from '../db/index.ts';
-import { formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
+import { authorityName, formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import { cohesion, isParliamentaryGroup, seatCount, type PartyData, type PartyGroup } from '../parties.ts';
 import { LEVELS, levelOf } from '../levels.ts';
 import { recordedTip } from './recorded.ts';
@@ -142,9 +142,12 @@ function votesSection(data: PartyData, locale: Locale): SafeHtml {
     const label = (perItem.get(vote.agenda_item_id) ?? 0) > 1 ? `${voteLabel(vote)} · ${t.meeting.vote} ${vote.seq}` : voteLabel(vote);
     return html`<tr data-body="${body}" data-choice="${majority ?? ''}" data-against="${dissent > 0 ? '1' : '0'}" data-text="${label.toLowerCase()}">
 <td class="nowrap meta" data-sort="${vote.held_on}">${formatDate(vote.held_on, locale)}</td>
-<td class="meta">${body}${
-      organisations.size > 1 &&
-      html`<span class="vote-org">${localisedName({ name_fi: vote.organisation_fi, name_sv: vote.organisation_sv }, locale)}</span>`
+<td class="meta">${
+      (organisations.size > 1 && authorityName(vote, locale)) ||
+      html`${body}${
+        organisations.size > 1 &&
+        html`<span class="vote-org">${localisedName({ name_fi: vote.organisation_fi, name_sv: vote.organisation_sv }, locale)}</span>`
+      }`
     }</td>
 <td class="vote-name"><a href="${voteHref(locale, vote)}">${label}</a></td>
 ${CHOICES.map((c) => html`<td class="num count" data-label="${t.votes[c]}" data-sort="${counts[c]}">${majority === c ? html`<strong>${formatNumber(counts[c], locale)}</strong>` : formatNumber(counts[c], locale)}</td>`)}

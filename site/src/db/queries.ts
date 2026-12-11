@@ -65,17 +65,23 @@ export async function getOverview(db: SqlClient): Promise<Overview> {
 export async function listRegions(db: SqlClient): Promise<Region[]> {
   if (!(await db.hasTable('organisation'))) return [];
   return db.all<Region>(
-    `SELECT o.slug, o.name_fi, o.name_sv, o.kind
+    `SELECT o.slug, o.name_fi, o.name_sv, o.kind, ${await genitiveColumn(db)} AS genitive_fi
        FROM organisation o
       ORDER BY o.name_fi`,
   );
 }
 
-const MEETING_COLUMNS = `m.id,
+/** organisation.genitive_fi, or NULL in a database from before it had the column. */
+async function genitiveColumn(db: SqlClient): Promise<string> {
+  return (await db.hasColumn('organisation', 'genitive_fi')) ? 'o.genitive_fi' : 'NULL';
+}
+
+const meetingColumns = (genitive: string) => `m.id,
             m.held_on,
             o.slug AS organisation_slug,
             o.name_fi AS organisation_fi,
             o.name_sv AS organisation_sv,
+            ${genitive} AS organisation_genitive_fi,
             b.name_fi AS body_fi,
             b.name_sv AS body_sv,
             b.kind AS body_kind,
@@ -131,7 +137,7 @@ export async function listMeetings(db: SqlClient): Promise<MeetingSummary[]> {
                   FROM missing_file GROUP BY meeting_id) mc ON mc.meeting_id = m.id`
     : '';
   const rows = await db.all<MeetingRow>(
-    `SELECT ${MEETING_COLUMNS},
+    `SELECT ${meetingColumns(await genitiveColumn(db))},
             ${hasItems ? 'ic.items, ic.vote_candidates' : '0 AS items, 0 AS vote_candidates'},
             ${hasVotes ? 'vc.votes' : '0 AS votes'},
             ${hasMissing ? 'mc.missing_files' : '0 AS missing_files'}
@@ -333,6 +339,7 @@ export async function listVotes(db: SqlClient): Promise<VoteSummary[]> {
   // and links to it do not fall back to the meeting page.
   const uuid = (await db.hasColumn('vote', 'uuid')) ? 'v.uuid' : 'NULL';
   const externalId = (await db.hasColumn('vote', 'external_id')) ? 'v.external_id' : 'NULL';
+  const genitive = await genitiveColumn(db);
   const rows = await db.all<VoteRow & { external_id: string | null; meeting_url: string }>(
     `SELECT v.id,
             ${uuid} AS uuid,
@@ -344,6 +351,7 @@ export async function listVotes(db: SqlClient): Promise<VoteSummary[]> {
             o.slug AS organisation_slug,
             o.name_fi AS organisation_fi,
             o.name_sv AS organisation_sv,
+            ${genitive} AS organisation_genitive_fi,
             b.name_fi AS body_fi,
             b.name_sv AS body_sv,
             b.kind AS body_kind,
@@ -522,7 +530,8 @@ export async function listPeople(db: SqlClient): Promise<Person[]> {
   }
   for (const r of await db.all<Omit<PersonSeat, 'party'> & { person_id: number; party_id: number | null }>(
     `SELECT ms.person_id, o.slug AS organisation_slug, ms.organisation_kind, ms.organisation_fi,
-            ms.organisation_sv, ms.body_fi, ms.body_sv, b.kind AS body_kind, ms.role, ms.title, ms.constituency_fi,
+            ms.organisation_sv, ${await genitiveColumn(db)} AS organisation_genitive_fi,
+            ms.body_fi, ms.body_sv, b.kind AS body_kind, ms.role, ms.title, ms.constituency_fi,
             ms.constituency_sv, ms.party_id, ms.starts_on, ms.ends_on, ms.source
        FROM membership ms
        LEFT JOIN organisation o ON o.id = ms.organisation_id

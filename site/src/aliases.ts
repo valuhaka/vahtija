@@ -1,3 +1,5 @@
+import { authorityName } from './i18n/index.ts';
+
 /**
  * Every name a municipality or a wellbeing services county goes by, so that
  * each search box finds a place by any of them: "Helsingfors" finds Helsinki
@@ -46,10 +48,27 @@ export const ABBREVIATIONS: Readonly<Record<string, readonly string[]>> = {
   lapha: ['Lapha'],
 };
 
-/** A region's names: Finnish, Swedish, then any Sami ones and abbreviations, each once. */
-export function regionNames(region: { slug: string | null; name_fi: string; name_sv?: string | null }): string[] {
+/** What regionNames reads of a region. */
+export interface NamedRegion {
+  slug: string | null;
+  name_fi: string;
+  name_sv?: string | null;
+  /** "Tampereen": a name of its own, and the start of its authorities' names. */
+  genitive_fi?: string | null;
+}
+
+/**
+ * A region's names: Finnish, Swedish, the Finnish genitive, then any Sami
+ * ones and abbreviations, each once. With `bodies` (Finnish body names),
+ * also each authority's name in one piece ("Tampereen kaupunginvaltuusto"),
+ * so that a search by the name the site now shows finds the same place as
+ * one by "Tampere" or "Tampere, Kaupunginvaltuusto".
+ */
+export function regionNames(region: NamedRegion, bodies: readonly string[] = []): string[] {
   const extra = region.slug ? [...(SAMI_NAMES[region.slug] ?? []), ...(ABBREVIATIONS[region.slug] ?? [])] : [];
-  const names = [region.name_fi, region.name_sv ?? '', ...extra];
+  const genitive = region.genitive_fi ?? '';
+  const authorities = genitive ? bodies.map((b) => authorityName({ organisation_genitive_fi: genitive, body_fi: b }, 'fi') ?? '') : [];
+  const names = [region.name_fi, region.name_sv ?? '', genitive, ...extra, ...authorities];
   return [...new Set(names.map((n) => n.trim()).filter(Boolean))];
 }
 
@@ -57,6 +76,6 @@ export function regionNames(region: { slug: string | null; name_fi: string; name
  * The names a region is not shown by on a page, for a search box to match
  * as well: all of them except `shown`.
  */
-export function otherNames(region: { slug: string | null; name_fi: string; name_sv?: string | null }, shown: string): string[] {
-  return regionNames(region).filter((n) => n !== shown);
+export function otherNames(region: NamedRegion, shown: string, bodies: readonly string[] = []): string[] {
+  return regionNames(region, bodies).filter((n) => n !== shown);
 }

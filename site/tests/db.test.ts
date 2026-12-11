@@ -193,7 +193,7 @@ describe('sqlite store', () => {
     assert.equal(meeting?.listed_status, 'minutes');
     assert.equal(meeting?.organisation_slug, 'pirha');
     assert.deepEqual(await listRegions(db), [
-      { slug: 'pirha', name_fi: 'Pirkanmaan hyvinvointialue', name_sv: null, kind: 'county' },
+      { slug: 'pirha', name_fi: 'Pirkanmaan hyvinvointialue', name_sv: null, kind: 'county', genitive_fi: null },
     ]);
     assert.equal((await getMeeting(db, 1))?.body_fi, 'Aluevaltuusto');
     assert.equal(await getMeeting(db, 99), null);

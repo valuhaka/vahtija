@@ -36,7 +36,7 @@
 import { regionNames } from './aliases.ts';
 import { fold } from './client/fold.ts';
 import type { Region, VoteSummary } from './db/index.ts';
-import { LOCALES, localisedName } from './i18n/index.ts';
+import { LOCALES, authorityName, localisedName } from './i18n/index.ts';
 import { levelOf } from './levels.ts';
 import { voteLabel } from './render/vote.ts';
 import { voteHref } from './render/layout.ts';
@@ -115,7 +115,10 @@ export function searchRecord(vote: VoteSummary, region: Region | undefined, spli
     vote.body_fi,
     vote.body_sv,
     // The place by every name (src/aliases.ts), also folded, so "soadegilli" finds Soađegilli.
-    ...regionNames({ slug: vote.organisation_slug, name_fi: vote.organisation_fi, name_sv: vote.organisation_sv }).flatMap(
+    ...regionNames(
+      { slug: vote.organisation_slug, name_fi: vote.organisation_fi, name_sv: vote.organisation_sv, genitive_fi: vote.organisation_genitive_fi },
+      [vote.body_fi],
+    ).flatMap(
       (n) => (fold(n) === n.toLowerCase() ? [n] : [n, fold(n)]),
     ),
   ]
@@ -126,9 +129,9 @@ export function searchRecord(vote: VoteSummary, region: Region | undefined, spli
     title,
     date: vote.held_on.slice(0, 10),
   };
-  // Where it was voted, in each language: "Aluevaltuusto, Pirkanmaan hyvinvointialue".
+  // Where it was voted, in each language: "Pirkanmaan aluevaltuusto", "Aluevaltuusto, Pirkanmaan hyvinvointialue".
   for (const locale of LOCALES) {
-    meta[`place_${locale}`] = [
+    meta[`place_${locale}`] = authorityName(vote, locale) ?? [
       localisedName({ name_fi: vote.body_fi, name_sv: vote.body_sv }, locale),
       localisedName({ name_fi: vote.organisation_fi, name_sv: vote.organisation_sv }, locale),
     ].join(', ');

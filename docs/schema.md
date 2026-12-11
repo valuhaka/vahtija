@@ -15,6 +15,7 @@ erDiagram
     text kind
     text platform
     text base_url
+    text genitive_fi
   }
   body {
     integer id PK
@@ -300,6 +301,7 @@ erDiagram
 | kind | text |  |
 | platform | text |  |
 | base_url | text |  |
+| genitive_fi | text |  |
 
 ### body
 

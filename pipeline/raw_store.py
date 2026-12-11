@@ -32,6 +32,7 @@ from pathlib import Path
 from . import db as dbmod
 from . import item_text, rosters, text_store
 from .adapters.base import DocumentRef, FetchedDocument, Meeting, Source
+from .genitives import fill_genitives, genitive_fi
 
 _EXT_BY_TYPE = {
     "application/pdf": "pdf",
@@ -180,7 +181,8 @@ CREATE TABLE IF NOT EXISTS organisation (
   name_sv TEXT,
   kind TEXT NOT NULL,
   platform TEXT NOT NULL,
-  base_url TEXT NOT NULL
+  base_url TEXT NOT NULL,
+  genitive_fi TEXT
 );
 CREATE TABLE IF NOT EXISTS body (
   id INTEGER PRIMARY KEY,
@@ -477,6 +479,7 @@ _ADDED_COLUMNS = (
     ("party_membership", "group_name_sv", "TEXT"),
     ("party_membership", "group_name_en", "TEXT"),
     ("document", "bytes", "INTEGER"),
+    ("organisation", "genitive_fi", "TEXT"),
 )
 
 
@@ -499,6 +502,10 @@ def migrate(db: dbmod.Connection) -> None:
             db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
     db.execute("CREATE INDEX IF NOT EXISTS vote_roster ON vote(roster_id)")
     db.execute("CREATE UNIQUE INDEX IF NOT EXISTS vote_uuid ON vote(uuid)")
+    db.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS organisation_genitive_fi"
+        " ON organisation(genitive_fi) WHERE genitive_fi IS NOT NULL"
+    )
     db.execute("DROP INDEX IF EXISTS ballot_person")
     db.execute("DROP INDEX IF EXISTS ballot_person_id")
     rosters.migrate_sqlite(db)
@@ -527,6 +534,8 @@ class Index:
 
         if fill_uuids(db):  # votes stored before they had a public id
             db.commit()
+        if fill_genitives(db):  # organisations stored before genitive_fi, or a changed config
+            db.commit()
 
     @classmethod
     def open(cls, data_dir: Path) -> Index:
@@ -537,11 +546,13 @@ class Index:
 
     def body_id(self, source: Source) -> int:
         cur = self.db.execute(
-            "INSERT INTO organisation (slug, name_fi, name_sv, kind, platform, base_url)"
-            " VALUES (?, ?, ?, ?, ?, ?)"
+            "INSERT INTO organisation"
+            " (slug, name_fi, name_sv, kind, platform, base_url, genitive_fi)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)"
             " ON CONFLICT(slug) DO UPDATE SET name_fi=excluded.name_fi,"
             " name_sv=coalesce(excluded.name_sv, organisation.name_sv), kind=excluded.kind,"
-            " platform=excluded.platform, base_url=excluded.base_url"
+            " platform=excluded.platform, base_url=excluded.base_url,"
+            " genitive_fi=excluded.genitive_fi"
             " RETURNING id",
             (
                 source.org,
@@ -550,6 +561,7 @@ class Index:
                 source.org_kind,
                 source.platform,
                 source.base_url,
+                genitive_fi(source.org, source.org_name_fi, source.org_kind),
             ),
         )
         org_id = cur.fetchone()[0]

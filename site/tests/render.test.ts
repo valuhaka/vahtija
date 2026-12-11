@@ -749,6 +749,19 @@ describe('representative page', () => {
     assert.doesNotMatch(page, /Koko nimi/);
   });
 
+  it('names a municipal seat without a comma in Finnish', () => {
+    const seat = {
+      ...aino.seats[3]!,
+      organisation_slug: 'tampere', organisation_kind: 'municipality', organisation_fi: 'Tampere', organisation_sv: 'Tammerfors',
+      organisation_genitive_fi: 'Tampereen', body_fi: 'Kaupunginvaltuusto', body_sv: 'Stadsfullmäktige',
+    };
+    const person = { ...councillor, seats: [seat] };
+    const fi = renderPerson('fi', { person, ballots: [] });
+    assert.match(fi, /<a href="\/tampere\/">Tampereen kaupunginvaltuusto<\/a>/);
+    assert.doesNotMatch(fi, /Tampere, Kaupunginvaltuusto|Tampere: Kaupunginvaltuusto/);
+    assert.match(renderPerson('sv', { person, ballots: [] }), /Tammerfors: Stadsfullmäktige/);
+  });
+
   it('translates the profile', () => {
     const sv = renderPerson('sv', { person: aino, ballots: [] });
     assert.match(sv, /<p><a href="\/sv\/puolueet\/kok\/">Samlingspartiet<\/a> \(SAML\)<\/p>/);

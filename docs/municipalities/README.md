@@ -106,6 +106,7 @@ the first municipalities are in.
 | [sources-draft.yaml](sources-draft.yaml) | council and board, as `pipeline/config/sources.yaml` rows (`enabled: false`) | `just scout bodies` |
 | [boards-2025.csv](boards-2025.csv) | board member or deputy found on a municipal website | `just scout boards` |
 | [boards-survey.csv](boards-survey.csv) | municipality: the board page found and how many members it named | `just scout boards` |
+| [../../pipeline/config/genitives.csv](../../pipeline/config/genitives.csv) | municipality: its name in the genitive ("Tampereen"), for authority names such as "Tampereen kaupunginvaltuusto" (`organisation.genitive_fi`) | by hand |
 
 Åland's 16 municipalities are not here: they hold their own elections (last
 in October 2023) and are not in the Ministry of Justice's files.
