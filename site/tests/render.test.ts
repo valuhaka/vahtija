@@ -230,7 +230,7 @@ describe('meetings', () => {
     const page = renderMeeting('fi', { meeting: { ...meeting, votes: 2 }, items, votes: [second, first], ballots: [] });
     const at = (s: string) => page.indexOf(s);
     assert.ok(at('id="s104"') < at('id="v1"') && at('id="v1"') < at('id="v2"') && at('id="v2"') < at('id="s106"'));
-    assert.match(page, /<tr class="group-member vote-row" data-group="i1" data-candidate="1">\n<td class="num idx" data-sort="2"><span class="sr-only">Äänestys <\/span>2<\/td>/);
+    assert.match(page, /<tr class="group-member vote-row" data-group="i1" data-candidate="1">\n<td class="num idx" data-sort="2"><span class="sr-only">Äänestys <\/span>104\.2<\/td>/);
     // What a vote was between, from its question or its sides.
     assert.match(page, /<span class="vote-org">Pohjaehdotus \/ Virtasen ehdotus<\/span>/);
     // A found vote replaces the keyword flag.

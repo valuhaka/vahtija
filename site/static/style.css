@@ -4189,7 +4189,7 @@ main > .person-hero {
     flex: none;
   }
   .meeting-table tbody tr.vote-row {
-    grid-template-columns: 2em repeat(4, max-content) 1fr;
+    grid-template-columns: 3.2em repeat(4, max-content) 1fr;
   }
   .meeting-table tr.vote-row .idx {
     grid-row: 1;

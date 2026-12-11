@@ -117,15 +117,18 @@ function itemRow(item: AgendaItem, votes: readonly VoteSummary[], locale: Locale
     votes.length === 0 && item.vote_candidate === 1 && html` <span class="muted candidate" title="${t.candidateNote}">${t.candidate}</span>`
   }${links.length > 0 && html`<span class="vote-org">${links.map((l, i) => html`${i > 0 && ' · '}${l}`)}</span>`}</th>
 </tr>
-${votes.map((v) => voteRow(v, `i${item.id}`, locale))}`;
+${votes.map((v) => voteRow(v, `i${item.id}`, locale, item.section_no))}`;
 }
 
-/** A vote as a row under its item: its number, what it was between, and the four counts. */
-function voteRow(vote: VoteSummary, group: string, locale: Locale): SafeHtml {
+/**
+ * A vote as a row under its item: its number after the item's, as Eduskunta
+ * numbers an item's parts (3.7), what it was between, and the four counts.
+ */
+function voteRow(vote: VoteSummary, group: string, locale: Locale, section: string | null = null): SafeHtml {
   const dict = getDictionary(locale);
   const between = voteBetween(vote);
   return html`<tr class="group-member vote-row" data-group="${group}" data-candidate="1">
-<td class="num idx" data-sort="${vote.seq}"><span class="sr-only">${dict.meeting.vote} </span>${vote.seq}</td>
+<td class="num idx" data-sort="${vote.seq}"><span class="sr-only">${dict.meeting.vote} </span>${section ? `${section}.${vote.seq}` : vote.seq}</td>
 <td class="vote-name" data-sort="${between}"><a id="v${vote.id}" href="${voteHref(locale, vote)}">${dict.meeting.vote} ${vote.seq}</a>${reviewBadge(vote, locale)}${
     between && html`<span class="vote-org">${between}</span>`
   }</td>
