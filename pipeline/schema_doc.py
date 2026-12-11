@@ -1,8 +1,10 @@
 """docs/schema.md: the database's tables as a Mermaid ER diagram plus a
 column list per table, made from the schema itself so it can't go stale.
 
-    just db schema           write docs/schema.md
-    tests/test_schema_doc.py fails when the file is out of date
+    just site figures        write docs/schema.md and site/data/schema.json
+                             (the About page's diagram), with the other figures
+    just db schema           the same, only these two
+    tests/test_schema_doc.py fails when either is out of date
 
 The schema read is the SQLite form (raw_store.SCHEMA, rosters, the vote
 extraction tables); Postgres has the same tables (supabase/migrations).
@@ -11,13 +13,17 @@ Column notes are the SQL comment beside each column, else the one above it.
 
 from __future__ import annotations
 
+import json
 import re
 import tempfile
 from pathlib import Path
 
 from . import extract_votes, raw_store, rosters
 
-DOC = Path(__file__).resolve().parent.parent / "docs" / "schema.md"
+ROOT = Path(__file__).resolve().parent.parent
+DOC = ROOT / "docs" / "schema.md"
+# What the About page's diagram is drawn from (site/src/render/schema-figure.ts).
+FIGURE = ROOT / "site" / "data" / "schema.json"
 
 # Groups for the diagram's reading order and the column lists.
 GROUPS = (
@@ -101,7 +107,8 @@ def _type(t: str) -> str:
     return (t or "ANY").split("(")[0].split()[0].lower()
 
 
-def render() -> str:
+def collect() -> dict:
+    """Tables, their columns and links, in GROUPS order."""
     db = _db()
     kinds = dict(
         db.execute(
@@ -113,7 +120,6 @@ def render() -> str:
     missing = sorted(set(kinds) - set(grouped))
     if missing:
         raise SystemExit(f"Add these to schema_doc.GROUPS: {', '.join(missing)}")
-    comment = notes(_sql())
 
     columns = {t: db.execute(f'PRAGMA table_info("{t}")').fetchall() for t in grouped}
     links: list[tuple[str, str, str, bool]] = []  # (from, to, column, declared)
@@ -126,6 +132,47 @@ def render() -> str:
             elif name.endswith("_id") and name[:-3] in kinds and name[:-3] != t:
                 links.append((t, name[:-3], name, False))
     db.close()
+    return {
+        "groups": [{"title": title, "tables": list(tables)} for title, tables in GROUPS],
+        "tables": {
+            t: {
+                "view": kinds[t] == "view",
+                "columns": [
+                    {
+                        "name": c[1],
+                        "type": _type(c[2]),
+                        "pk": bool(c[5]),
+                        **next(
+                            (
+                                {"ref": d, "declared": dec}
+                                for s, d, col, dec in links
+                                if s == t and col == c[1]
+                            ),
+                            {},
+                        ),
+                    }
+                    for c in columns[t]
+                ],
+            }
+            for t in grouped
+        },
+        "links": [{"from": s, "to": d, "column": col, "declared": dec} for s, d, col, dec in links],
+        "_kinds": kinds,
+        "_columns": columns,
+        "_links": links,
+    }
+
+
+def figure_json() -> str:
+    data = {k: v for k, v in collect().items() if not k.startswith("_")}
+    return json.dumps(data, ensure_ascii=False, indent=1) + "\n"
+
+
+def render() -> str:
+    data = collect()
+    kinds, columns, links = data["_kinds"], data["_columns"], data["_links"]
+    grouped = [t for _, ts in GROUPS for t in ts]
+    comment = notes(_sql())
 
     lines = [
         "# Database schema",
@@ -162,6 +209,7 @@ def render() -> str:
     return "\n".join(lines) + "\n"
 
 
-def write(path: Path = DOC) -> Path:
-    path.write_text(render(), encoding="utf-8")
-    return path
+def write(doc: Path = DOC, figure: Path = FIGURE) -> list[Path]:
+    doc.write_text(render(), encoding="utf-8")
+    figure.write_text(figure_json(), encoding="utf-8")
+    return [doc, figure]

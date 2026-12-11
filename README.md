@@ -76,7 +76,7 @@ alone lists that group. Words after a command go to the CLI it runs:
 | `just gym` / `just gym stored` / `list` / `check` / `export --sample 20` | Score vote extraction against human-read cases / score what the database holds / list the cases / check the case files / write draft cases to read; see [eval/gym/README.md](eval/gym/README.md) |
 | `just db up` / `just db up-native` / `just db down` | Local Postgres in Docker / from Homebrew / stop it |
 | `just db migrate` / `just db push` / `just db push-check` / `just db push-replace` / `just db backup` / `just db restore` / `just db pull` / `just db psql` / `just db site-role` | See [docs/pipeline.md](docs/pipeline.md#database) and [docs/deploy.md](docs/deploy.md) |
-| `just db schema` | Redraw [docs/schema.md](docs/schema.md), the tables and their links, from the code |
+| `just site figures` | Remake the committed figures: the database diagram ([docs/schema.md](docs/schema.md) and the About page), then the seat figures' data (`just db schema` for the diagram alone) |
 | `just db size` | How storage splits across tables (see [docs/storage.md](docs/storage.md)) |
 | `just prod <command>` | Run one command against Supabase with `.env.supabase`: `just prod db migrate`, `just prod pipeline`, `just prod db size` |
 | `just site setup` / `dev` / `build` / `preview` / `check` | The site: install, serve with rebuilds, build, serve the build, type-check and test |

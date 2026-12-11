@@ -1,10 +1,9 @@
 /**
  * The About page's inventory (src/inventory.ts), under the coverage
- * timeline: a diagram of the record types and how they link, a table of how
- * many there are for each body, small bar charts by year, and the sizes of
- * the source files, the database and the open data. Plain SVG and HTML,
- * monochrome like the timeline; the diagram is drawn twice, wide and narrow,
- * and CSS shows the one that fits.
+ * timeline: the database's tables and how they link (src/render/schema-figure.ts),
+ * a table of how many there are for each body, small bar charts by year, and
+ * the sizes of the source files, the database and the open data. Plain SVG
+ * and HTML, monochrome like the timeline.
  */
 import type { Manifest } from '../dumps.ts';
 import {
@@ -20,6 +19,7 @@ import {
 } from '../inventory.ts';
 import { formatNumber, getDictionary, type Locale } from '../i18n/index.ts';
 import { html, type SafeHtml } from './html.ts';
+import { schemaFigure, type SchemaFile, type TableFacts } from './schema-figure.ts';
 
 type Words = ReturnType<typeof getDictionary>['about']['inventory'];
 
@@ -51,96 +51,38 @@ function compact(n: number, locale: Locale): string {
 const fill = (template: string, values: Record<string, string>): string =>
   template.replace(/\{(\w+)\}/g, (m, k: string) => values[k] ?? m);
 
-// --- The structure diagram ----------------------------------------------------
+// --- The database diagram -----------------------------------------------------
 
-type NodeId = keyof Words['nodes'];
-const CHAIN: NodeId[] = ['regions', 'bodies', 'meetings', 'files', 'items', 'votes', 'ballots', 'people', 'parties'];
+// The inventory's counts by the table they count.
+const TABLE_OF: Record<keyof Words['nodes'], string> = {
+  regions: 'organisation',
+  bodies: 'body',
+  meetings: 'meeting',
+  files: 'document',
+  items: 'agenda_item',
+  votes: 'vote',
+  ballots: 'ballot',
+  people: 'person',
+  parties: 'party',
+};
 
-function nodeFacts(inv: Inventory, locale: Locale, w: Words): Record<NodeId, { n: number; note: string | null }> {
-  const n = (v: number) => formatNumber(v, locale);
-  const levels = new Set(inv.groups.map((g) => g.level)).size;
-  const years = inv.byYear.years;
-  return {
-    regions: { n: inv.organisations, note: levels > 1 ? fill(w.notes.regions, { n: n(levels) }) : null },
-    bodies: { n: inv.bodies, note: null },
-    meetings: {
-      n: inv.meetings.total,
-      note: years.length > 0 ? fill(w.notes.meetings, { first: String(years[0]), last: String(years.at(-1)) }) : null,
-    },
-    files: {
-      n: inv.files.total,
-      note: inv.sizes.total.bytes > 0 ? fill(w.notes.files, { size: bytesText(inv.sizes.total.bytes, locale) }) : null,
-    },
-    items: { n: inv.items.total, note: inv.candidates.total > 0 ? fill(w.notes.items, { n: n(inv.candidates.total) }) : null },
-    votes: { n: inv.votes.total, note: inv.namedVotes.total > 0 ? fill(w.notes.votes, { n: n(inv.namedVotes.total) }) : null },
-    ballots: { n: inv.ballots.total, note: null },
-    people: { n: inv.people, note: null },
-    parties: { n: inv.parties, note: null },
+function tableFacts(inv: Inventory, w: Words): TableFacts {
+  const n: Record<keyof Words['nodes'], number> = {
+    regions: inv.organisations,
+    bodies: inv.bodies,
+    meetings: inv.meetings.total,
+    files: inv.files.total,
+    items: inv.items.total,
+    votes: inv.votes.total,
+    ballots: inv.ballots.total,
+    people: inv.people,
+    parties: inv.parties,
   };
-}
-
-const ARROW = html`<defs><marker id="inv-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" class="inv-arrowhead"></path></marker></defs>`;
-
-function box(id: NodeId, x: number, y: number, w: number, h: number, locale: Locale, words: Words, facts: ReturnType<typeof nodeFacts>, inline: boolean): SafeHtml {
-  const node = words.nodes[id];
-  const f = facts[id];
-  const count = formatNumber(f.n, locale);
-  const text = inline
-    ? html`<text class="inv-name" x="${x + 12}" y="${y + 21}">${node.name}</text>
-<text class="inv-n" x="${x + w - 12}" y="${y + 22}" text-anchor="end">${count}</text>
-${f.note && html`<text class="inv-note" x="${x + 12}" y="${y + 39}">${f.note}</text>`}`
-    : html`<text class="inv-name" x="${x + 10}" y="${y + 19}">${node.name}</text>
-<text class="inv-n" x="${x + 10}" y="${y + 42}">${count}</text>
-${f.note && html`<text class="inv-note" x="${x + 10}" y="${y + 60}">${f.note}</text>`}`;
-  return html`<g class="inv-node"><title>${node.name}: ${node.tip}</title>
-<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4"></rect>
-${text}</g>`;
-}
-
-function line(x1: number, y1: number, x2: number, y2: number): SafeHtml {
-  return html`<line class="inv-link" x1="${fix(x1)}" y1="${fix(y1)}" x2="${fix(x2)}" y2="${fix(y2)}" marker-end="url(#inv-arrow)"></line>`;
-}
-
-/** Wide: the chain in two rows, left to right and then back right to left. */
-function structureWide(inv: Inventory, locale: Locale, words: Words): SafeHtml {
-  const facts = nodeFacts(inv, locale, words);
-  const W = 132;
-  const H = 72;
-  const GAP = 15;
-  const ROW2 = H + 44;
-  const pos = (i: number): [number, number] =>
-    i < 5 ? [i * (W + GAP), 0] : [(4 - (i - 5)) * (W + GAP), ROW2];
-  const boxes = CHAIN.map((id, i) => {
-    const [x, y] = pos(i);
-    return box(id, x, y, W, H, locale, words, facts, false);
-  });
-  const links = CHAIN.slice(1).map((_, i) => {
-    const [ax, ay] = pos(i);
-    const [bx, by] = pos(i + 1);
-    if (ay !== by) return line(ax + W / 2, ay + H + 2, bx + W / 2, by - 3);
-    return bx > ax ? line(ax + W + 2, ay + H / 2, bx - 3, by + H / 2) : line(ax - 2, ay + H / 2, bx + W + 3, by + H / 2);
-  });
-  const width = 5 * W + 4 * GAP;
-  const height = ROW2 + H + 2;
-  return html`<svg class="inv-structure inv-wide" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-labelledby="inv-wide-title">
-<title id="inv-wide-title">${words.structureHeading}</title>
-${ARROW}${links}${boxes}
-</svg>`;
-}
-
-/** Narrow: the chain top to bottom. */
-function structureNarrow(inv: Inventory, locale: Locale, words: Words): SafeHtml {
-  const facts = nodeFacts(inv, locale, words);
-  const W = 340;
-  const H = 50;
-  const GAP = 18;
-  const boxes = CHAIN.map((id, i) => box(id, 0, i * (H + GAP), W, H, locale, words, facts, true));
-  const links = CHAIN.slice(1).map((_, i) => line(28, i * (H + GAP) + H + 1, 28, (i + 1) * (H + GAP) - 3));
-  const height = CHAIN.length * (H + GAP) - GAP + 2;
-  return html`<svg class="inv-structure inv-narrow" viewBox="0 0 ${W} ${height}" width="${W}" height="${height}" role="img" aria-labelledby="inv-narrow-title">
-<title id="inv-narrow-title">${words.structureHeading}</title>
-${ARROW}${links}${boxes}
-</svg>`;
+  const out: TableFacts = {};
+  for (const [id, table] of Object.entries(TABLE_OF) as [keyof Words['nodes'], string][]) {
+    out[table] = { n: n[id], tip: `${w.nodes[id].name}: ${w.nodes[id].tip}` };
+  }
+  return out;
 }
 
 // --- The amounts table -----------------------------------------------------------
@@ -281,17 +223,14 @@ ${sizeBars(
 }
 
 /** Everything under the coverage timeline: headings h4, as parts of the Coverage section. */
-export function inventorySection(inv: Inventory, dumps: Manifest | null | undefined, locale: Locale): SafeHtml {
+export function inventorySection(inv: Inventory, dumps: Manifest | null | undefined, locale: Locale, schema?: SchemaFile | null): SafeHtml {
   const words = getDictionary(locale).about.inventory;
   const measures = YEAR_MEASURES.filter((m) => inv.byYear.years.some((y) => Object.keys(inv.byYear.measures[m][y] ?? {}).length > 0));
   return html`<div class="prose">
 <h4 id="coverage-structure">${words.structureHeading}</h4>
 <p>${words.structureIntro}</p>
 </div>
-<figure class="inv-figure">
-${structureWide(inv, locale, words)}
-${structureNarrow(inv, locale, words)}
-</figure>
+${schema && html`<figure class="inv-figure">${schemaFigure(schema, tableFacts(inv, words), locale, words.structureHeading)}</figure>`}
 <div class="prose">
 <h4 id="coverage-amounts">${words.amountsHeading}</h4>
 <p>${words.amountsIntro}</p>

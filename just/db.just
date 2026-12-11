@@ -73,7 +73,7 @@ psql:
 size:
     {{ DBCLI }} size
 
-# Draw the tables and their links into docs/schema.md (offline; commit it)
+# Draw the tables and their links: docs/schema.md and the About page's site/data/schema.json (offline; commit them; just site figures runs it too)
 schema:
     {{ DBCLI }} schema
 

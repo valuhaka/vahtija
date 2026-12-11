@@ -12,7 +12,7 @@
  * never published over the live site.
  */
 import { robotsTxt, sitemapFiles, type PagePath } from '../src/sitemap.ts';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import sharp from 'sharp';
@@ -45,6 +45,7 @@ import { loadCountySources } from '../src/sources.ts';
 import { computeCoverage } from '../src/coverage.ts';
 import { listInventory, type InventoryRows } from '../src/db/inventory.ts';
 import { computeInventory } from '../src/inventory.ts';
+import type { SchemaFile } from '../src/render/schema-figure.ts';
 import { LEVELS, LEVEL_SEGMENT, levelOf, regionHasOwnPage } from '../src/levels.ts';
 import { interestScores } from '../src/interest.ts';
 import { PartyBook, memberCount, partyPages, personBallots, type PartyBallot } from '../src/parties.ts';
@@ -321,6 +322,8 @@ export async function build(): Promise<void> {
     counties,
     coverage,
     inventory: coverage && data.inventory ? computeInventory(data.inventory) : null,
+    // The database diagram, written by `just site figures` (pipeline/schema_doc.py).
+    schema: existsSync(join(SITE, 'data', 'schema.json')) ? (JSON.parse(readFileSync(join(SITE, 'data', 'schema.json'), 'utf8')) as SchemaFile) : null,
     meetings: data.overview ? meetingCounts : null,
     regions: new Set(regionBySlug.keys()),
     dumps: null as Manifest | null,

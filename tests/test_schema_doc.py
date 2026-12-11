@@ -5,7 +5,10 @@ from pipeline import schema_doc
 
 def test_schema_doc_is_current():
     assert schema_doc.DOC.read_text(encoding="utf-8") == schema_doc.render(), (
-        "docs/schema.md is out of date: run just db schema"
+        "docs/schema.md is out of date: run just site figures"
+    )
+    assert schema_doc.FIGURE.read_text(encoding="utf-8") == schema_doc.figure_json(), (
+        "site/data/schema.json is out of date: run just site figures"
     )
 
 
