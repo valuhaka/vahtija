@@ -4139,19 +4139,11 @@ main > .person-hero {
 
 /*
  * A meeting page (src/render/meeting.ts): one table of the agenda items,
- * each a shaded subtitle row with its votes under it, sorted by § first.
+ * striped like the site's other tables, each item a bold subtitle row with
+ * its votes under it on a rail, sorted by § first.
  */
 .meeting-page .vote-head {
   margin-bottom: 24px;
-}
-.meeting-table tbody tr:nth-child(even of :not([hidden], .off-page)):not(.item-row) {
-  background: none;
-}
-.meeting-table tbody tr.item-row {
-  background: var(--stripe);
-}
-.meeting-table tr.item-row + tr.item-row {
-  border-top: 2px solid var(--page);
 }
 .meeting-table tr.item-row th {
   font-weight: 500;
@@ -4174,7 +4166,8 @@ main > .person-hero {
   color: var(--muted);
 }
 .meeting-table tr.vote-row td.vote-name {
-  padding-left: 20px;
+  padding-left: 22px;
+  box-shadow: inset 4px 0 0 var(--rule-strong);
 }
 
 @media (max-width: 720px) {
@@ -4196,10 +4189,15 @@ main > .person-hero {
     grid-column: 1;
     width: auto;
   }
+  .meeting-table tbody tr.vote-row {
+    box-shadow: inset 4px 0 0 var(--rule-strong);
+    padding-left: 22px;
+  }
   .meeting-table tr.vote-row td.vote-name {
     grid-row: 1;
     grid-column: 2 / -1;
     padding-left: 0;
+    box-shadow: none;
   }
   .meeting-table tr.vote-row td.count {
     grid-row: 2;
