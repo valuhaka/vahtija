@@ -41,6 +41,7 @@ import { REST_FILE, renderHome, renderVoteRest } from '../src/render/home.ts';
 import { AUTHOR_THUMBNAIL, renderAbout, sourceKey } from '../src/render/about.ts';
 import { renderLanding } from '../src/render/landing.ts';
 import { renderSearchPage } from '../src/render/search-page.ts';
+import { renderSearchEmbed } from '../src/render/search-embed.ts';
 import { siteIndex } from '../src/site-index.ts';
 import { loadCountySources } from '../src/sources.ts';
 import { computeCoverage } from '../src/coverage.ts';
@@ -72,6 +73,7 @@ import {
   peoplePath,
   personPath,
   regionPath,
+  searchEmbedFile,
   searchFile,
   searchPath,
   siteIndexPath,
@@ -459,6 +461,7 @@ export async function build(): Promise<void> {
   for (const locale of LOCALES) {
     // The search page and the header search's list, in every language (src/render/search-page.ts, src/site-index.ts).
     await write(searchFile(locale), renderSearchPage(locale, landing));
+    await write(searchEmbedFile(locale), renderSearchEmbed(locale, landing));
     await write(
       siteIndexPath(locale).slice(1),
       JSON.stringify(siteIndex(locale, { regions: data.regions, parties: listed.map((p) => p.party), people: data.people })),

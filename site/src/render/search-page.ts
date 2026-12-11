@@ -1,7 +1,8 @@
 /**
  * The search page, /haku/?q=…: where Enter in the header's search leads.
  * The query box on top, with the share and report buttons in the top right
- * corner; the filters in a sidebar on the left (on a phone folded behind a
+ * corner (the share box shares, cites, embeds and downloads the search as
+ * it stands, src/render/share.ts); the filters in a sidebar on the left (on a phone folded behind a
  * button beside the box); and the results on the right: the pages,
  * parties and representatives that match, then the votes, searched as on
  * the front page's search card (src/client/vote-search.ts).
@@ -19,10 +20,11 @@ import { getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import { LEVELS, levelOf } from '../levels.ts';
 import { FLAG_ICON } from './content-page.ts';
 import { html, raw, type SafeHtml } from './html.ts';
-import { MAGNIFIER_ICON, absolute, layout, searchPath } from './layout.ts';
+import { MAGNIFIER_ICON, PREVIEW_IMAGE, SITE_ORIGIN, aboutPath, absolute, layout, searchEmbedPath, searchPath } from './layout.ts';
 import { partyAbbreviationShown, partyName } from './person.ts';
 import { orderedParties, searchStrings, voteResults, type SearchData } from './search.ts';
-import { shareBox } from './share.ts';
+import { SEARCH_EMBED_HEIGHT } from './search-embed.ts';
+import { searchCitations, shareBox } from './share.ts';
 import { reportFormPath } from '../report.ts';
 
 /** Lucide's sliders-horizontal (ISC): the filters' button on a phone. */
@@ -95,13 +97,34 @@ ${select('to', p.to, html`${years.map((y) => html`<option>${y}</option>\n`)}`)}
 <label class="search-page-box">${MAGNIFIER_ICON}<input type="search" name="q" placeholder="${s.placeholder}" aria-label="${s.label}" autocomplete="off" enterkeyhint="search" data-search-input></label>
 </form>
 <div class="search-page-tools">
-${shareBox(locale, { url: absolute(path), title: `${p.title} · ${t.site.name}`, live: true })}
+${shareBox(locale, {
+  url: absolute(path),
+  title: `${p.results} · ${t.site.name}`,
+  heading: p.shareHeading,
+  // The site's own copy of the picture, so the box shows it on any host.
+  preview: PREVIEW_IMAGE.slice(SITE_ORIGIN.length),
+  live: { of: p.resultsOf, none: p.results, suffix: ` · ${t.site.name}` },
+  citations: searchCitations(locale, absolute(path), new Date().toISOString().slice(0, 10)),
+  citeFile: 'vahti-search',
+  embedUrl: absolute(searchEmbedPath(locale)),
+  embedHeight: SEARCH_EMBED_HEIGHT,
+  downloads: [
+    {
+      label: p.results,
+      links: [
+        { label: 'CSV', action: 'csv' },
+        { label: 'JSON', action: 'json' },
+      ],
+    },
+    { label: t.share.all, links: [{ label: t.share.openData, href: `${aboutPath(locale)}#data` }] },
+  ],
+})}
 <a class="icon-btn report-icon" href="${reportFormPath(locale)}" rel="nofollow" aria-label="${t.report.link}" title="${t.report.link}">${FLAG_ICON}</a>
 </div>
 </div>
 <div class="search-page-layout">
 ${filters}
-<div class="search-page-results" data-search-page>
+<div class="search-page-results" data-search-page data-csv-header="${p.csvHeader}">
 <ul class="site-hits" hidden data-site-hits></ul>
 ${voteResults(locale, { pager: true })}
 </div>

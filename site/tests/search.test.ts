@@ -11,8 +11,11 @@ const party: Party = {
   abbreviation_fi: 'KESK',
   abbreviation_sv: 'C',
 };
-import { RESERVED_SEGMENTS, pausedRedirectOf, redirectOf, searchPath } from '../src/render/layout.ts';
+import { RESERVED_SEGMENTS, pausedRedirectOf, redirectOf, searchEmbedPath, searchPath } from '../src/render/layout.ts';
 import { renderSearchPage } from '../src/render/search-page.ts';
+import { renderSearchEmbed } from '../src/render/search-embed.ts';
+import { SEARCH_PREVIEW_PATHS, searchPageLocale, withSearchTitle } from '../src/search-preview.ts';
+import { readFileSync } from 'node:fs';
 import { siteIndex } from '../src/site-index.ts';
 import type { Party, Person } from '../src/db/index.ts';
 import { getDictionary } from '../src/i18n/index.ts';
@@ -273,6 +276,52 @@ describe('search page', () => {
       assert.match(page, /<script type="application\/json" id="search-strings">/);
     });
   }
+
+  it('shares, cites, embeds and downloads the search', () => {
+    const page = renderSearchPage('fi', {});
+    for (const tab of ['Jaa', 'Viittaa', 'Upota', 'Lataa']) assert.match(page, new RegExp(`role="tab"[^>]*>${tab}</button>`));
+    assert.match(page, /<h2 id="share-heading">Jaa haku<\/h2>/);
+    assert.match(page, /data-live-of="Hakutulokset: \{q\}" data-live-none="Hakutulokset"/);
+    // The link's preview picture, from the site itself.
+    assert.match(page, /<a class="share-preview"[^>]*><img src="\/assets\/og\/levels.png"/);
+    // Citations name the search and follow it; the files are named for it.
+    assert.match(page, /Vahti\. \(<span data-today-year="\d{4}">\d{4}<\/span>\)\. <i><span data-live-name>Hakutulokset<\/span><\/i> \[Tietokantahaku\]/);
+    assert.match(page, /download="vahti-search.bib" data-cite-file="5"/);
+    // One embed view, the search's results.
+    assert.match(page, /data-embed-url="https:\/\/[^"]*\/upota\/haku\/"[^>]*data-embed-height="480"/);
+    assert.ok(!page.includes('name="embed-view"'));
+    assert.match(page, /<button type="button" class="button" data-download="csv">CSV<\/button><button type="button" class="button" data-download="json">JSON<\/button>/);
+    assert.match(page, /data-search-page data-csv-header="päivämäärä,asia,/);
+  });
+
+  for (const locale of LOCALES) {
+    it(`has an embed page that runs the search in its address (${locale})`, () => {
+      const page = renderSearchEmbed(locale, { parties: [party] });
+      assert.match(page, /<meta name="robots" content="noindex">/);
+      assert.match(page, new RegExp(`<link rel="canonical" href="${searchPath(locale)}">`));
+      assert.match(page, /<base target="_blank">/);
+      assert.match(page, /<script type="module" src="\/assets\/search-embed.js">/);
+      assert.match(page, /data-search-embed/);
+      assert.match(page, /data-search-rows/);
+      assert.match(page, /id="search-strings"/);
+      assert.equal(searchEmbedPath(locale, 'sote'), `${locale === 'fi' ? '/' : `/${locale}/`}upota/haku/?q=sote`);
+    });
+  }
+
+  it('names a shared search in its link preview', () => {
+    const page = renderSearchPage('fi', {});
+    const named = withSearchTitle(page, 'fi', 'sote "uudistus"', 'https://havain.org/haku/?q=sote');
+    assert.match(named, /<title>Hakutulokset: sote &quot;uudistus&quot; · Vahti<\/title>/);
+    assert.match(named, /<meta property="og:title" content="Hakutulokset: sote &quot;uudistus&quot; · Vahti">/);
+    assert.match(named, /<meta name="twitter:title" content="Hakutulokset: sote &quot;uudistus&quot; · Vahti">/);
+    assert.match(named, /<meta property="og:url" content="https:\/\/havain.org\/haku\/\?q=sote">/);
+    assert.equal(withSearchTitle(page, 'fi', '  ', 'x'), page);
+    assert.equal(searchPageLocale('/sv/haku/'), 'sv');
+    assert.equal(searchPageLocale('/haku/x'), null);
+    // The Worker runs first for exactly these paths (wrangler.jsonc).
+    const wrangler = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+    assert.equal(/"run_worker_first": (\[[^\]]*\])/.exec(wrangler)?.[1], JSON.stringify(SEARCH_PREVIEW_PATHS).replace(/,/g, ', '));
+  });
 
   it('is not sent to Finnish in a language without data pages', () => {
     assert.equal(pausedRedirectOf('/sv/haku/'), null);

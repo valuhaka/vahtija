@@ -110,6 +110,10 @@ export interface VoteSearchOptions {
   onLayout?: () => void;
   /** With no query, list every vote, newest first, instead of the history (the search page). */
   allWhenEmpty?: boolean;
+  /** Called with the number of votes each search found. */
+  onResults?: (count: number) => void;
+  /** false: searches are not kept in the reader's history (an embed on another site). */
+  remember?: boolean;
 }
 
 export interface VoteSearch {
@@ -117,7 +121,26 @@ export interface VoteSearch {
   /** Loads the index ahead of the first search. */
   load: () => Promise<unknown>;
   ctx: QueryContext;
+  /** The current search's results as rows of a table, at most `max`, in the order shown (src/client/search-page.ts). */
+  table: (max?: number) => Promise<ResultRow[]>;
 }
+
+/** One result as the download writes it. */
+export interface ResultRow {
+  date: string;
+  title: string;
+  detail: string;
+  place: string;
+  outcome: string;
+  yes: string;
+  no: string;
+  /** "KESK 8–1; KOK 2–7" */
+  parties: string;
+  url: string;
+}
+
+/** The most results a download reads: each is a small file to fetch. */
+export const TABLE_MAX = 5000;
 
 /** The strings src/render/search.ts writes into the page. */
 export function readStrings(): Strings | null {
@@ -210,7 +233,7 @@ export function voteSearch(opts: VoteSearchOptions): VoteSearch {
         return tr;
       }),
     );
-    historyBox.hidden = list.length === 0;
+    historyBox.hidden = list.length === 0 || opts.remember === false;
   };
   q<HTMLButtonElement>('[data-search-clear]').addEventListener('click', () => {
     writeHistory([]);
@@ -431,6 +454,7 @@ export function voteSearch(opts: VoteSearchOptions): VoteSearch {
       rows = (all?.results ?? []).map((x) => ({ id: x.id, load: () => x.data() }));
       table.hidden = rows.length === 0;
       status.textContent = engine ? (rows.length === 0 ? s.none : '') : s.unavailable;
+      opts.onResults?.(rows.length);
       await showMore(mine, true);
       return;
     }
@@ -492,7 +516,8 @@ export function voteSearch(opts: VoteSearchOptions): VoteSearch {
     rows = found;
     table.hidden = rows.length === 0;
     status.textContent = rows.length === 0 ? s.none : '';
-    remember(query, rows.length);
+    if (opts.remember !== false) remember(query, rows.length);
+    opts.onResults?.(rows.length);
     // The old rows stay until the new ones are drawn, so the list does not flicker while typing.
     await showMore(mine, true);
   };
@@ -522,5 +547,30 @@ export function voteSearch(opts: VoteSearchOptions): VoteSearch {
     table.scrollIntoView({ block: 'nearest' });
   });
 
-  return { run, load, ctx };
+  const tableRows = async (max = TABLE_MAX): Promise<ResultRow[]> => {
+    const head = rows.slice(0, max);
+    const out: PagefindResultData[] = [];
+    // A few dozen at a time, so a big search does not open thousands of requests at once.
+    for (let i = 0; i < head.length; i += 50) {
+      const batch = head.slice(i, i + 50);
+      const data = await Promise.all(batch.map((r) => (r.data ? Promise.resolve(r.data) : r.load())));
+      batch.forEach((r, j) => (r.data = data[j]));
+      out.push(...data);
+    }
+    return out.map(({ url, meta: m }) => ({
+      date: m.date ?? '',
+      title: m.title ?? '',
+      detail: m.detail ?? '',
+      place: m[`place_${s.locale}`] ?? m.place_fi ?? '',
+      outcome: m.outcome === 'yes' ? s.yes : m.outcome === 'no' ? s.no : '',
+      yes: m.yes ?? '',
+      no: m.no ?? '',
+      parties: splitsOf(m)
+        .map((x) => `${partyBySlug.get(x.slug)?.abbr ?? x.slug.toUpperCase()} ${x.yes}–${x.no}`)
+        .join('; '),
+      url: new URL(localUrl(url), location.origin).href,
+    }));
+  };
+
+  return { run, load, ctx, table: tableRows };
 }

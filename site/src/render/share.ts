@@ -11,6 +11,12 @@
  *   Lataa    the named ballots as CSV, the vote as JSON (src/api.ts), and
  *            the whole open data
  *
+ * The search page (src/render/search-page.ts) has the same four tabs for
+ * the search as it stands when the box opens: the link with a picture of
+ * how it shows when shared, the results cited as a database search, an
+ * iframe of the results (src/render/search-embed.ts), and the results as
+ * a table (src/client/search-page.ts makes the file).
+ *
  * Everything is in the page; src/client/share.ts opens the dialog, swaps
  * the tabs and copies. Without JavaScript the button stays hidden. Every
  * service link is a plain share address of that service: nothing is
@@ -37,23 +43,36 @@ export interface CiteParts {
 
 export interface Download {
   label: string;
-  links: readonly { label: string; href: string; download?: string }[];
+  /** A link to a file; or, with `action`, a button the page's own script makes the file for (data-download="<action>"). */
+  links: readonly { label: string; href?: string; download?: string; action?: string }[];
 }
 
 export interface ShareBox {
   /** The page's absolute address and its name, for the share tab. */
   url: string;
   title: string;
+  /** The dialog's heading; by default "Share this vote" with a citation, else "Share". */
+  heading?: string;
+  /** The link preview's picture (og:image): shown in the share tab as the link will show when shared. */
+  preview?: string;
   /** Each tab below is left out when its part is. */
   cite?: CiteParts;
+  /** Citations made elsewhere (searchCitations), in place of `cite`'s; `citeFile` names their .bib and .ris. */
+  citations?: Record<CiteStyle, SafeHtml>;
+  citeFile?: string;
   /** The embed page's absolute address, without a view. */
   embedUrl?: string;
+  /** An embed with one view only (the search's results): its iframe height. Without it, the vote's three views. */
+  embedHeight?: number;
   downloads?: readonly Download[];
   /**
    * The page's address changes as the reader uses it (the search page's
-   * ?q=): the share tab then shares the address as it is when the box opens.
+   * ?q=): the share tab then shares the address as it is when the box opens,
+   * and the embed code and citations follow it. `name` is the page's name
+   * then: `of` with {q} for the query, `none` without one; the page's script
+   * puts the query in the dialog's data-query.
    */
-  live?: boolean;
+  live?: boolean | { of: string; none: string; suffix: string };
 }
 
 export const CITE_STYLES = ['APA 7', 'Chicago', 'MLA 9', 'Harvard', 'Vancouver', 'BibTeX', 'RIS'] as const;
@@ -116,6 +135,50 @@ ER  - </pre>`,
   };
 }
 
+/**
+ * A search's results cited as a database search: the site is the author and
+ * the publisher, the name says what was searched, and the year and date are
+ * the reader's day. The name (`<span data-live-name>`) and the address
+ * (`<span data-live-url>`) follow the search when the box opens
+ * (src/client/share.ts).
+ */
+export function searchCitations(locale: Locale, url: string, accessed: string): Record<CiteStyle, SafeHtml> {
+  const t = getDictionary(locale);
+  const s = t.share;
+  const site = t.site.name;
+  const kind = t.searchPage.citeKind;
+  const year = raw(`<span data-today-year="${accessed.slice(0, 4)}">${accessed.slice(0, 4)}</span>`);
+  const day = raw(`<span data-today="${accessed}">${esc(formatDate(accessed, locale))}</span>`);
+  const iso = raw(`<span data-today-iso="${accessed}">${accessed}</span>`);
+  const name = raw(`<span data-live-name>${esc(t.searchPage.results)}</span>`);
+  const link = raw(`<span data-live-url>${esc(url)}</span>`);
+  const bare = raw(`<span data-live-url data-bare>${esc(url.replace(/^https?:\/\//, ''))}</span>`);
+  const retrieved = s.retrieved.split(/(\{date\}|\{url\})/).map((p) => (p === '{date}' ? day : p === '{url}' ? link : p));
+  return {
+    'APA 7': html`${site}. (${year}). <i>${name}</i> [${kind}]. ${retrieved}`,
+    Chicago: html`${site}. “${name}.” ${kind}. ${s.accessed} ${day}. ${link}.`,
+    'MLA 9': html`“${name}.” <i>${site}</i>, ${day}, ${bare}.`,
+    Harvard: html`${site} (${year}) <i>${name}</i>. ${kind}. ${s.available}: ${link} (${s.accessed}: ${day}).`,
+    Vancouver: html`${site}. ${name} [${s.online}]. ${site}; ${year} [${lower(s.accessed, locale)} ${day}]. ${s.available}: ${link}`,
+    BibTeX: html`<pre>@misc{vahti-search,
+  author       = {{${site}}},
+  title        = {${name}},
+  howpublished = {${kind}},
+  year         = {${year}},
+  url          = {${link}},
+  urldate      = {${iso}}
+}</pre>`,
+    RIS: html`<pre>TY  - DBASE
+AU  - ${site}
+TI  - ${name}
+PY  - ${year}
+PB  - ${site}
+UR  - ${link}
+Y2  - ${iso}
+ER  - </pre>`,
+  };
+}
+
 const ICON_PATHS: Record<string, string> = {
   share:
     '<circle cx="15" cy="4.5" r="2.5"/><circle cx="5" cy="10" r="2.5"/><circle cx="15" cy="15.5" r="2.5"/><path d="M7.2 8.8l5.6-3.1M7.2 11.2l5.6 3.1" stroke="currentColor" stroke-width="1.6" fill="none"/>',
@@ -158,7 +221,12 @@ export function shareTargets(url: string, title: string, locale: Locale): { id: 
 }
 
 export function embedCode(embedUrl: string, title: string, view: EmbedView): string {
-  return `<iframe src="${esc(`${embedUrl}?v=${view}`)}" title="${esc(title)}" width="100%" height="${EMBED_HEIGHTS[view]}" loading="lazy" style="border:0;max-width:640px"></iframe>`;
+  return iframeCode(`${embedUrl}?v=${view}`, title, EMBED_HEIGHTS[view]);
+}
+
+/** The iframe to paste; src/client/share.ts writes the same when the view or the search changes. */
+export function iframeCode(src: string, title: string, height: number): string {
+  return `<iframe src="${esc(src)}" title="${esc(title)}" width="100%" height="${height}" loading="lazy" style="border:0;max-width:640px"></iframe>`;
 }
 
 const dataUri = (type: string, text: string) => `data:${type};charset=utf-8,${encodeURIComponent(text)}`;
@@ -166,9 +234,11 @@ const dataUri = (type: string, text: string) => `data:${type};charset=utf-8,${en
 /** The button that opens the box, and the box. */
 export function shareBox(locale: Locale, box: ShareBox, accessed = new Date().toISOString().slice(0, 10)): SafeHtml {
   const t = getDictionary(locale).share;
-  const { cite, embedUrl, downloads, url, title } = box;
-  const cites = cite && citations(cite, locale, accessed);
-  const shown = [true, !!cite, !!embedUrl, !!downloads?.length];
+  const { cite, embedUrl, downloads, url, title, embedHeight } = box;
+  const cites = box.citations ?? (cite && citations(cite, locale, accessed));
+  const citeFile = box.citeFile ?? (cite && `vahti-${cite.uuid}`);
+  const live = typeof box.live === 'object' ? box.live : undefined;
+  const shown = [true, !!cites, !!embedUrl, !!downloads?.length];
   const tabs = shown.filter(Boolean).length;
   const plain = (h: SafeHtml) =>
     h.__html
@@ -192,19 +262,23 @@ ${body}
     ['ballots', t.viewBallots],
   ];
   const labels = [t.share, t.cite, t.embed, t.download];
-  return html`<button type="button" class="share-open${cite ? '' : ' share-open-one'}" hidden data-share-open>${icon('share', 26)}<span class="share-open-labels"><span data-open-tab="0">${t.share}</span>${cite && html`<span data-open-tab="1">${t.cite}</span>`}</span></button>
-<dialog class="share-dialog" aria-labelledby="share-heading" data-share-box data-done="${t.copied}"${box.live ? html` data-live-url="${url}"` : ''}>
-<div class="share-head"><h2 id="share-heading">${cite ? t.heading : t.share}</h2><button type="button" class="share-close" aria-label="${t.close}" data-share-close>×</button></div>
+  const host = url.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  return html`<button type="button" class="share-open${cites ? '' : ' share-open-one'}" hidden data-share-open>${icon('share', 26)}<span class="share-open-labels"><span data-open-tab="0">${t.share}</span>${cites && html`<span data-open-tab="1">${t.cite}</span>`}</span></button>
+<dialog class="share-dialog" aria-labelledby="share-heading" data-share-box data-done="${t.copied}"${box.live ? html` data-live-url="${url}" data-live-title="${title}"` : ''}${
+    live ? html` data-live-of="${live.of}" data-live-none="${live.none}" data-live-suffix="${live.suffix}"` : ''
+  }>
+<div class="share-head"><h2 id="share-heading">${box.heading ?? (cite ? t.heading : t.share)}</h2><button type="button" class="share-close" aria-label="${t.close}" data-share-close>×</button></div>
 ${tabs > 1 && html`<div class="share-tabs" role="tablist">${labels.map((label, i) => shown[i] && tab(i, label))}</div>`}
 ${panel(
   0,
-  html`<button type="button" class="button share-native" hidden data-native-share data-url="${url}" data-title="${title}">${icon('share')}${t.native}</button>
+  html`${box.preview && html`<a class="share-preview" href="${url}" data-live-href aria-hidden="true" tabindex="-1"><img src="${box.preview}" alt="" width="1200" height="630" loading="lazy"><span class="share-preview-text"><span class="share-preview-host">${host}</span><b data-live-title-text>${title}</b></span></a>
+`}<button type="button" class="button share-native" hidden data-native-share data-url="${url}" data-title="${title}">${icon('share')}${t.native}</button>
 <div class="share-field"><input readonly aria-label="${t.link}" value="${url}" data-copy-source="link"><button type="button" class="button" data-copy="link">${t.copyLink}</button></div>
 <ul class="share-services">${shareTargets(url, title, locale).map(
     (s) => html`<li><a class="button" href="${s.href}" target="_blank" rel="noopener external">${icon(s.id)}${s.label}</a></li>`,
   )}</ul>`,
 )}
-${cite && cites && panel(
+${cites && panel(
   1,
   html`<div class="cite-styles" role="group" aria-label="${t.cite}">${CITE_STYLES.map(
     (s, i) => html`<button type="button" aria-pressed="${i === 0 ? 'true' : 'false'}" data-style="${i}">${s}</button>`,
@@ -212,19 +286,27 @@ ${cite && cites && panel(
 ${CITE_STYLES.map(
   (s, i) => html`<div class="cite-box" data-style-text="${i}" data-copy-source="cite-${i}"${i === 0 ? '' : raw(' hidden')}>${cites[s]}</div>`,
 )}
-<div class="share-row"><button type="button" class="button" data-copy="cite">${t.copy}</button><a class="button" href="${dataUri('application/x-bibtex', plain(cites.BibTeX))}" download="vahti-${cite.uuid}.bib">.bib</a><a class="button" href="${dataUri('application/x-research-info-systems', plain(cites.RIS))}" download="vahti-${cite.uuid}.ris">.ris</a></div>`,
+<div class="share-row"><button type="button" class="button" data-copy="cite">${t.copy}</button><a class="button" href="${dataUri('application/x-bibtex', plain(cites.BibTeX))}" download="${citeFile}.bib" data-cite-file="${CITE_STYLES.indexOf('BibTeX')}">.bib</a><a class="button" href="${dataUri('application/x-research-info-systems', plain(cites.RIS))}" download="${citeFile}.ris" data-cite-file="${CITE_STYLES.indexOf('RIS')}">.ris</a></div>`,
 )}
 ${embedUrl && panel(
   2,
-  html`<div class="embed-views" role="radiogroup">${views.map(
-    ([v, label], i) =>
-      html`<label><input type="radio" name="embed-view" value="${v}" data-height="${EMBED_HEIGHTS[v]}"${i === 0 ? raw(' checked') : ''}> ${label}</label>`,
-  )}</div>
+  embedHeight
+    ? html`<textarea class="embed-code" readonly rows="4" aria-label="${t.embedCode}" data-copy-source="embed" data-embed-url="${embedUrl}" data-embed-title="${title}" data-embed-height="${embedHeight}">${iframeCode(
+        embedUrl,
+        title,
+        embedHeight,
+      )}</textarea>
+<div class="share-row"><button type="button" class="button" data-copy="embed">${t.copyEmbed}</button></div>
+<iframe class="embed-preview" title="${title}" data-embed-preview data-src="${embedUrl}" height="${embedHeight}" loading="lazy"></iframe>`
+    : html`<div class="embed-views" role="radiogroup">${views.map(
+        ([v, label], i) =>
+          html`<label><input type="radio" name="embed-view" value="${v}" data-height="${EMBED_HEIGHTS[v]}"${i === 0 ? raw(' checked') : ''}> ${label}</label>`,
+      )}</div>
 <textarea class="embed-code" readonly rows="5" aria-label="${t.embedCode}" data-copy-source="embed" data-embed-url="${embedUrl}" data-embed-title="${title}">${embedCode(
-    embedUrl,
-    title,
-    'parties',
-  )}</textarea>
+        embedUrl,
+        title,
+        'parties',
+      )}</textarea>
 <div class="share-row"><button type="button" class="button" data-copy="embed">${t.copyEmbed}</button></div>
 <iframe class="embed-preview" title="${title}" data-embed-preview data-src="${embedUrl}?v=parties" height="${EMBED_HEIGHTS.parties}" loading="lazy"></iframe>`,
 )}
@@ -233,7 +315,10 @@ ${downloads && downloads.length > 0 && panel(
   html`<ul class="share-downloads">${downloads.map(
     (d) =>
       html`<li><span>${d.label}</span><span class="share-row">${d.links.map(
-        (l) => html`<a class="button" href="${l.href}"${l.download ? html` download="${l.download}"` : ''}>${l.label}</a>`,
+        (l) =>
+          l.action
+            ? html`<button type="button" class="button" data-download="${l.action}">${l.label}</button>`
+            : html`<a class="button" href="${l.href ?? ''}"${l.download ? html` download="${l.download}"` : ''}>${l.label}</a>`,
       )}</span></li>`,
   )}</ul>`,
 )}
