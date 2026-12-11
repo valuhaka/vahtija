@@ -531,8 +531,14 @@ export function renderPeople(locale: Locale, people: readonly Person[], ballotsO
     for (const s of person.seats) {
       if (s.organisation_kind !== 'government') {
         const name = organisationName(s, locale);
-        const aliases = otherNames({ slug: s.organisation_slug, name_fi: s.organisation_fi, name_sv: s.organisation_sv }, name);
-        areas.set(areaOf(s), { name, kind: s.organisation_kind, aliases });
+        const aliases = otherNames(
+          { slug: s.organisation_slug, name_fi: s.organisation_fi, name_sv: s.organisation_sv, genitive_fi: s.organisation_genitive_fi },
+          name,
+          [s.body_fi],
+        );
+        // A person with a council and a board seat in one place: both authorities' names.
+        const known = areas.get(areaOf(s))?.aliases ?? [];
+        areas.set(areaOf(s), { name, kind: s.organisation_kind, aliases: [...new Set([...known, ...aliases])] });
       }
       const d = constituency(s, locale);
       if (d) districts.set(foldName(s.constituency_fi ?? d), d);

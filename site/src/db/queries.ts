@@ -64,7 +64,7 @@ export async function getOverview(db: SqlClient): Promise<Overview> {
 export async function listRegions(db: SqlClient): Promise<Region[]> {
   if (!(await db.hasTable('organisation'))) return [];
   return db.all<Region>(
-    `SELECT o.slug, o.name_fi, o.name_sv, o.kind
+    `SELECT o.slug, o.name_fi, o.name_sv, o.kind, ${await genitiveColumn(db)} AS genitive_fi
        FROM organisation o
       ORDER BY o.name_fi`,
   );

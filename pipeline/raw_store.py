@@ -479,6 +479,10 @@ def migrate(db: dbmod.Connection) -> None:
             db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
     db.execute("CREATE INDEX IF NOT EXISTS vote_roster ON vote(roster_id)")
     db.execute("CREATE UNIQUE INDEX IF NOT EXISTS vote_uuid ON vote(uuid)")
+    db.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS organisation_genitive_fi"
+        " ON organisation(genitive_fi) WHERE genitive_fi IS NOT NULL"
+    )
     db.execute("DROP INDEX IF EXISTS ballot_person")
     db.execute("DROP INDEX IF EXISTS ballot_person_id")
     rosters.migrate_sqlite(db)

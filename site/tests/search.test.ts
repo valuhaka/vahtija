@@ -83,6 +83,10 @@ describe('search records', () => {
     const named = searchRecord({ ...vote, organisation_genitive_fi: 'Pirkanmaan' }, pirha).meta;
     assert.equal(named.place_fi, 'Pirkanmaan aluevaltuusto');
     assert.equal(named.place_sv, 'Välfärdsområdesfullmäktige, Birkalands välfärdsområde');
+    // ...and is found by it, as by the old form.
+    const found = searchRecord({ ...vote, organisation_genitive_fi: 'Pirkanmaan' }, pirha).content;
+    assert.ok(found.includes('Pirkanmaan aluevaltuusto'));
+    assert.ok(found.includes('Aluevaltuusto') && found.includes('Pirkanmaan hyvinvointialue'));
     assert.equal(meta.yes, '45');
     assert.equal(meta.no, '30');
     assert.equal(meta.outcome, 'yes');
@@ -313,5 +317,12 @@ describe('header search', () => {
     assert.deepEqual(h.slice(0, 4), ['h', 'Aino Esimerkki', 'aino-esimerkki', 'C']);
     assert.equal(h[4], 'aino maria esimerkki');
     assert.ok(index.entries.some((e) => e[0] === 'p' && e[2] === '/sv/haku/'));
+  });
+
+  it('find a region by its authorities\' names', () => {
+    const named = { ...pirha, genitive_fi: 'Pirkanmaan' };
+    const index = siteIndex('fi', { regions: [named], parties: [], people: [], bodies: new Map([['pirha', ['Aluevaltuusto']]]) });
+    const region = index.entries.find((e) => e[0] === 'r')!;
+    assert.match(region[4], /(^| )pirkanmaan aluevaltuusto( |$)/);
   });
 });

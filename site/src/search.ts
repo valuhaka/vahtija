@@ -115,7 +115,10 @@ export function searchRecord(vote: VoteSummary, region: Region | undefined, spli
     vote.body_fi,
     vote.body_sv,
     // The place by every name (src/aliases.ts), also folded, so "soadegilli" finds Soađegilli.
-    ...regionNames({ slug: vote.organisation_slug, name_fi: vote.organisation_fi, name_sv: vote.organisation_sv }).flatMap(
+    ...regionNames(
+      { slug: vote.organisation_slug, name_fi: vote.organisation_fi, name_sv: vote.organisation_sv, genitive_fi: vote.organisation_genitive_fi },
+      [vote.body_fi],
+    ).flatMap(
       (n) => (fold(n) === n.toLowerCase() ? [n] : [n, fold(n)]),
     ),
   ]

@@ -133,6 +133,8 @@ export interface Region {
   name_sv: string | null;
   /** 'parliament' | 'county' | 'municipality'; src/levels.ts maps it to a level. */
   kind: string;
+  /** organisation.genitive_fi: "Tampereen"; null where there is none or the database predates it. */
+  genitive_fi?: string | null;
 }
 
 /*
