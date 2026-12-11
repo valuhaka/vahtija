@@ -2620,9 +2620,35 @@ h2 .count {
 .parties-tables { grid-area: tables; min-width: 0; }
 .parties-tables { max-width: 600px; }
 .parties-table thead th { white-space: normal; }
+/* Parties with no seats now: hidden until the box above the table is ticked. */
+.parties-tables .parties-table tr.past { display: none; }
+.parties-tables:has(.past-toggle:checked) .parties-table tr.past { display: table-row; }
+.past-filter { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
 /* The party name wraps, so the three seat counts stay in view on a phone. */
 .parties-table td.party-name { white-space: normal; }
 .seat-figures { margin-bottom: 32px; }
+.seat-history { margin: 0 0 32px; }
+.seat-history-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.seat-history-head h2 { margin: 0 0 8px; }
+.seat-history-head label { font-size: 0.9rem; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); cursor: pointer; }
+.seat-history svg { display: block; width: 100%; height: auto; overflow: visible; direction: ltr; }
+/* On a phone the plot keeps a readable size and scrolls sideways, opening at the latest election (rtl). */
+.seat-history-plot { overflow-x: auto; direction: rtl; }
+@media (max-width: 640px) { .seat-history svg { min-width: 600px; } }
+.seat-history .grid { stroke: var(--rule); stroke-width: 1; }
+.seat-history .axis { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.seat-history .seat-line polyline { fill: none; stroke: var(--party); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.seat-history .seat-line:hover polyline { stroke-width: 3; }
+.seat-history .seat-label { fill: var(--text); font-size: 12px; font-weight: 600; }
+.seat-history .seat-leader { fill: none; stroke: var(--party); stroke-width: 1; opacity: 0.7; }
+.seat-history .seat-label-dot { fill: var(--party); stroke: var(--page); stroke-width: 1; }
+.seat-history .seat-label-n { font-variant-numeric: tabular-nums; font-weight: 400; fill: var(--muted); }
+/* Former parties: hidden until the box above the plot is ticked. */
+.seat-history .past { display: none; }
+.seat-history:has(.past-toggle:checked) g.past { display: inline; }
+.seat-history:has(.past-toggle:checked) ul.past { display: flex; }
+.seat-history ul.past { flex-wrap: wrap; gap: 2px 14px; list-style: none; padding: 0; margin: 8px 0 0; font-size: 0.85rem; }
+.seat-history ul.past .swatch { margin-right: 4px; vertical-align: baseline; }
 .seat-figures h2 { margin-top: 0; }
 .seat-sources { font-size: 0.85rem; }
 .seat-figure { margin: 0; }

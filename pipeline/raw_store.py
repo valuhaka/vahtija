@@ -435,6 +435,22 @@ CREATE TABLE IF NOT EXISTS person_link (
   checked_on TEXT,                 -- YYYY-MM-DD the link was last seen at its source
   UNIQUE (person_id, url)
 );
+-- Seats per party in each election of a council (pipeline/election_history.py,
+-- from docs/elections/seats.csv). organisation is the organisation's slug, so
+-- a council whose meetings are not collected can have its history too.
+CREATE TABLE IF NOT EXISTS election_result (
+  organisation TEXT NOT NULL,
+  held_on TEXT NOT NULL,           -- election day, YYYY-MM-DD
+  party TEXT NOT NULL,             -- the source's abbreviation
+  party_slug TEXT,                 -- party.slug, when Vahti has the party
+  name_fi TEXT,
+  name_sv TEXT,
+  name_en TEXT,
+  seats INTEGER NOT NULL,
+  votes INTEGER,
+  source TEXT NOT NULL,
+  PRIMARY KEY (organisation, held_on, party)
+);
 """
 
 

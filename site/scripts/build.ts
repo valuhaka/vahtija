@@ -19,12 +19,13 @@ import { dirname, join } from 'node:path';
 import sharp from 'sharp';
 import { loadPortraits, portraitOf, publicPortrait } from '../src/portraits.ts';
 import { fileURLToPath } from 'node:url';
-import type { AgendaItem, CoverageSpan, Party, Person, Region, VoteBallot, VoteSummary } from '../src/db/index.ts';
+import type { AgendaItem, CoverageSpan, ElectionResult, Party, Person, Region, VoteBallot, VoteSummary } from '../src/db/index.ts';
 import {
   getOverview,
   listAgendaItemsByMeeting,
   listBallotsByMeeting,
   listCoverage,
+  listElectionResults,
   listMeetings,
   listParties,
   listPeople,
@@ -126,6 +127,19 @@ interface SiteData extends HomeData {
   coverage: CoverageSpan[];
   /** Counts and sizes by level, body and year, for the About page's inventory; null without data. */
   inventory: InventoryRows | null;
+  /** Seats per party in every election (table election_result). */
+  electionResults: ElectionResult[];
+}
+
+/** Election results by council (organisation slug). */
+function byOrganisation(rows: readonly ElectionResult[]): Map<string, ElectionResult[]> {
+  const out = new Map<string, ElectionResult[]>();
+  for (const r of rows) {
+    const list = out.get(r.organisation);
+    if (list) list.push(r);
+    else out.set(r.organisation, [r]);
+  }
+  return out;
 }
 
 /** VAHTI_REQUIRE_DATA=1 (or true): a build for publishing, which must have data. */
@@ -150,6 +164,7 @@ async function loadData(): Promise<SiteData> {
       parties: [],
       coverage: [],
       inventory: null,
+      electionResults: [],
     };
   }
   try {
@@ -186,7 +201,8 @@ async function loadData(): Promise<SiteData> {
     }
     const coverage = await listCoverage(db);
     const inventory = await listInventory(db);
-    return { overview: await getOverview(db), votes, meetings, regions, items, ballots, people, parties, coverage, inventory };
+    const electionResults = await listElectionResults(db);
+    return { overview: await getOverview(db), votes, meetings, regions, items, ballots, people, parties, coverage, inventory, electionResults };
   } finally {
     await db.close();
   }
@@ -300,6 +316,10 @@ export async function build(): Promise<void> {
         }
       : undefined,
     parliament: figures.parliament,
+    elections: {
+      results: byOrganisation(data.electionResults),
+      parties: new Map(data.parties.map((p) => [p.slug, p])),
+    },
   };
 
   // Front page: the search card's lists of parties, places and years that have votes.

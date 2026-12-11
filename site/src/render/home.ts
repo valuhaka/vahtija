@@ -1,6 +1,7 @@
 import { otherNames } from '../aliases.ts';
 import { formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
-import type { MeetingSummary, Overview, Region, VoteSummary } from '../db/index.ts';
+import type { ElectionResult, MeetingSummary, Overview, Party, Region, VoteSummary } from '../db/index.ts';
+import { seatHistory } from './seat-history.ts';
 import { html, raw, type SafeHtml } from './html.ts';
 import { LEVEL_SEGMENT, levelOf, type Level } from '../levels.ts';
 import { shareBox } from './share.ts';
@@ -51,6 +52,8 @@ export interface HomeData {
   parliament?: readonly FigureSeat[] | null;
   /** Which years and regions have data (src/coverage.ts), for the banner on each level page. */
   dataCoverage?: Coverage | null;
+  /** Seats per party in every election, by council (organisation slug), for the seat history plot. */
+  elections?: { results: ReadonlyMap<string, readonly ElectionResult[]>; parties: ReadonlyMap<string, Party> };
 }
 
 /**
@@ -445,6 +448,12 @@ ${parliamentFigure(data.parliament, locale)}
 ${seatLegend(data.parliament, locale, undefined, { label: getDictionary(locale).seats.ministers, note: getDictionary(locale).seats.ministersNote })}
 </div>`;
 
+  // Seats per party in every election the council has results for.
+  const historyOf = scope.kind === 'region' ? scope.region.slug : level === 'parliament' ? 'eduskunta' : null;
+  const historyRows = historyOf ? data.elections?.results.get(historyOf) : undefined;
+  const history =
+    historyRows && data.elections && seatHistory({ results: historyRows, parties: data.elections.parties }, locale);
+
   const body = html`<section class="page-head${hall ? ' parliament-head' : ''}" aria-labelledby="hero-heading">
 <div class="page-head-text">
 <h1 id="hero-heading">${title}</h1>
@@ -456,6 +465,7 @@ ${picker}
 ${hall}
 </section>
 ${overview}
+${history}
 ${
   !emptyLevel &&
   !councilOnly &&

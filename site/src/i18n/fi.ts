@@ -547,6 +547,9 @@ export const fi = {
     boardNote: 'Hallituksen jäsenten paikat ympyröity.',
     boardAlso: 'Hallituksessa myös',
     notCollected: 'Tämän kunnan kokouksia ei vielä kerätä. Valtuutetut ovat kuntavaalien 2025 tuloksista.',
+    history: 'Paikat vaaleittain',
+    formerParties: 'Entiset puolueet',
+    historySources: 'Lähteet',
     sources: 'Lähteet: Eduskunnan avoin data (istumajärjestys), Tilastokeskus (alue- ja kuntarajat, CC BY 4.0) ja oikeusministeriö (alue- ja kuntavaalit 2025).',
   },
   search: {
