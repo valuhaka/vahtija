@@ -40,13 +40,13 @@ describe('seat history', () => {
     );
   });
 
-  it('draws a sparkline per party and hides the former ones behind a box', () => {
+  it('labels the current parties and hides the former ones behind a box', () => {
     const html = (seatHistory({ results, parties }, 'fi') || { __html: '' }).__html;
-    assert.match(html, /<li class="spark-row"[^>]*title="Kansallinen Kokoomus: 2017–2025, enintään 25">/);
-    assert.match(html, /KOK<\/span>\n<svg class="spark"[^]*?<span class="spark-now">21<\/span>/);
-    assert.match(html, /<li class="spark-row past"[^>]*title="SKP puolue: 2017, enintään 1">/);
-    assert.doesNotMatch(html, /2017–2025<\/span><\/h2>/);
+    assert.match(html, /<tspan class="seat-label-n">21<\/tspan> KOK/);
+    assert.match(html, /<g class="seat-line past"[^>]*><title>SKP puolue<\/title>/);
     assert.match(html, /class="past-toggle"/);
+    assert.doesNotMatch(html, /<g class="seat-line[^>]*>(?:(?!<\/g>)[^])*<circle/);
+    assert.match(html, /<h2 id="seat-history-heading">Paikat vaaleittain<\/h2>/);
     assert.match(html, /<a href="https:\/\/stat.fi\/x">stat.fi<\/a>/);
   });
 });

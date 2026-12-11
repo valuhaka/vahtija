@@ -532,7 +532,6 @@ export const en: Dictionary = {
     boardAlso: 'Also on the board',
     notCollected: 'This municipality’s meetings are not collected yet. The councillors are from the 2025 municipal election results.',
     history: 'Seats by election',
-    peak: 'peak',
     formerParties: 'Former parties',
     historySources: 'Sources',
     sources: 'Sources: Eduskunta open data (seating), Statistics Finland (county and municipal boundaries, CC BY 4.0) and the Ministry of Justice (2025 county and municipal elections).',

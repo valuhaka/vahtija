@@ -1,18 +1,18 @@
 /**
  * A council's seats per party over every election it has results for
- * (table election_result, pipeline/election_history.py), as sparklines:
- * one row per party with its name, a line of its seats from the first
- * election to the last, and its seats now. Every row shares the time axis;
- * each line is scaled to its own party's most seats, which the row's
- * tooltip gives. Inline SVG, no script.
+ * (table election_result, pipeline/election_history.py): one line per
+ * party, x the election day, y the seats won. Inline SVG, no script.
  *
- * The parties that won seats in the latest election come first, largest
- * first. The rest (parties that no longer exist or no longer sit) are
- * hidden until the checkbox above is ticked (CSS :has, style.css). A party
- * that sat out an election has a gap there, not a zero.
+ * The parties that won seats in the latest election are drawn in their
+ * colours as thin sparkline-style lines, no markers, named at the right
+ * end. Hovering a line names the party (its <title>). The rest (parties
+ * that no longer exist or no longer sit) are hidden until the checkbox
+ * above the plot is ticked (CSS :has, style.css); their scale is kept, so
+ * ticking it does not move the other lines. A party that sat out an
+ * election has a gap there, not a zero.
  */
 import type { ElectionResult, Party } from '../db/index.ts';
-import { formatNumber, getDictionary, type Locale } from '../i18n/index.ts';
+import { getDictionary, type Locale } from '../i18n/index.ts';
 import { OTHER_COLOUR, partyColour } from '../party-colours.ts';
 import { html, raw, type SafeHtml } from './html.ts';
 import { partyAbbreviation, partyName } from './person.ts';
@@ -33,6 +33,10 @@ interface Series {
   seats: Map<string, number>;
 }
 
+const W = 720;
+const H = 280;
+const PAD = { left: 34, right: 84, top: 12, bottom: 26 };
+const LABEL_GAP = 13;
 
 const fix = (n: number) => Math.round(n * 10) / 10;
 
@@ -71,9 +75,22 @@ export function seatSeries(data: SeatHistoryData, locale: Locale): { days: strin
   return { days, series };
 }
 
-const SW = 240;
-const SH = 28;
-const DOT = 3;
+function niceStep(max: number): number {
+  for (const step of [5, 10, 20, 25, 50, 100]) if (max / step <= 6) return step;
+  return 200;
+}
+
+/** Spread labels apart vertically, keeping their order: y values in, y values out. */
+function spread(ys: number[], gap: number, top: number, bottom: number): number[] {
+  const order = ys.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y);
+  for (let k = 1; k < order.length; k++) order[k]!.y = Math.max(order[k]!.y, order[k - 1]!.y + gap);
+  const over = order.length > 0 ? order[order.length - 1]!.y - bottom : 0;
+  if (over > 0) for (const o of order) o.y -= over;
+  for (let k = order.length - 2; k >= 0; k--) order[k]!.y = Math.min(order[k]!.y, order[k + 1]!.y - gap);
+  const out = new Array<number>(ys.length);
+  for (const o of order) out[o.i] = Math.max(top, o.y);
+  return out;
+}
 
 export function seatHistory(data: SeatHistoryData, locale: Locale, id = 'seat-history'): SafeHtml | false {
   const { days, series } = seatSeries(data, locale);
@@ -82,15 +99,37 @@ export function seatHistory(data: SeatHistoryData, locale: Locale, id = 'seat-hi
   const time = (d: string) => Date.parse(`${d}T00:00:00Z`);
   const t0 = time(days[0]!);
   const t1 = time(days[days.length - 1]!);
-  const x = (d: string) => fix(DOT + ((time(d) - t0) / (t1 - t0)) * (SW - 2 * DOT));
-  const latest = days[days.length - 1]!;
-  const first = days[0]!.slice(0, 4);
-  const last = latest.slice(0, 4);
+  const max = Math.max(...series.flatMap((s) => [...s.seats.values()]));
+  const step = niceStep(max);
+  const top = Math.ceil(max / step) * step;
+  const x = (d: string) => fix(PAD.left + ((time(d) - t0) / (t1 - t0)) * (W - PAD.left - PAD.right));
+  const y = (n: number) => fix(H - PAD.bottom - (n / top) * (H - PAD.top - PAD.bottom));
 
-  const spark = (s: Series) => {
-    const top = Math.max(...s.seats.values());
-    const y = (n: number) => fix(SH - DOT - (n / top) * (SH - 2 * DOT));
-    // Runs of consecutive elections the party won seats in; a lone one is a dot.
+  const firstYear = Number(days[0]!.slice(0, 4));
+  const lastYear = Number(days[days.length - 1]!.slice(0, 4));
+  const yearStep = [10, 20, 25, 50].find((s) => (lastYear - firstYear) / s <= 7) ?? 50;
+  const years: number[] = [];
+  for (let yr = Math.ceil(firstYear / yearStep) * yearStep; yr <= lastYear; yr += yearStep) years.push(yr);
+  const ticks: number[] = [];
+  for (let n = 0; n <= top; n += step) ticks.push(n);
+
+  const grid = raw(
+    ticks
+      .map(
+        (n) =>
+          `<line class="grid" x1="${PAD.left}" x2="${W - PAD.right}" y1="${y(n)}" y2="${y(n)}"/><text class="axis" x="${PAD.left - 6}" y="${y(n)}" text-anchor="end" dominant-baseline="middle">${n}</text>`,
+      )
+      .join('') +
+      years
+        .map((yr) => {
+          const xx = x(`${yr}-01-01`);
+          return `<text class="axis" x="${xx}" y="${H - 6}" text-anchor="middle">${yr}</text>`;
+        })
+        .join(''),
+  );
+
+  const line = (s: Series) => {
+    // Runs of consecutive elections the party won seats in.
     const runs: string[][] = [];
     let run: string[] = [];
     for (const d of days) {
@@ -101,28 +140,40 @@ export function seatHistory(data: SeatHistoryData, locale: Locale, id = 'seat-hi
       }
     }
     if (run.length > 0) runs.push(run);
-    const marks = runs
+    // A lone election is a short level stroke, as wide as a line is thick or so.
+    const paths = runs
       .map((r) =>
         r.length > 1
           ? `<polyline points="${r.map((d) => `${x(d)},${y(s.seats.get(d)!)}`).join(' ')}"/>`
-          : `<path class="spark-dot" d="M${x(r[0]!)} ${y(s.seats.get(r[0]!)!)}h0"/>`,
+          : `<polyline points="${fix(x(r[0]!) - 3)},${y(s.seats.get(r[0]!)!)} ${fix(x(r[0]!) + 3)},${y(s.seats.get(r[0]!)!)}"/>`,
       )
       .join('');
-    const lastDay = [...s.seats.keys()].sort().at(-1)!;
-    // Dots are zero-length round-capped paths, so the stretched viewBox keeps them round.
-    const end = `<path class="spark-end" d="M${x(lastDay)} ${y(s.seats.get(lastDay)!)}h0"/>`;
-    const span = [...s.seats.keys()].sort();
-    const [from, to] = [span[0]!.slice(0, 4), span.at(-1)!.slice(0, 4)];
-    const years = from === to ? from : `${from}–${to}`;
-    const tip = `${s.name}: ${years}, ${t.peak} ${formatNumber(top, locale)}`;
-    return html`<li class="spark-row${s.current ? '' : ' past'}" style="--party: ${s.colour}" title="${tip}">
-<span class="spark-name"><span class="swatch" aria-hidden="true"></span>${s.label}</span>
-<svg class="spark" viewBox="0 0 ${SW} ${SH}" preserveAspectRatio="none" role="img" aria-label="${tip}">${raw(marks + end)}</svg>
-<span class="spark-now">${s.current ? formatNumber(s.seats.get(latest)!, locale) : ''}</span>
-</li>
+    return html`<g class="seat-line${s.current ? '' : ' past'}" style="--party: ${s.colour}"><title>${s.name}</title>${raw(paths)}</g>
 `;
   };
 
+  const latest = days[days.length - 1]!;
+  const current = series.filter((s) => s.current);
+  const labelYs = spread(
+    current.map((s) => y(s.seats.get(latest)!)),
+    LABEL_GAP,
+    PAD.top,
+    H - PAD.bottom,
+  );
+  // Each label has a dot in the party's colour, joined to its line's end when
+  // it had to move away from it, so two parties with the same seats stay apart.
+  const endX = x(latest);
+  const labelX = W - PAD.right + 8;
+  const labels = raw(
+    current
+      .map((s, i) => {
+        const from = y(s.seats.get(latest)!);
+        const to = fix(labelYs[i]!);
+        return `<g class="seat-label-row" style="--party: ${s.colour}"><polyline class="seat-leader" points="${endX},${from} ${labelX - 2},${to} ${labelX + 2},${to}"/><circle class="seat-label-dot" cx="${labelX + 6}" cy="${to}" r="4"/><text class="seat-label" x="${labelX + 14}" y="${to}" dominant-baseline="middle"><tspan class="seat-label-n">${s.seats.get(latest)}</tspan> ${escape(s.label)}</text></g>`;
+      })
+      .join(''),
+  );
+  const past = series.filter((s) => !s.current);
   // One link per site the numbers are from.
   const sources = new Map<string, string>();
   for (const r of data.results) {
@@ -133,16 +184,25 @@ export function seatHistory(data: SeatHistoryData, locale: Locale, id = 'seat-hi
       // Not a URL: nothing to link.
     }
   }
-  const past = series.filter((s) => !s.current);
+  const summary = current.map((s) => `${s.label} ${s.seats.get(latest)}`).join(', ');
 
   return html`<figure class="seat-history" aria-labelledby="${id}-heading">
 <div class="seat-history-head">
 <h2 id="${id}-heading">${t.history}</h2>
 ${past.length > 0 && html`<label><input type="checkbox" class="past-toggle"> ${t.formerParties}</label>`}
 </div>
-<ul class="sparks">
-<li class="spark-axis" aria-hidden="true"><span></span><span class="spark-years"><span>${first}</span><span>${last}</span></span><span></span></li>
-${series.map(spark)}</ul>
-${sources.size > 0 && html`<figcaption class="muted seat-sources">${t.historySources}: ${[...sources].map(([host, u], i) => html`${i > 0 && ', '}<a href="${u}">${host}</a>`)}</figcaption>`}
+<div class="seat-history-plot"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${t.history} ${days[0]!.slice(0, 4)}–${latest.slice(0, 4)}: ${summary}">
+${grid}
+${past.map(line)}${current.map(line)}${labels}
+</svg></div>
+${
+  past.length > 0 &&
+  html`<ul class="seat-legend past">
+${past.map((s) => html`<li><span class="swatch" style="background: ${s.colour}"></span>${s.name}${s.label !== s.name && html` <span class="muted">${s.label}</span>`}</li>\n`)}</ul>`
+}${sources.size > 0 && html`<figcaption class="muted seat-sources">${t.historySources}: ${[...sources].map(([host, u], i) => html`${i > 0 && ', '}<a href="${u}">${host}</a>`)}</figcaption>`}
 </figure>`;
+}
+
+function escape(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
