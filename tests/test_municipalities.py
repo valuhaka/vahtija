@@ -193,7 +193,8 @@ def test_a_family_name_printed_alone_gets_the_councillors_full_name(tmp_path):
     names = {r[0] for r in db.execute("SELECT display_name FROM person")}
     assert "Anna Blum" in names and "Blum" not in names
     assert db.execute(
-        "SELECT party_id IS NOT NULL FROM person WHERE slug = 'anna-blum'"
+        "SELECT EXISTS (SELECT 1 FROM current_party c JOIN person p ON p.id = c.person_id"
+        " WHERE p.slug = 'anna-blum')"
     ).fetchone()[0]
     index.close()
 
@@ -210,7 +211,8 @@ def test_local_lists_are_groups_of_their_own(tmp_path):
                                           only={"asikkala"})  # fmt: skip
     rows = db.execute(
         "SELECT p.display_name, pa.slug, pa.name_fi, pa.kind FROM person p"
-        " JOIN party pa ON pa.id = p.party_id ORDER BY 1"
+        " JOIN current_party c ON c.person_id = p.id JOIN party pa ON pa.id = c.party_id"
+        " ORDER BY 1"
     ).fetchall()
     assert [tuple(r) for r in rows] == [
         ("Aino Mäkelä", "libe", "Liberaalipuolue – Vapaus valita", "party"),

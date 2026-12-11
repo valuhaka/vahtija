@@ -198,12 +198,10 @@ def find_mp(db, c: Candidate, party_id: int | None, day: str = ELECTION_DAY) -> 
         "SELECT DISTINCT p.id FROM person p JOIN person_name n ON n.person_id = p.id"
         " WHERE p.id IN (SELECT person_id FROM person_identifier WHERE scheme = 'eduskunta')"
         f" AND n.name_key IN ({marks})"
-        " AND (EXISTS (SELECT 1 FROM party_membership pm WHERE pm.person_id = p.id"
+        " AND EXISTS (SELECT 1 FROM party_membership pm WHERE pm.person_id = p.id"
         "  AND pm.party_id = ? AND (pm.starts_on IS NULL OR pm.starts_on <= ?)"
-        "  AND (pm.ends_on IS NULL OR pm.ends_on >= ?))"
-        " OR (p.party_id = ? AND NOT EXISTS (SELECT 1 FROM party_membership pm"
-        "  WHERE pm.person_id = p.id)))",
-        (*sorted(keys), party_id, day, day, party_id),
+        "  AND (pm.ends_on IS NULL OR pm.ends_on >= ?))",
+        (*sorted(keys), party_id, day, day),
     ).fetchall()
     return rows[0][0] if len(rows) == 1 else None
 
@@ -362,7 +360,8 @@ def candidate_parties(
         for c in candidates:
             by_name[people.name_key(c.name)].append(c)
         for pid, shown, party in db.execute(
-            "SELECT p.id, p.display_name, p.party_id FROM person p"
+            "SELECT p.id, p.display_name, cp.party_id FROM person p"
+            " LEFT JOIN current_party cp ON cp.person_id = p.id"
             " WHERE p.source = 'ballot'"
             " AND p.id IN (SELECT person_id FROM person_identifier WHERE scheme = ?)"
             " AND NOT EXISTS (SELECT 1 FROM membership m WHERE m.person_id = p.id"
@@ -380,15 +379,7 @@ def candidate_parties(
                 " VALUES (?, ?, ?, NULL, ?)",
                 (pid, party_id, election.day, source),
             )
-            db.execute("UPDATE person SET party_id = ? WHERE id = ?", (party_id, pid))
             given.add(pid)
-    # Someone who had a party from this election and no longer fits one.
-    for pid in before - given:
-        db.execute(
-            "UPDATE person SET party_id = (SELECT party_id FROM party_membership"
-            " WHERE person_id = ? ORDER BY starts_on DESC LIMIT 1) WHERE id = ?",
-            (pid, pid),
-        )
     return len(given)
 
 
@@ -398,7 +389,7 @@ def rebuild_election_parties(db) -> int:
     row per person from election day, with the party of their county seat
     when they have one, else of a municipal one, a member's seat before a
     deputy's. MPs are left out: their party history comes from the Eduskunta
-    roster. Sets ``person.party_id`` too. Does not commit; returns the rows."""
+    roster. Does not commit; returns the rows."""
     db.execute("DELETE FROM party_membership WHERE source = 'election'")
     rows = db.execute(
         "SELECT ms.person_id, ms.party_id, ms.starts_on FROM membership ms"
@@ -420,7 +411,6 @@ def rebuild_election_parties(db) -> int:
             " VALUES (?, ?, ?, NULL, 'election')",
             (person_id, party_id, day_of.get(starts_on, ELECTION_DAY)),
         )
-        db.execute("UPDATE person SET party_id = ? WHERE id = ?", (party_id, person_id))
     return len(done)
 
 

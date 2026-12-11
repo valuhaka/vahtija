@@ -35,7 +35,7 @@ CONFIG = Path(__file__).resolve().parent / "config"
 PARTY_ENRICHMENT_YAML = CONFIG / "party_enrichment.yaml"
 
 # Every table that points at a party.
-_REFERENCES = ("person", "party_membership", "membership")
+_REFERENCES = ("party_membership", "membership")
 _FIELDS = ("name_fi", "name_sv", "name_en", "abbreviation_fi", "abbreviation_sv")
 
 

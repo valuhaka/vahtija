@@ -55,11 +55,16 @@ def test_alias_and_same(tmp_path):
     odd = book.resolve("Krist.")
     assert odd != kd
     db = book.db
-    maija = people.create_person(
-        db, ("ballot", "x:maija"), family_name="Maija", source="ballot", party_id=odd
+    maija = people.create_person(db, ("ballot", "x:maija"), family_name="Maija", source="ballot")
+    db.execute(
+        "INSERT INTO party_membership (person_id, party_id, source) VALUES (?, ?, 'manual')",
+        (maija, odd),
     )
     party_enrichment.same(book, "kd", ["krist"], path=enrichment)
-    assert db.execute("SELECT party_id FROM person WHERE id = ?", (maija,)).fetchone()[0] == kd
+    assert (
+        db.execute("SELECT party_id FROM current_party WHERE person_id = ?", (maija,)).fetchone()[0]
+        == kd
+    )
     assert db.execute("SELECT 1 FROM party WHERE id = ?", (odd,)).fetchone() is None
     party_enrichment.alias(book, "kd", ["Kr.dem."], path=enrichment)
     fresh = _book(tmp_path, enrichment)

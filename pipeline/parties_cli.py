@@ -14,7 +14,7 @@ from .console import setup_logging
 from .raw_store import Index
 
 _MEMBERS = (
-    "(SELECT COUNT(*) FROM person x WHERE x.party_id = p.id)",
+    "(SELECT COUNT(*) FROM current_party x WHERE x.party_id = p.id)",
     "(SELECT COUNT(*) FROM membership x WHERE x.party_id = p.id)",
 )
 
@@ -63,7 +63,8 @@ def _show(book, ref: str) -> int:
     for label, sql in (
         (
             "people",
-            "SELECT slug FROM person WHERE party_id = ? ORDER BY sort_key",
+            "SELECT p.slug FROM person p JOIN current_party c ON c.person_id = p.id"
+            " WHERE c.party_id = ? ORDER BY p.sort_key",
         ),
         (
             "seats",

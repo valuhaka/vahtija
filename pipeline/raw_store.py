@@ -366,7 +366,6 @@ CREATE TABLE IF NOT EXISTS person (
   birth_place TEXT,
   home_municipality TEXT,
   profession TEXT,
-  party_id INTEGER REFERENCES party(id),  -- current party
   -- 'eduskunta' (official roster) | 'ballot' (names in minutes only) | 'manual'
   source TEXT NOT NULL,
   created_at TEXT NOT NULL,
@@ -402,6 +401,23 @@ CREATE TABLE IF NOT EXISTS party_membership (
   source TEXT NOT NULL             -- 'eduskunta' | 'ballots' | 'manual'
 );
 CREATE INDEX IF NOT EXISTS party_membership_person ON party_membership(person_id);
+-- A person's current party, from party_membership: an open span first, by
+-- source (the Eduskunta roster or a hand-made entry, then the party they vote
+-- under in the minutes, then a seat's election list, then a candidacy), else
+-- the span that ended last. site/src/db/queries.ts currentParty is the same rule.
+CREATE VIEW IF NOT EXISTS current_party AS
+SELECT person_id, party_id FROM (
+  SELECT person_id, party_id, ROW_NUMBER() OVER (
+    PARTITION BY person_id
+    ORDER BY CASE WHEN ends_on IS NULL THEN 0 ELSE 1 END,
+             CASE WHEN ends_on IS NOT NULL THEN 0
+                  WHEN source IN ('eduskunta', 'manual') THEN 0
+                  WHEN source = 'ballots' THEN 1
+                  WHEN source = 'election' THEN 2 ELSE 3 END,
+             COALESCE(ends_on, '') DESC, COALESCE(starts_on, '') DESC, id DESC
+  ) AS n
+  FROM party_membership
+) ranked WHERE n = 1;
 -- Seats and roles: parliament, councils, committees, government. Bodies
 -- Vahti collects link to organisation; others (committees, ministries) are
 -- named only.

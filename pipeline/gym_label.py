@@ -89,7 +89,8 @@ class Labeller:
             marks = ",".join("?" * len(ids))
             rows = db.execute(
                 "SELECT p.id, p.uuid, p.display_name, pa.slug AS party FROM person p"
-                f" LEFT JOIN party pa ON pa.id = p.party_id WHERE p.id IN ({marks})"
+                " LEFT JOIN current_party c ON c.person_id = p.id"
+                f" LEFT JOIN party pa ON pa.id = c.party_id WHERE p.id IN ({marks})"
                 " ORDER BY p.sort_key",
                 ids,
             ).fetchall()
