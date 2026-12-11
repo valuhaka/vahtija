@@ -42,6 +42,26 @@ export function localisedName(
   return row.name_fi;
 }
 
+/**
+ * An authority's name in one piece, without a comma: in Finnish the
+ * organisation's genitive and the body ("Tampereen kaupunginvaltuusto",
+ * "Pirkanmaan aluevaltuusto"). Null in Swedish and English, and where the
+ * organisation has no genitive (Eduskunta, a database from before
+ * organisation.genitive_fi): callers then name the two apart as before.
+ */
+export function authorityName(
+  row: { organisation_genitive_fi?: string | null; body_fi: string },
+  locale: Locale,
+): string | null {
+  const genitive = row.organisation_genitive_fi;
+  if (locale !== 'fi' || !genitive) return null;
+  const body = row.body_fi.trim();
+  if (body.startsWith(`${genitive} `)) return body;
+  // "Kaupunginvaltuusto" in running text is lower case; an acronym such as "HSY" stays.
+  const lower = /^\p{Lu}\p{Ll}/u.test(body) ? body[0]!.toLocaleLowerCase('fi') + body.slice(1) : body;
+  return `${genitive} ${lower}`;
+}
+
 /*
  * One formatter per locale, made once. An Intl formatter holds ICU memory
  * outside the JavaScript heap, and making a new one per call left the

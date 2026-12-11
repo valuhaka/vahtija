@@ -81,6 +81,11 @@
      "name": "base_url",
      "type": "text",
      "pk": false
+    },
+    {
+     "name": "genitive_fi",
+     "type": "text",
+     "pk": false
     }
    ]
   },

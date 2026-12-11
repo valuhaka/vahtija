@@ -41,3 +41,15 @@ test('the wellbeing services counties are found by their abbreviations', () => {
   const slugs = counties.regions.map((r) => r.slug).filter((s): s is string => Boolean(s));
   assert.deepEqual(Object.keys(ABBREVIATIONS).sort(), slugs.sort());
 });
+
+test('a municipality is found by its genitive and by its authorities, each name once', () => {
+  const tampere = { slug: 'tampere', name_fi: 'Tampere', name_sv: 'Tammerfors', genitive_fi: 'Tampereen' };
+  assert.deepEqual(regionNames(tampere, ['Kaupunginvaltuusto', 'Kaupunginhallitus', 'Kaupunginvaltuusto']), [
+    'Tampere',
+    'Tammerfors',
+    'Tampereen',
+    'Tampereen kaupunginvaltuusto',
+    'Tampereen kaupunginhallitus',
+  ]);
+  assert.deepEqual(regionNames({ ...tampere, genitive_fi: null }, ['Kaupunginvaltuusto']), ['Tampere', 'Tammerfors']);
+});

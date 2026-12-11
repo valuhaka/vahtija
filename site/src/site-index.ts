@@ -49,6 +49,8 @@ export interface SiteIndexData {
   /** The parties with a page. */
   parties: readonly Party[];
   people: readonly Person[];
+  /** Finnish body names by region slug, for the authorities' names ("Tampereen kaupunginvaltuusto"). */
+  bodies?: ReadonlyMap<string, readonly string[]>;
 }
 
 export interface SiteIndex {
@@ -70,7 +72,7 @@ export function siteIndex(locale: Locale, data: SiteIndexData): SiteIndex {
   ];
   const regions = data.regions.filter(regionHasOwnPage).map((r): SiteEntry => {
     const name = localisedName(r, locale);
-    return ['r', name, regionPath(locale, r.slug), '', aliasesOf(regionNames(r), name)];
+    return ['r', name, regionPath(locale, r.slug), '', aliasesOf(regionNames(r, data.bodies?.get(r.slug)), name)];
   });
   const parties = data.parties.map((p): SiteEntry => {
     const name = partyName(p, locale);

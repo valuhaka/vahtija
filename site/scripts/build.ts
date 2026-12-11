@@ -436,13 +436,20 @@ export async function build(): Promise<void> {
         countFiles(join(DIST, SEARCH_DIR)),
       )
     : Promise.resolve(0);
+  // Each region's bodies, for its authorities' names in the header search.
+  const bodiesBySlug = new Map<string, string[]>();
+  for (const m of data.meetings) {
+    const list = bodiesBySlug.get(m.organisation_slug) ?? [];
+    if (!list.includes(m.body_fi)) list.push(m.body_fi);
+    bodiesBySlug.set(m.organisation_slug, list);
+  }
   let pages = 0;
   for (const locale of LOCALES) {
     // The search page and the header search's list, in every language (src/render/search-page.ts, src/site-index.ts).
     await write(searchFile(locale), renderSearchPage(locale, landing));
     await write(
       siteIndexPath(locale).slice(1),
-      JSON.stringify(siteIndex(locale, { regions: data.regions, parties: listed.map((p) => p.party), people: data.people })),
+      JSON.stringify(siteIndex(locale, { regions: data.regions, parties: listed.map((p) => p.party), people: data.people, bodies: bodiesBySlug })),
     );
     pages += 1;
     // A language without data pages (DATA_LOCALES) has the front page, About and the 404 page only.
