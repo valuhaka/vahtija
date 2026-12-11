@@ -106,8 +106,7 @@ ${shareBox(locale, {
   live: { of: p.resultsOf, none: p.results, suffix: ` · ${t.site.name}` },
   citations: searchCitations(locale, absolute(path), new Date().toISOString().slice(0, 10)),
   citeFile: 'vahti-search',
-  embedUrl: absolute(searchEmbedPath(locale)),
-  embedHeight: SEARCH_EMBED_HEIGHT,
+  liveEmbed: { url: absolute(searchEmbedPath(locale)), height: SEARCH_EMBED_HEIGHT },
   downloads: [
     {
       label: p.results,

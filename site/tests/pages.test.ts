@@ -73,7 +73,9 @@ describe('pages rendered on request', () => {
   it('reads meeting and person addresses in every language', () => {
     assert.deepEqual(routeOf('/kokoukset/17/'), { kind: 'meeting', locale: 'fi', id: 17, slash: true });
     assert.deepEqual(routeOf('/sv/kokoukset/17'), { kind: 'meeting', locale: 'sv', id: 17, slash: false });
-    assert.deepEqual(routeOf('/en/edustajat/anna-virtanen/'), { kind: 'person', locale: 'en', slug: 'anna-virtanen', slash: true });
+    assert.deepEqual(routeOf('/en/edustajat/anna-virtanen/'), { kind: 'person', locale: 'en', slug: 'anna-virtanen', slash: true, embed: false });
+    assert.deepEqual(routeOf('/upota/edustajat/anna-virtanen/'), { kind: 'person', locale: 'fi', slug: 'anna-virtanen', slash: true, embed: true });
+    assert.equal(routeOf('/upota/kokoukset/12/'), null);
     assert.equal(routeOf('/kokoukset/'), null);
     assert.equal(routeOf('/kokoukset/abc/'), null);
     assert.equal(routeOf('/de/kokoukset/17/'), null);

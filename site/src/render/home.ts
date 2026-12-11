@@ -2,7 +2,9 @@ import { otherNames } from '../aliases.ts';
 import { formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import type { MeetingSummary, Overview, Region, VoteSummary } from '../db/index.ts';
 import { html, raw, type SafeHtml } from './html.ts';
-import { levelOf, type Level } from '../levels.ts';
+import { LEVEL_SEGMENT, levelOf, type Level } from '../levels.ts';
+import { shareBox } from './share.ts';
+import { councilShare } from './page-share.ts';
 import { layout, levelPath, meetingPath, regionPath } from './layout.ts';
 import { voteRows as voteRows_, voteTable } from './vote.ts';
 import { peek } from './card-table.ts';
@@ -470,7 +472,13 @@ ${peek(meetings, locale, { title: `${title}: ${t.meetings.heading}` })}
 </section>`
 }`;
 
+  // A council's page (a region's, or Eduskunta's level page) ends with its share box; "Report an error" is on top.
+  const council = scope.kind === 'region' ? scope.region.slug : level === 'parliament' ? LEVEL_SEGMENT.parliament : null;
+  const end = council !== null && html`<div class="page-end-tools">
+${shareBox(locale, councilShare(locale, council, title, voteRows.length))}
+</div>`;
   const scripts = [
+    ...(end ? ['share'] : []),
     ...(hasPicker ? ['region-select'] : []),
     ...(meetingRows.length > 0 || shownVotes.length > 0 ? ['table-sort', 'peek'] : []),
     ...(overview && level === 'municipality' ? ['county-map'] : []),
@@ -478,7 +486,8 @@ ${peek(meetings, locale, { title: `${title}: ${t.meetings.heading}` })}
   return layout({
     locale,
     title,
-    body,
+    body: end ? html`${body}
+<div class="container">${end}</div>` : body,
     scripts,
     description: (scope.kind === 'region' ? t.seo.region : t.seo.level).replace('{name}', title),
     section: level ?? undefined,
