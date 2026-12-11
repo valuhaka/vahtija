@@ -12,6 +12,7 @@ PROCESS := 'uv run vahti-process --data-dir "' + DATA_DIR + '"'
 VOTES := 'uv run vahti-votes --data-dir "' + DATA_DIR + '"'
 GYM := 'uv run vahti-gym --data-dir "' + DATA_DIR + '"'
 PEOPLE := 'uv run vahti-people --data-dir "' + DATA_DIR + '"'
+PARTIES := 'uv run vahti-parties --data-dir "' + DATA_DIR + '"'
 DBCLI := 'uv run vahti-db'
 SMOKE := 'uv run vahti-smoke'
 # A --backend or --model given after the command wins over these.

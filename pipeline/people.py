@@ -182,7 +182,9 @@ class PartyBook:
     that is written in a way it does not know; ``resolve_group`` (Eduskunta
     parliamentary groups, in any language) never does."""
 
-    def __init__(self, db: Connection, path: Path = PARTIES_YAML) -> None:
+    def __init__(
+        self, db: Connection, path: Path = PARTIES_YAML, fixes: Path | None = None
+    ) -> None:
         self.db = db
         self.by_alias: dict[str, int] = {}
         # (folded words, party id): names that identify a party inside a longer
@@ -223,6 +225,11 @@ class PartyBook:
         self.keywords.sort(key=lambda kw: -len(kw[0]))
         for row in db.execute("SELECT id, slug FROM party WHERE kind <> 'local'"):
             self.by_alias.setdefault(party_alias(row[1]), row[0])
+        # Hand-made fixes last, so their names and aliases win
+        # (pipeline/config/party_fixes.yaml, just parties).
+        from . import party_fixes
+
+        self.fixes = party_fixes.apply(self, fixes or party_fixes.PARTY_FIXES_YAML)
 
     def _upsert(self, slug, name_fi, name_sv, name_en, abbr_fi, abbr_sv) -> int:
         return self.db.execute(
