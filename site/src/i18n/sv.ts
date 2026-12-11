@@ -70,9 +70,10 @@ export const sv: Dictionary = {
     },
   },
   home: {
-    title: 'Hur röstar dina beslutsfattare?',
+    title: 'Hur röstar dina representanter?',
   },
   landing: {
+    example: 'Slumpa en exempelsökning',
     peopleImage: 'Riksdagens platser efter parti',
     getData: 'Ladda ner data',
   },

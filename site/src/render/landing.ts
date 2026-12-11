@@ -9,8 +9,8 @@ export type LandingData = SearchData;
 /**
  * The front page: one big search bar (src/render/search.ts) in the middle
  * of the window, and under it a row of text links to the levels, parties,
- * people and the open data. The question stays as the page's heading for
- * screen readers and search engines, not shown.
+ * people and the open data. Above the bar the mascot asks the page's
+ * question in a speech bubble.
  */
 export function renderLanding(locale: Locale, data: LandingData = {}): string {
   const t = getDictionary(locale);
@@ -23,7 +23,10 @@ export function renderLanding(locale: Locale, data: LandingData = {}): string {
     { href: `${aboutPath(locale)}#open-data`, title: t.landing.getData },
   ];
   const body = html`<section class="page-head home-head" aria-labelledby="hero-heading">
-<h1 id="hero-heading" class="sr-only">${t.home.title}</h1>
+<div class="home-cta">
+<img class="home-mascot" src="/assets/logo.svg" alt="" width="96" height="96">
+<h1 id="hero-heading" class="home-bubble">${t.home.title}</h1>
+</div>
 ${searchBox(locale, data)}
 <a class="peek-toggle show-all-votes" href="${searchPath(locale)}">${t.search.showAllVotes}</a>
 </section>

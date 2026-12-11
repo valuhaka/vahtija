@@ -318,7 +318,7 @@ describe('layout', () => {
 
   it('has link preview tags with absolute URLs and the levels image', () => {
     const page = renderLanding('sv');
-    assert.match(page, /<meta property="og:title" content="Hur röstar dina beslutsfattare\? · Vahti">/);
+    assert.match(page, /<meta property="og:title" content="Hur röstar dina representanter\? · Vahti">/);
     assert.ok(page.includes(`<meta property="og:url" content="${SITE_ORIGIN}/sv/">`));
     assert.ok(page.includes(`<meta property="og:image" content="${SITE_ORIGIN}/assets/og/levels.png">`));
     assert.match(page, /<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">/);
@@ -343,7 +343,7 @@ describe('hero and regions', () => {
 
   it('has no breadcrumbs on the front page, where the name links home', () => {
     const page = renderLanding('fi');
-    assert.match(page, /<h1 id="hero-heading" class="sr-only">Miten päättäjäsi äänestävät\?<\/h1>/);
+    assert.match(page, /<h1 id="hero-heading" class="home-bubble">Miten edustajasi äänestävät\?<\/h1>/);
     // The name links home; the menu has no separate front page entry.
     assert.match(page, /<a class="brand" href="\/"><img class="brand-logo" src="\/assets\/logo\.svg" alt="" width="40" height="40"><span class="brand-name">Vahti<\/span><\/a>/);
     assert.doesNotMatch(page, />Etusivu</);

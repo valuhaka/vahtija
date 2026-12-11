@@ -202,9 +202,9 @@ describe('search box on the front page', () => {
   for (const locale of LOCALES) {
     it(`is the bar and its card, with the script and its strings (${locale})`, () => {
       const page = renderLanding(locale, { parties: [], regions: [pirha], years: ['2025'] });
-      // The question stays as the page's heading, for screen readers only.
-      assert.match(page, /<h1 id="hero-heading" class="sr-only">/);
-      assert.match(page, /<form class="search-bar" role="search"[^>]*data-search-bar>/);
+      // The mascot asks the page's question in a speech bubble.
+      assert.match(page, /<h1 id="hero-heading" class="home-bubble">/);
+      assert.match(page, /<form class="search-bar" role="search"[^>]*data-search-bar data-examples="[^"]+">/);
       assert.match(page, /<dialog class="search-card"[^>]*data-search-card>/);
       assert.match(page, /<input class="search-query" type="search" name="q"/);
       // The card's box is a form to the search page, where Enter goes on a phone.
@@ -213,7 +213,7 @@ describe('search box on the front page', () => {
       // The helper bar: field, term, operator.
       assert.match(page, /<form class="search-row search-builder" data-search-builder>\n<select name="field"[^]*<input type="text" name="term"[^]*<select name="op"/);
       for (const key of ['title', 'party', 'yes', 'date']) assert.match(page, new RegExp(`data-sort-key="${key}"`));
-      assert.doesNotMatch(page, /data-search-example|search-examples/);
+      assert.match(page, /<button type="button" class="search-dice"[^>]*data-search-dice>/);
       assert.match(page, /<script type="module" src="\/assets\/search.js">/);
       const json = page.match(/<script type="application\/json" id="search-strings">(.*?)<\/script>/s);
       assert.ok(json);

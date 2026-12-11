@@ -147,6 +147,50 @@ if (bar && card && strings) {
   });
   q<HTMLButtonElement>('[data-search-close]').addEventListener('click', () => card.close());
 
+  // --- Examples -----------------------------------------------------------------
+  // The dice runs a random example; the bar's placeholder types them out in turn.
+  const examples: string[] = JSON.parse(bar.dataset.examples ?? '[]');
+  const dice = bar.querySelector<HTMLButtonElement>('[data-search-dice]');
+  let last = -1;
+  dice?.addEventListener('click', () => {
+    if (!examples.length) return;
+    let i = Math.floor(Math.random() * examples.length);
+    if (examples.length > 1 && i === last) i = (i + 1) % examples.length;
+    last = i;
+    dice.classList.remove('rolling');
+    void dice.offsetWidth;
+    dice.classList.add('rolling');
+    input.value = examples[i]!;
+    open();
+  });
+
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (examples.length && !still) {
+    const resting = barInput.placeholder;
+    let n = 0;
+    let shown = 0;
+    let wait = 0;
+    const tick = () => {
+      const word = examples[n % examples.length]!;
+      if (barInput.value || card.open) {
+        barInput.placeholder = resting;
+      } else if (wait > 0) {
+        wait--;
+      } else if (shown < word.length) {
+        shown++;
+        barInput.placeholder = word.slice(0, shown);
+        if (shown === word.length) wait = 22;
+      } else {
+        barInput.placeholder = resting;
+        shown = 0;
+        n++;
+        wait = 14;
+      }
+    };
+    wait = 14;
+    window.setInterval(tick, 90);
+  }
+
   // A link with ?q= opens the card on its search.
   const start = new URLSearchParams(location.search).get('q');
   if (start) {
