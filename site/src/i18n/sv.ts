@@ -531,6 +531,7 @@ export const sv: Dictionary = {
     boardAlso: 'I styrelsen också',
     notCollected: 'Den här kommunens möten samlas inte in ännu. Ledamöterna kommer från resultatet av kommunalvalet 2025.',
     history: 'Mandat per val',
+    peak: 'högst',
     formerParties: 'Tidigare partier',
     historySources: 'Källor',
     sources: 'Källor: Riksdagens öppna data (placering), Statistikcentralen (områdes- och kommungränser, CC BY 4.0) och justitieministeriet (välfärdsområdes- och kommunalvalet 2025).',
