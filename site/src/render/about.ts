@@ -5,6 +5,7 @@ import type { Coverage } from '../coverage.ts';
 import { coverageFigure } from './coverage.ts';
 import type { Inventory } from '../inventory.ts';
 import { inventorySection } from './inventory.ts';
+import type { SchemaFile } from './schema-figure.ts';
 import { html, raw, type SafeHtml } from './html.ts';
 import { REPOSITORY, aboutPath, layout, regionPath } from './layout.ts';
 
@@ -21,6 +22,8 @@ export interface AboutData {
   coverage?: Coverage | null;
   /** The record types, counts and sizes under the timeline (src/inventory.ts); null or absent without data. */
   inventory?: Inventory | null;
+  /** The database's tables for the diagram, from data/schema.json (`just site figures`); null or absent without it. */
+  schema?: SchemaFile | null;
   /** URL of the author's photo as a local thumbnail; the full photo on the author's site when absent. */
   authorPhoto?: string;
 }
@@ -197,7 +200,7 @@ ${
 <p>${a.coverageIntro.replace('{date}', formatDate(data.coverage.asOf, locale))}</p>
 </div>
 ${coverageFigure(data.coverage, locale)}
-${data.inventory && inventorySection(data.inventory, data.dumps, locale)}
+${data.inventory && inventorySection(data.inventory, data.dumps, locale, data.schema)}
 `
 }<div class="prose">
 <h3 id="data-sources">${a.sourcesHeading}</h3>

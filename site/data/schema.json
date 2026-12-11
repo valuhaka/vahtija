@@ -1,0 +1,1348 @@
+{
+ "groups": [
+  {
+   "title": "Meetings and documents",
+   "tables": [
+    "organisation",
+    "body",
+    "meeting",
+    "document",
+    "missing_file"
+   ]
+  },
+  {
+   "title": "Agenda items and votes",
+   "tables": [
+    "agenda_item",
+    "extraction",
+    "attachment_text",
+    "vote",
+    "vote_extraction",
+    "roster",
+    "roster_member",
+    "ballot"
+   ]
+  },
+  {
+   "title": "People and parties",
+   "tables": [
+    "person",
+    "person_name",
+    "person_identifier",
+    "person_link",
+    "party",
+    "party_membership",
+    "membership"
+   ]
+  },
+  {
+   "title": "Bookkeeping",
+   "tables": [
+    "run_log",
+    "llm_cache"
+   ]
+  }
+ ],
+ "tables": {
+  "organisation": {
+   "view": false,
+   "columns": [
+    {
+     "name": "id",
+     "type": "integer",
+     "pk": true
+    },
+    {
+     "name": "slug",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "name_fi",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "name_sv",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "kind",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "platform",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "base_url",
+     "type": "text",
+     "pk": false
+    }
+   ]
+  },
+  "body": {
+   "view": false,
+   "columns": [
+    {
+     "name": "id",
+     "type": "integer",
+     "pk": true
+    },
+    {
+     "name": "organisation_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "organisation",
+     "declared": true
+    },
+    {
+     "name": "name_fi",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "name_sv",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "kind",
+     "type": "text",
+     "pk": false
+    }
+   ]
+  },
+  "meeting": {
+   "view": false,
+   "columns": [
+    {
+     "name": "id",
+     "type": "integer",
+     "pk": true
+    },
+    {
+     "name": "body_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "body",
+     "declared": true
+    },
+    {
+     "name": "held_on",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "source_url",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "listed_status",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "collected_status",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "collected_at",
+     "type": "text",
+     "pk": false
+    }
+   ]
+  },
+  "document": {
+   "view": false,
+   "columns": [
+    {
+     "name": "id",
+     "type": "integer",
+     "pk": true
+    },
+    {
+     "name": "meeting_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "meeting",
+     "declared": true
+    },
+    {
+     "name": "kind",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "source_url",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "title",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "section_no",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "content_type",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "filename",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "r2_key",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "sha256",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "fetched_at",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "extracted_at",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "bytes",
+     "type": "integer",
+     "pk": false
+    }
+   ]
+  },
+  "missing_file": {
+   "view": false,
+   "columns": [
+    {
+     "name": "id",
+     "type": "integer",
+     "pk": true
+    },
+    {
+     "name": "meeting_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "meeting",
+     "declared": true
+    },
+    {
+     "name": "kind",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "source_url",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "title",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "http_status",
+     "type": "integer",
+     "pk": false
+    },
+    {
+     "name": "first_seen",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "last_seen",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "gave_up_at",
+     "type": "text",
+     "pk": false
+    }
+   ]
+  },
+  "agenda_item": {
+   "view": false,
+   "columns": [
+    {
+     "name": "id",
+     "type": "integer",
+     "pk": true
+    },
+    {
+     "name": "meeting_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "meeting",
+     "declared": true
+    },
+    {
+     "name": "section_no",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "title",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "text",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "text_z",
+     "type": "blob",
+     "pk": false
+    },
+    {
+     "name": "document_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "document",
+     "declared": true
+    },
+    {
+     "name": "source",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "minutes_document_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "document",
+     "declared": true
+    },
+    {
+     "name": "minutes_page",
+     "type": "integer",
+     "pk": false
+    },
+    {
+     "name": "vote_candidate",
+     "type": "integer",
+     "pk": false
+    },
+    {
+     "name": "vote_terms",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "vote_attachment_ids",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "updated_at",
+     "type": "text",
+     "pk": false
+    }
+   ]
+  },
+  "extraction": {
+   "view": false,
+   "columns": [
+    {
+     "name": "document_id",
+     "type": "integer",
+     "pk": true,
+     "ref": "document",
+     "declared": true
+    },
+    {
+     "name": "status",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "method",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "pages",
+     "type": "integer",
+     "pk": false
+    },
+    {
+     "name": "chars",
+     "type": "integer",
+     "pk": false
+    },
+    {
+     "name": "error",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "extracted_at",
+     "type": "text",
+     "pk": false
+    }
+   ]
+  },
+  "attachment_text": {
+   "view": false,
+   "columns": [
+    {
+     "name": "document_id",
+     "type": "integer",
+     "pk": true,
+     "ref": "document",
+     "declared": true
+    },
+    {
+     "name": "pages_z",
+     "type": "blob",
+     "pk": false
+    }
+   ]
+  },
+  "vote": {
+   "view": false,
+   "columns": [
+    {
+     "name": "id",
+     "type": "integer",
+     "pk": true
+    },
+    {
+     "name": "agenda_item_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "agenda_item",
+     "declared": true
+    },
+    {
+     "name": "seq",
+     "type": "integer",
+     "pk": false
+    },
+    {
+     "name": "question",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "yes_means",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "no_means",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "stated_yes",
+     "type": "integer",
+     "pk": false
+    },
+    {
+     "name": "stated_no",
+     "type": "integer",
+     "pk": false
+    },
+    {
+     "name": "stated_blank",
+     "type": "integer",
+     "pk": false
+    },
+    {
+     "name": "stated_absent",
+     "type": "integer",
+     "pk": false
+    },
+    {
+     "name": "stated_total",
+     "type": "integer",
+     "pk": false
+    },
+    {
+     "name": "status",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "problems",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "extracted_by",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "source_url",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "source_page",
+     "type": "integer",
+     "pk": false
+    },
+    {
+     "name": "source_quote",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "external_id",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "created_at",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "updated_at",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "roster_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "roster",
+     "declared": true
+    },
+    {
+     "name": "choices",
+     "type": "blob",
+     "pk": false
+    },
+    {
+     "name": "uuid",
+     "type": "text",
+     "pk": false
+    }
+   ]
+  },
+  "vote_extraction": {
+   "view": false,
+   "columns": [
+    {
+     "name": "agenda_item_id",
+     "type": "integer",
+     "pk": true,
+     "ref": "agenda_item",
+     "declared": true
+    },
+    {
+     "name": "status",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "votes",
+     "type": "integer",
+     "pk": false
+    },
+    {
+     "name": "input_sha256",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "input_document_ids",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "input_chars",
+     "type": "integer",
+     "pk": false
+    },
+    {
+     "name": "backend",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "model",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "prompt_version",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "cache_key",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "from_cache",
+     "type": "integer",
+     "pk": false
+    },
+    {
+     "name": "error",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "extracted_at",
+     "type": "text",
+     "pk": false
+    }
+   ]
+  },
+  "roster": {
+   "view": false,
+   "columns": [
+    {
+     "name": "id",
+     "type": "integer",
+     "pk": true
+    },
+    {
+     "name": "body_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "body",
+     "declared": true
+    },
+    {
+     "name": "key",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "pk": false
+    }
+   ]
+  },
+  "roster_member": {
+   "view": false,
+   "columns": [
+    {
+     "name": "roster_id",
+     "type": "integer",
+     "pk": true,
+     "ref": "roster",
+     "declared": true
+    },
+    {
+     "name": "position",
+     "type": "integer",
+     "pk": true
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "party",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "person_external_id",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "person_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "person",
+     "declared": false
+    },
+    {
+     "name": "match",
+     "type": "text",
+     "pk": false
+    }
+   ]
+  },
+  "ballot": {
+   "view": true,
+   "columns": [
+    {
+     "name": "vote_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "vote",
+     "declared": false
+    },
+    {
+     "name": "position",
+     "type": "integer",
+     "pk": false
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "party",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "person_external_id",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "person_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "person",
+     "declared": false
+    },
+    {
+     "name": "match",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "choice",
+     "type": "any",
+     "pk": false
+    }
+   ]
+  },
+  "person": {
+   "view": false,
+   "columns": [
+    {
+     "name": "id",
+     "type": "integer",
+     "pk": true
+    },
+    {
+     "name": "uuid",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "slug",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "given_names",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "calling_name",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "family_name",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "display_name",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "sort_key",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "birth_date",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "birth_place",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "home_municipality",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "profession",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "party_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "party",
+     "declared": true
+    },
+    {
+     "name": "source",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "created_at",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "updated_at",
+     "type": "text",
+     "pk": false
+    }
+   ]
+  },
+  "person_name": {
+   "view": false,
+   "columns": [
+    {
+     "name": "person_id",
+     "type": "integer",
+     "pk": true,
+     "ref": "person",
+     "declared": true
+    },
+    {
+     "name": "name_key",
+     "type": "text",
+     "pk": true
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "kind",
+     "type": "text",
+     "pk": false
+    }
+   ]
+  },
+  "person_identifier": {
+   "view": false,
+   "columns": [
+    {
+     "name": "person_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "person",
+     "declared": true
+    },
+    {
+     "name": "scheme",
+     "type": "text",
+     "pk": true
+    },
+    {
+     "name": "value",
+     "type": "text",
+     "pk": true
+    }
+   ]
+  },
+  "person_link": {
+   "view": false,
+   "columns": [
+    {
+     "name": "id",
+     "type": "integer",
+     "pk": true
+    },
+    {
+     "name": "person_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "person",
+     "declared": true
+    },
+    {
+     "name": "kind",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "url",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "label",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "source",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "checked_on",
+     "type": "text",
+     "pk": false
+    }
+   ]
+  },
+  "party": {
+   "view": false,
+   "columns": [
+    {
+     "name": "id",
+     "type": "integer",
+     "pk": true
+    },
+    {
+     "name": "slug",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "name_fi",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "name_sv",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "name_en",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "abbreviation_fi",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "abbreviation_sv",
+     "type": "text",
+     "pk": false
+    }
+   ]
+  },
+  "party_membership": {
+   "view": false,
+   "columns": [
+    {
+     "name": "id",
+     "type": "integer",
+     "pk": true
+    },
+    {
+     "name": "person_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "person",
+     "declared": true
+    },
+    {
+     "name": "party_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "party",
+     "declared": true
+    },
+    {
+     "name": "group_name",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "group_name_sv",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "group_name_en",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "starts_on",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "ends_on",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "source",
+     "type": "text",
+     "pk": false
+    }
+   ]
+  },
+  "membership": {
+   "view": false,
+   "columns": [
+    {
+     "name": "id",
+     "type": "integer",
+     "pk": true
+    },
+    {
+     "name": "person_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "person",
+     "declared": true
+    },
+    {
+     "name": "organisation_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "organisation",
+     "declared": true
+    },
+    {
+     "name": "organisation_kind",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "organisation_fi",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "organisation_sv",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "body_fi",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "body_sv",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "role",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "title",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "constituency_fi",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "constituency_sv",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "party_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "party",
+     "declared": true
+    },
+    {
+     "name": "starts_on",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "ends_on",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "source",
+     "type": "text",
+     "pk": false
+    }
+   ]
+  },
+  "run_log": {
+   "view": false,
+   "columns": [
+    {
+     "name": "id",
+     "type": "integer",
+     "pk": true
+    },
+    {
+     "name": "started_at",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "finished_at",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "source",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "fetched",
+     "type": "integer",
+     "pk": false
+    },
+    {
+     "name": "parsed",
+     "type": "integer",
+     "pk": false
+    },
+    {
+     "name": "failed",
+     "type": "integer",
+     "pk": false
+    },
+    {
+     "name": "error",
+     "type": "text",
+     "pk": false
+    }
+   ]
+  },
+  "llm_cache": {
+   "view": false,
+   "columns": [
+    {
+     "name": "key",
+     "type": "text",
+     "pk": true
+    },
+    {
+     "name": "backend",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "prompt_version",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "prompt_sha256",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "response",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "duration_s",
+     "type": "real",
+     "pk": false
+    },
+    {
+     "name": "created_at",
+     "type": "text",
+     "pk": false
+    }
+   ]
+  }
+ },
+ "links": [
+  {
+   "from": "body",
+   "to": "organisation",
+   "column": "organisation_id",
+   "declared": true
+  },
+  {
+   "from": "meeting",
+   "to": "body",
+   "column": "body_id",
+   "declared": true
+  },
+  {
+   "from": "document",
+   "to": "meeting",
+   "column": "meeting_id",
+   "declared": true
+  },
+  {
+   "from": "missing_file",
+   "to": "meeting",
+   "column": "meeting_id",
+   "declared": true
+  },
+  {
+   "from": "agenda_item",
+   "to": "meeting",
+   "column": "meeting_id",
+   "declared": true
+  },
+  {
+   "from": "agenda_item",
+   "to": "document",
+   "column": "document_id",
+   "declared": true
+  },
+  {
+   "from": "agenda_item",
+   "to": "document",
+   "column": "minutes_document_id",
+   "declared": true
+  },
+  {
+   "from": "extraction",
+   "to": "document",
+   "column": "document_id",
+   "declared": true
+  },
+  {
+   "from": "attachment_text",
+   "to": "document",
+   "column": "document_id",
+   "declared": true
+  },
+  {
+   "from": "vote",
+   "to": "agenda_item",
+   "column": "agenda_item_id",
+   "declared": true
+  },
+  {
+   "from": "vote",
+   "to": "roster",
+   "column": "roster_id",
+   "declared": true
+  },
+  {
+   "from": "vote_extraction",
+   "to": "agenda_item",
+   "column": "agenda_item_id",
+   "declared": true
+  },
+  {
+   "from": "roster",
+   "to": "body",
+   "column": "body_id",
+   "declared": true
+  },
+  {
+   "from": "roster_member",
+   "to": "roster",
+   "column": "roster_id",
+   "declared": true
+  },
+  {
+   "from": "roster_member",
+   "to": "person",
+   "column": "person_id",
+   "declared": false
+  },
+  {
+   "from": "ballot",
+   "to": "vote",
+   "column": "vote_id",
+   "declared": false
+  },
+  {
+   "from": "ballot",
+   "to": "person",
+   "column": "person_id",
+   "declared": false
+  },
+  {
+   "from": "person",
+   "to": "party",
+   "column": "party_id",
+   "declared": true
+  },
+  {
+   "from": "person_name",
+   "to": "person",
+   "column": "person_id",
+   "declared": true
+  },
+  {
+   "from": "person_identifier",
+   "to": "person",
+   "column": "person_id",
+   "declared": true
+  },
+  {
+   "from": "person_link",
+   "to": "person",
+   "column": "person_id",
+   "declared": true
+  },
+  {
+   "from": "party_membership",
+   "to": "person",
+   "column": "person_id",
+   "declared": true
+  },
+  {
+   "from": "party_membership",
+   "to": "party",
+   "column": "party_id",
+   "declared": true
+  },
+  {
+   "from": "membership",
+   "to": "person",
+   "column": "person_id",
+   "declared": true
+  },
+  {
+   "from": "membership",
+   "to": "organisation",
+   "column": "organisation_id",
+   "declared": true
+  },
+  {
+   "from": "membership",
+   "to": "party",
+   "column": "party_id",
+   "declared": true
+  }
+ ]
+}

@@ -38,6 +38,11 @@ preview: build
 images:
     cd site && node --disable-warning=ExperimentalWarning scripts/images.ts
 
+# Remake every committed figure: the database diagram (docs/schema.md, data/schema.json), then the seat figures' data (commit them)
+figures:
+    {{ DBCLI }} schema
+    cd site && node --disable-warning=ExperimentalWarning scripts/figures-data.ts
+
 # Refresh Eduskunta's seating and the county map for the Parties page into site/data/ (commit them)
 figures-data:
     cd site && node --disable-warning=ExperimentalWarning scripts/figures-data.ts

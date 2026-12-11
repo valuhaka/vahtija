@@ -129,7 +129,7 @@ export const fi = {
     inventory: {
       structureHeading: 'Mitä tietoja on ja miten ne liittyvät toisiinsa',
       structureIntro:
-        'Jokainen laatikko on yksi tietuetyyppi, ja luku kertoo, montako niitä on tietokannassa. Nuoli kulkee kokonaisuudesta sen osiin: toimielin kokoontuu, kokouksesta on tiedostoja, tiedostojen teksti jaetaan asiakohtiin ja niin edelleen.',
+        'Tietokannan kaikki taulut, kukin niiden taulujen alla, joihin se viittaa. Avaimet ja viittaukset ovat omilla riveillään, ja taulun muut sarakkeet on lueteltu niiden alla. Katkoviiva on yhteys, jonka koodi tekee ilman tietokannan rajoitetta. Taulun nimen vieressä oleva luku kertoo, montako riviä siinä on.',
       nodes: {
         regions: { name: 'Alueet', tip: 'Eduskunta, hyvinvointialue tai kunta' },
         bodies: { name: 'Toimielimet', tip: 'Täysistunto, valtuusto tai hallitus' },
@@ -140,13 +140,6 @@ export const fi = {
         ballots: { name: 'Nimetyt äänet', tip: 'Yhden edustajan ääni yhdessä äänestyksessä' },
         people: { name: 'Edustajat', tip: 'Kansanedustajat ja valtuutetut' },
         parties: { name: 'Puolueet', tip: 'Puolue tai valitsijayhdistys' },
-      },
-      notes: {
-        regions: '{n} tasoa',
-        meetings: '{first}–{last}',
-        files: '{size}',
-        items: '{n} äänestysehdokasta',
-        votes: '{n} nimetyin äänin',
       },
       amountsHeading: 'Paljonko kutakin on',
       amountsIntro: 'Tietueet toimielimittäin. Tiedostot on jaettu lajeittain ja asiakohdat sen mukaan, mistä ne on luettu. Palkki näyttää rivin suurimpaan verrattuna.',
