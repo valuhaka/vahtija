@@ -47,6 +47,7 @@ roster). ``vahti-people`` (pipeline/people_cli.py) runs them.
 from __future__ import annotations
 
 import datetime as dt
+import json
 import logging
 import re
 import unicodedata
@@ -62,7 +63,7 @@ import yaml
 
 from . import rosters
 from .db import Connection
-from .votes import clean_ballot_name
+from .votes import clean_ballot_name, is_name
 
 log = logging.getLogger(__name__)
 
@@ -638,6 +639,8 @@ def link_council_ballots(db: Connection, parties: PartyBook) -> dict[str, int]:
         lambda: defaultdict(lambda: defaultdict(list))
     )
     for roster_id, position, name, party, org_id, slug in rows:
+        if not name_key(name):  # "-": no person to find or make
+            continue
         by_org[(org_id, slug)][name_key(name)][name].append(((roster_id, position), party))
     givens = known_given_names(db) if by_org else set()
     counts: dict[str, int] = defaultdict(int)
@@ -1034,6 +1037,73 @@ def clean_role_names(db: Connection) -> dict[str, int]:
     return {"ballot_names_cleaned": fixed} if fixed else {}
 
 
+_TALLY_PROBLEM = ("count_mismatch:", "empty_name")
+
+
+def drop_nameless_ballots(db: Connection) -> dict[str, int]:
+    """Take out council ballots whose printed name has no letters ("-", which
+    CloudNC prints under an empty choice group) and recheck the counts of
+    their votes. Votes stored before extraction skipped such names need this
+    once; afterwards it finds nothing. The person made from "-" is then
+    unused and ``drop_unused`` deletes it. Does not commit."""
+    bad = sorted(
+        {
+            r[0]
+            for r in db.execute(
+                "SELECT roster_id, name FROM roster_member WHERE person_external_id IS NULL"
+            ).fetchall()
+            if not is_name(r[1])
+        }
+    )
+    if not bad:
+        return {}
+    marks = ",".join("?" * len(bad))
+    votes = db.execute(f"SELECT id FROM vote WHERE roster_id IN ({marks})", bad).fetchall()
+    fixed = 0
+    for (vote_id,) in votes:
+        ballots = db.execute(
+            "SELECT name, party, person_external_id, choice, person_id, match FROM ballot"
+            " WHERE vote_id = ? ORDER BY position",
+            (vote_id,),
+        ).fetchall()
+        # A person picked at extraction is part of the roster; one linked by
+        # name is linked again by link_council_ballots.
+        kept = [
+            (b[0], b[1], b[2], b[3], b[4] if b[5] == "roster" else None)
+            for b in ballots
+            if is_name(b[0])
+        ]
+        if len(kept) == len(ballots):
+            continue
+        rosters.save_ballots(db, vote_id, kept)
+        fixed += 1
+        status, raw, *stated = db.execute(
+            "SELECT status, problems, stated_yes, stated_no, stated_blank, stated_absent"
+            " FROM vote WHERE id = ?",
+            (vote_id,),
+        ).fetchone()
+        problems = [p for p in json.loads(raw or "[]") if not p.startswith(_TALLY_PROBLEM)]
+        if kept:
+            tally = dict.fromkeys(rosters.CHOICES, 0)
+            for b in kept:
+                tally[b[3]] += 1
+            problems += [
+                f"count_mismatch: {c} stated {n}, ballots tally {tally[c]}"
+                for c, n in zip(rosters.CHOICES, stated, strict=True)
+                if n is not None and n != tally[c]
+            ]
+        if status == "needs_review" and not problems:
+            status = "valid"
+        db.execute(
+            "UPDATE vote SET status = ?, problems = ? WHERE id = ?",
+            (status, json.dumps(problems, ensure_ascii=False), vote_id),
+        )
+    if not fixed:
+        return {}
+    pruned = rosters.prune(db)
+    return {"nameless_ballots_votes": fixed, "rosters_pruned": pruned}
+
+
 def drop_unused(db: Connection) -> dict[str, int]:
     """Delete people first seen in minutes (source 'ballot') that no ballot
     points to any more, e.g. "puheenjohtaja Laiho" after the role was taken
@@ -1068,6 +1138,7 @@ def update(db: Connection) -> dict[str, int]:
         stats["rosters_pruned"] = pruned
     for part in (
         clean_role_names(db),
+        drop_nameless_ballots(db),
         link_eduskunta_ballots(db, parties),
         learn_picked_names(db),
         link_council_ballots(db, parties),
