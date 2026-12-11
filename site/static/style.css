@@ -4165,6 +4165,9 @@ main > .person-hero {
 .meeting-table tr.vote-row .idx {
   color: var(--muted);
 }
+.meeting-table tr.vote-row td.vote-name > a {
+  font-weight: 500;
+}
 .meeting-table tr.vote-row td.vote-name {
   padding-left: 22px;
   box-shadow: inset 4px 0 0 var(--rule-strong);
