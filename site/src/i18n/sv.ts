@@ -378,6 +378,7 @@ export const sv: Dictionary = {
     viewBallots: 'Alla röster',
     ballots: 'Namngivna röster',
     whole: 'Hela omröstningen',
+    wholeMeeting: 'Hela sammanträdet',
     all: 'Hela materialet',
     openData: 'Öppna data',
     vote: 'omröstning',

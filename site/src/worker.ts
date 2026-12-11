@@ -15,9 +15,9 @@
  */
 import { handleReport, type ReportEnv } from './report-worker.ts';
 import { pausedRedirectOf } from './render/layout.ts';
-import { renderMeeting, type MeetingData } from './render/meeting.ts';
+import { meetingSeats, renderMeeting, type MeetingData, type OrganisationSeats } from './render/meeting.ts';
 import { renderPerson, type PersonData } from './render/person.ts';
-import { routeOf, shardFileOf, shardKeyOf, type PageRoute } from './pages.ts';
+import { routeOf, seatsShardFile, shardFileOf, shardKeyOf, type PageRoute } from './pages.ts';
 import { renderVoteEmbed, renderVotePage, type VoteData } from './render/vote-page.ts';
 import { HSTS, SITE_ORIGIN, redirectOf, voteEmbedPath, votePath } from './render/layout.ts';
 import { SITE_HOST } from './origin.ts';
@@ -84,6 +84,14 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
   return json(404, JSON.stringify({ error: 'not found', index: `${url.origin}${API_PREFIX}/index.json` }));
 }
 
+/** A meeting's input with the seats of the body that met, from its organisation's file. */
+async function withSeats(env: Env, origin: string, input: MeetingData): Promise<MeetingData> {
+  if (input.seats) return input;
+  const org = (await loadShard(env, origin, seatsShardFile(input.meeting.organisation_slug))) as OrganisationSeats | null;
+  const seats = meetingSeats(input.meeting, org);
+  return seats ? { ...input, seats } : input;
+}
+
 function renderRoute(route: PageRoute, input: unknown, url: URL): string {
   if (route.kind === 'vote' && route.embed) return renderVoteEmbed(route.locale, input as VoteData, url.searchParams.get('v'));
   if (route.kind === 'vote') return renderVotePage(route.locale, input as VoteData);
@@ -123,7 +131,12 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       }
       // The same trailing-slash rule as the static pages (wrangler.jsonc).
       if (!route.slash) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 307);
-      const body = renderRoute(route, input, url);
+      // A meeting page's corner shows its body's seats, kept once per organisation.
+      const page =
+        route.kind === 'meeting'
+          ? await withSeats(env, url.origin, input as MeetingData)
+          : input;
+      const body = renderRoute(route, page, url);
       return new Response(request.method === 'HEAD' ? null : body, {
         headers: {
           'content-type': 'text/html; charset=utf-8',

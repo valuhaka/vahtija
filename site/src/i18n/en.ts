@@ -379,6 +379,7 @@ export const en: Dictionary = {
     viewBallots: 'Every vote',
     ballots: 'Named votes',
     whole: 'The whole vote',
+    wholeMeeting: 'The whole meeting',
     all: 'All the data',
     openData: 'Open data',
     vote: 'vote',

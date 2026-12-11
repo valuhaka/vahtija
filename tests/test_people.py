@@ -946,3 +946,35 @@ def test_seat_span_from_constituencies_and_groups_when_no_term():
     assert _span_of(closed) == Span(None, "2015-04-22", "2023-04-04")
     still = [*closed, Span("kesk", "2023-04-05", None)]
     assert _span_of(still) == Span(None, "2015-04-22", None)
+
+
+def test_people_who_stood_but_hold_no_seat_take_their_candidacy_party(tmp_path):
+    from pipeline import elections
+
+    # A board member who was a candidate but was not elected, and a namesake
+    # pair that cannot be told apart.
+    index = council_index(
+        tmp_path,
+        [("2025-11-03", [("Kalle Niemi", None, "yes"), ("Ville Ojala", None, "no")])],
+    )
+    db = index.db
+    people.update(db)
+    lines = [
+        result_line("08", "R", "41", "Aino", "Mäkelä", "SDP", "1"),
+        result_line("08", "R", "56", "Kalle", "Niemi", "PS", "3"),
+        result_line("08", "R", "57", "Ville", "Ojala", "VAS", "3"),
+        result_line("08", "R", "58", "Ville", "Ojala", "KOK", "3"),
+    ]
+    data = "\n".join(lines).encode("iso-8859-1")
+    stats = elections.import_results(index, data)
+    assert stats["candidate_parties"] == 1
+    assert elections.import_results(index, data)["candidate_parties"] == 1  # idempotent
+    people.update(db)
+    rows = db.execute(
+        "SELECT p.display_name, pa.slug FROM person p LEFT JOIN party pa ON pa.id = p.party_id"
+        " ORDER BY 1"
+    ).fetchall()
+    assert [tuple(r) for r in rows] == [
+        ("Aino Mäkelä", "sd"), ("Kalle Niemi", "ps"), ("Ville Ojala", None),
+    ]  # fmt: skip
+    index.close()

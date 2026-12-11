@@ -11,7 +11,7 @@ import { html } from '../src/render/html.ts';
 import { MAX_VOTES, renderHome, renderVoteRest } from '../src/render/home.ts';
 import { renderLanding } from '../src/render/landing.ts';
 import { aboutPath, RESERVED_SEGMENTS, SITE_ORIGIN } from '../src/render/layout.ts';
-import { renderMeeting } from '../src/render/meeting.ts';
+import { meetingSeats, renderMeeting } from '../src/render/meeting.ts';
 import { ballotsSection } from '../src/render/vote.ts';
 import { renderVotePage } from '../src/render/vote-page.ts';
 import { notFoundFile, renderNotFound } from '../src/render/not-found.ts';
@@ -196,53 +196,71 @@ describe('meetings', () => {
       page,
       /<div class="crumb-bar with-context"><p class="page-context"><a href="\/pirha\/">Pirkanmaan hyvinvointialue<\/a> · Aluevaltuusto · <time datetime="2025-11-03">3\.11\.2025<\/time><\/p>/,
     );
-    // An index: the items as a table, § first.
-    assert.match(page, /<table class="sortable vote-table items">/);
-    assert.match(page, /<tr id="s104" data-candidate="1">\n<td class="num" data-sort="104">104<\/td>\n<td class="vote-name">Investoinnit &lt;2026&gt;/);
+    // One table, folding into a card, sorted by § first; each item a subtitle row.
+    assert.match(page, /<div class="table-panel">\n<div class="peek" data-peek/);
+    assert.match(page, /<table class="sortable grouped stack vote-table meeting-table">/);
+    assert.match(page, /<th scope="col" class="num idx" data-type="number" aria-sort="ascending">§<\/th>/);
+    assert.match(page, /<tr class="group-head item-row" id="s104" data-group="i1" data-candidate="1">\n<td class="num idx" data-sort="104">104<\/td>\n<th scope="rowgroup" colspan="5" class="item-title" data-sort="Investoinnit &lt;2026&gt;">Investoinnit &lt;2026&gt;/);
     assert.match(page, /Mahdollinen äänestys/);
     assert.match(page, /href="https:\/\/example.org\/item\/104"/);
     assert.match(page, /href="https:\/\/example.org\/minutes.pdf#page=3"[^>]*>Pöytäkirja, sivu 3</);
-    assert.match(page, /<tr id="s106" data-candidate="0">/);
+    assert.match(page, /<tr class="group-head item-row" id="s106" data-group="i2" data-candidate="0">/);
     assert.match(page, /item-filter\.js/);
+    assert.match(page, /peek\.js/);
+    // At the end, as on a vote page: share, report, the authority (an icon) and the source.
+    assert.match(page, /<div class="page-end-tools">/);
+    assert.match(page, /<a class="page-end-button icon-only" href="\/pirha\/" title="Pirkanmaan hyvinvointialue" aria-label="Pirkanmaan hyvinvointialue">/);
+    assert.match(page, /<a class="page-end-button" href="https:\/\/example.org\/meeting\/7" target="_blank" rel="external">/);
+    assert.match(page, /share\.js/);
     // The language switcher points at the same meeting in each language.
     assert.match(page, /href="\/en\/kokoukset\/7\/" lang="en"/);
   });
 
   it('notes the files the publisher did not have, only when there are some', () => {
-    assert.doesNotMatch(renderMeeting('fi', { meeting, items }), /ei saatu ladattua/);
+    assert.doesNotMatch(renderMeeting('fi', { meeting, items }), /kokouksen tiedosto/);
     const one = renderMeeting('fi', { meeting: { ...meeting, missing_files: 1 }, items });
     assert.match(one, /<p class="muted">Yhtä kokouksen tiedostoa ei saatu ladattua julkaisijan sivulta\.<\/p>/);
     const three = renderMeeting('sv', { meeting: { ...meeting, missing_files: 3 }, items });
     assert.match(three, /3 filer från sammanträdet kunde inte hämtas/);
   });
 
-  it('tells apart the votes on the same item by their number', () => {
+  it('puts each vote under its item, numbered, with its counts', () => {
     const first = { ...vote, extracted_by: 'source', question: 'Mietintö JAA / ehdotus 1 EI' };
     const second = { ...first, id: 2, seq: 2, question: 'Mietintö JAA / ehdotus 2 EI' };
-    const page = renderMeeting('fi', { meeting: { ...meeting, votes: 2 }, items, votes: [first, second], ballots: [] });
-    assert.match(page, /<span class="vote-seq">Äänestys 1<\/span>/);
-    assert.match(page, /<span class="vote-seq">Äänestys 2<\/span>/);
-    // A single vote on an item needs no number.
-    const one = renderMeeting('fi', { meeting: { ...meeting, votes: 1 }, items, votes: [vote], ballots });
-    assert.doesNotMatch(one, /<span class="vote-seq">/);
+    const page = renderMeeting('fi', { meeting: { ...meeting, votes: 2 }, items, votes: [second, first], ballots: [] });
+    const at = (s: string) => page.indexOf(s);
+    assert.ok(at('id="s104"') < at('id="v1"') && at('id="v1"') < at('id="v2"') && at('id="v2"') < at('id="s106"'));
+    assert.match(page, /<tr class="group-member vote-row" data-group="i1" data-candidate="1">\n<td class="num idx" data-sort="2"><span class="sr-only">Äänestys <\/span>104\.2<\/td>/);
+    // What a vote was between, from its question or its sides.
+    assert.match(page, /<span class="vote-org">Pohjaehdotus \/ Virtasen ehdotus<\/span>/);
+    // A found vote replaces the keyword flag.
+    assert.doesNotMatch(page.slice(at('<tr class="group-head item-row" id="s104"'), at('id="s106"')), /Mahdollinen äänestys/);
   });
 
-  it('lists the votes as the votes table and links each item to its votes, without the votes themselves', () => {
+  it('links each item to its votes, without the ballots', () => {
     const page = renderMeeting('fi', { meeting: { ...meeting, votes: 1 }, items, votes: [vote], ballots });
-    assert.match(page, /<h2 id="votes-heading">Äänestykset tässä kokouksessa \(1\)<\/h2>/);
-    assert.match(page, /<table class="sortable stack vote-table">/);
     assert.match(page, /<td class="num count" data-label="Jaa" data-sort="45"><strong>45<\/strong><\/td>/);
-    // The date and body the heading already gives are left out.
-    assert.doesNotMatch(page, /<th scope="col" data-type="text">Päivämäärä<\/th>/);
-    // The item's row links to its vote, keeping the old anchor; no ballots on the meeting page.
     assert.match(page, /<a id="v1" href="\/kokoukset\/7\/#v1">Äänestys 1<\/a>/);
     assert.doesNotMatch(page, /ballot-table|ballot-groups|Virtanen Matti/);
     const withPage = renderMeeting('fi', { meeting: { ...meeting, votes: 1 }, items, votes: [{ ...vote, uuid: '7fb0bca1-ebfd-57c4-ab26-57e57a57c18e' }], ballots });
     assert.match(withPage, /<a id="v1" href="\/aanestykset\/7fb0bca1-ebfd-57c4-ab26-57e57a57c18e\/">Äänestys 1<\/a>/);
     assert.match(page, /table-sort\.js/);
-    // A found vote replaces the keyword flag.
-    assert.doesNotMatch(page.slice(page.indexOf('<tr id="s104"'), page.indexOf('<tr id="s106"')), /Mahdollinen äänestys/);
-    assert.match(page, /item-filter\.js/);
+    // The table to download, and the meeting's JSON.
+    assert.match(page, /download="vahti-kokous-7\.csv"/);
+    assert.match(page, /href="https:\/\/[^"]+\/api\/v1\/meetings\/7\.json"/);
+  });
+
+  it('shows the seats of the body that met beside the buttons, none for a committee', () => {
+    const seat = (name: string, board = false) => ({ name, slug: name.toLowerCase(), party: kokParty, seat: null, board });
+    const org = { council: [seat('A', true), seat('B'), seat('C')], board: [seat('A', true), seat('D', true)] };
+    const page = renderMeeting('fi', { meeting, items, region: pirha, seats: meetingSeats(meeting, org) });
+    assert.match(page, /<div class="page-end with-aside">\n<div class="page-end-aside">\n<div class="meeting-seats">\n<figure class="seat-figure council-seats">/);
+    assert.ok(page.indexOf('page-end-aside') < page.indexOf('page-end-tools'));
+    assert.equal(page.match(/<circle class="seat/g)?.length, 3);
+    assert.equal(meetingSeats({ body_kind: 'board' }, org)?.seats.length, 2);
+    assert.equal(meetingSeats({ body_kind: 'committee' }, org), undefined);
+    assert.equal(meetingSeats({ body_kind: 'plenary' }, { hall: [seat('E')] })?.kind, 'hall');
+    assert.doesNotMatch(renderMeeting('fi', { meeting, items }), /with-aside/);
   });
 
   it('shows the ballots by party and as a list, on the vote page', () => {
