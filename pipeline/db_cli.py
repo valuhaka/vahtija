@@ -58,7 +58,7 @@ TABLES = (
     "body",
     "meeting",
     "document",
-    "vote_text",
+    "attachment_text",
     "extraction",
     "agenda_item",
     "roster",
@@ -456,7 +456,7 @@ def repack(db: dbmod.Connection, data_dir: Path, *, vacuum: bool = True) -> dict
             conn = db._conn
             conn.autocommit = True
             try:
-                for table in ("agenda_item", "vote", "roster", "roster_member", "vote_text"):
+                for table in ("agenda_item", "vote", "roster", "roster_member", "attachment_text"):
                     conn.execute(f"VACUUM (FULL, ANALYZE) {table}")
             finally:
                 conn.autocommit = False

@@ -83,7 +83,7 @@ erDiagram
     text error
     text extracted_at
   }
-  vote_text {
+  attachment_text {
     integer document_id PK
     blob pages_z
   }
@@ -255,7 +255,7 @@ erDiagram
   document ||--o{ agenda_item : "document_id"
   document ||--o{ agenda_item : "minutes_document_id"
   document ||--o{ extraction : "document_id"
-  document ||--o{ vote_text : "document_id"
+  document ||--o{ attachment_text : "document_id"
   agenda_item ||--o{ vote : "agenda_item_id"
   roster ||--o{ vote : "roster_id"
   agenda_item ||--o{ vote_extraction : "agenda_item_id"
@@ -376,7 +376,7 @@ erDiagram
 | error | text |  |
 | extracted_at | text |  |
 
-### vote_text
+### attachment_text
 
 | column | type | note |
 |---|---|---|

@@ -15,7 +15,7 @@
    "tables": [
     "agenda_item",
     "extraction",
-    "vote_text",
+    "attachment_text",
     "vote",
     "vote_extraction",
     "roster",
@@ -405,7 +405,7 @@
     }
    ]
   },
-  "vote_text": {
+  "attachment_text": {
    "view": false,
    "columns": [
     {
@@ -1237,7 +1237,7 @@
    "declared": true
   },
   {
-   "from": "vote_text",
+   "from": "attachment_text",
    "to": "document",
    "column": "document_id",
    "declared": true

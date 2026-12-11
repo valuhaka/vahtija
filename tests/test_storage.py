@@ -259,7 +259,7 @@ def test_vote_attachments_stay_readable_without_raw_files(store):  # noqa: F811
     assert ids, "the fixture store should have a vote-list attachment"
     doc = min(ids)
     before = text_store.pages(db, doc)
-    assert db.execute("SELECT count(*) FROM vote_text").fetchone()[0] == len(ids)
+    assert db.execute("SELECT count(*) FROM attachment_text").fetchone()[0] == len(ids)
     text_store.TextStore.for_data_dir(data_dir).close()
     (data_dir / text_store.FILENAME).unlink()
     shutil.rmtree(data_dir / "raw")
@@ -318,3 +318,25 @@ def https_takes_over(index):
     assert [r[0] for r in db.execute("SELECT source_url FROM document")] == [new_url + "&doc=1"]
     assert [r[0] for r in db.execute("SELECT uuid FROM vote")] == [first_vote]
     index.close()
+
+
+def test_old_vote_text_moves_to_attachment_text(tmp_path):
+    path = tmp_path / "old.sqlite"
+    Index(path).close()
+    con = sqlite3.connect(path)
+    con.execute("CREATE TABLE vote_text (document_id INTEGER PRIMARY KEY, pages_z BLOB NOT NULL)")
+    con.executescript(
+        "INSERT INTO organisation (id, slug, name_fi, kind, platform, base_url)"
+        " VALUES (1, 'o', 'O', 'county', 'x', 'x');"
+        " INSERT INTO body (id, organisation_id, name_fi, kind) VALUES (1, 1, 'B', 'council');"
+        " INSERT INTO meeting (id, body_id, held_on, source_url) VALUES (1, 1, '2025-01-01', 'm');"
+        " INSERT INTO document (id, meeting_id, kind, source_url, r2_key, sha256, fetched_at)"
+        "  VALUES (7, 1, 'attachment', 'u', 'k', 's', 't');"
+        " INSERT INTO vote_text VALUES (7, x'00'), (8, x'00');"
+    )
+    con.commit()
+    con.close()
+    db = Index(path).db
+    # A row for a file that is gone is dropped: it was only a cache.
+    assert [tuple(r) for r in db.execute("SELECT document_id FROM attachment_text")] == [(7,)]
+    assert "vote_text" not in dbmod.tables(db)

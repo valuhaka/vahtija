@@ -33,7 +33,7 @@ GROUPS = (
         (
             "agenda_item",
             "extraction",
-            "vote_text",
+            "attachment_text",
             "vote",
             "vote_extraction",
             "roster",
