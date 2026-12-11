@@ -112,6 +112,13 @@ _ROLE_PREFIX = re.compile(
 )
 
 
+def is_name(text: str | None) -> bool:
+    """Whether a printed voter is a name at all. CloudNC prints "-" under an
+    empty choice group ("Tyhjä 0 kpl" / "-"); read as a voter it became a
+    person called "-"."""
+    return any(c.isalpha() for c in text or "")
+
+
 def clean_ballot_name(name: str) -> str:
     """A voter's name as printed, without a leading role and extra spaces."""
     name = " ".join(name.split())

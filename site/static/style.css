@@ -802,7 +802,7 @@ main > .about-layout {
 
 /*
  * The About page's inventory under the timeline (src/render/inventory.ts):
- * the record-type diagram (wide and narrow), the counts table with a bar in
+ * the database diagram (src/render/schema-figure.ts), the counts table with a bar in
  * each cell, small bar charts by year and the size bars. One ink, as the
  * timeline: bars in the link blue, text in the text colours.
  */
@@ -817,60 +817,78 @@ main > .about-layout {
   margin-top: 32px;
 }
 
-.inv-structure {
+.schema-scroll {
+  margin: 0;
+}
+
+.schema-figure {
   display: block;
-  max-width: 100%;
-  height: auto;
   overflow: visible;
 }
 
-.inv-structure.inv-narrow {
-  display: none;
-}
-
-@media (max-width: 600px) {
-  .inv-structure.inv-wide {
-    display: none;
-  }
-
-  .inv-structure.inv-narrow {
-    display: block;
-  }
-}
-
-.inv-node rect {
+.schema-table rect {
   fill: var(--page);
   stroke: var(--rule-strong);
   stroke-width: 1;
 }
 
-.inv-node:hover rect {
+.schema-table:hover rect {
   stroke: var(--link);
 }
 
-.inv-name {
-  fill: var(--text);
-  font-size: 13px;
+.schema-view rect {
+  stroke-dasharray: 4 3;
 }
 
-.inv-n {
+.schema-rule {
+  stroke: var(--rule-strong);
+  stroke-width: 1;
+}
+
+.schema-name {
   fill: var(--text);
-  font-size: 19px;
+  font-size: 13px;
   font-weight: 600;
+}
+
+.schema-n {
+  fill: var(--muted);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
-.inv-note {
+.schema-col {
+  fill: var(--text);
+  font-size: 11.5px;
+}
+
+.schema-pk {
+  font-weight: 600;
+}
+
+.schema-more {
   fill: var(--muted);
-  font-size: 11px;
+  font-size: 10.5px;
 }
 
-.inv-link {
+.schema-type {
+  fill: var(--muted);
+  font-size: 10.5px;
+}
+
+.schema-link {
+  fill: none;
   stroke: var(--muted);
-  stroke-width: 1.5;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  opacity: 0.8;
 }
 
-.inv-arrowhead {
+.schema-loose {
+  stroke-dasharray: 4 3;
+}
+
+.schema-arrowhead {
   fill: var(--muted);
 }
 

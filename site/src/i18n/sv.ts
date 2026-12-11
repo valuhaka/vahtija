@@ -126,7 +126,7 @@ export const sv: Dictionary = {
     inventory: {
       structureHeading: 'Vilka uppgifter som finns och hur de hänger ihop',
       structureIntro:
-        'Varje ruta är en typ av post, och talet visar hur många det finns i databasen. Pilen går från helheten till dess delar: ett organ håller möten, ett möte har filer, filernas text delas upp i ärenden och så vidare.',
+        'Alla tabeller i databasen, var och en under de tabeller den pekar på. Nycklar och kopplingar har en rad var, och tabellens övriga kolumner listas under dem. En streckad linje är en koppling som koden gör utan en begränsning i databasen. Talet bredvid tabellens namn visar hur många rader den har.',
       nodes: {
         regions: { name: 'Områden', tip: 'Riksdagen, ett välfärdsområde eller en kommun' },
         bodies: { name: 'Organ', tip: 'Plenum, fullmäktige eller styrelse' },
@@ -137,13 +137,6 @@ export const sv: Dictionary = {
         ballots: { name: 'Namngivna röster', tip: 'En ledamots röst i en omröstning' },
         people: { name: 'Ledamöter', tip: 'Riksdagsledamöter och fullmäktigeledamöter' },
         parties: { name: 'Partier', tip: 'Ett parti eller en valmansförening' },
-      },
-      notes: {
-        regions: '{n} nivåer',
-        meetings: '{first}–{last}',
-        files: '{size}',
-        items: '{n} kan ha omröstning',
-        votes: '{n} med namn',
       },
       amountsHeading: 'Hur mycket det finns av varje',
       amountsIntro: 'Posterna per organ. Filerna är indelade efter slag och ärendena efter var de har lästs. Stapeln jämför med radens största värde.',

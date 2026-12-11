@@ -127,7 +127,7 @@ export const en: Dictionary = {
     inventory: {
       structureHeading: 'What the data is and how it fits together',
       structureIntro:
-        'Each box is one kind of record, with how many the database holds. The arrows go from a whole to its parts: a body holds meetings, a meeting has files, the files’ text is split into agenda items, and so on.',
+        'Every table in the database, each below the tables it points to. Key columns and links have a row each, and the table’s other columns are listed under them. A dashed line is a link the code makes without a database constraint. The number beside a table’s name is how many rows it holds.',
       nodes: {
         regions: { name: 'Regions', tip: 'Parliament, a wellbeing services county or a municipality' },
         bodies: { name: 'Bodies', tip: 'A plenary, council or board' },
@@ -138,13 +138,6 @@ export const en: Dictionary = {
         ballots: { name: 'Named votes', tip: 'One representative’s vote in one vote' },
         people: { name: 'Representatives', tip: 'MPs and councillors' },
         parties: { name: 'Parties', tip: 'A party or a constituency association' },
-      },
-      notes: {
-        regions: '{n} levels',
-        meetings: '{first}–{last}',
-        files: '{size}',
-        items: '{n} possible votes',
-        votes: '{n} with names',
       },
       amountsHeading: 'How much of each',
       amountsIntro: 'The records by body. Files are split by kind, and agenda items by where they were read from. Each bar compares with the largest value in its row.',

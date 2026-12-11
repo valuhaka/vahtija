@@ -525,6 +525,33 @@ def test_role_names_are_cleaned_and_their_people_dropped(tmp_path):
     index.close()
 
 
+def test_nameless_ballots_are_dropped_with_their_person(tmp_path):
+    votes = [("2022-03-29", [("Kokko", None, "yes"), ("Laiho", None, "no"), ("-", None, "yes")])]
+    index = council_index(tmp_path, votes)
+    db = index.db
+    # Stored before extraction skipped "-": linked, it was a person called "-".
+    db.execute(
+        "INSERT INTO person (id, uuid, slug, family_name, display_name, sort_key, source,"
+        " created_at, updated_at) VALUES (99, 'u', 'person', '-', '-', '-', 'ballot', 'now', 'now')"
+    )
+    db.execute("UPDATE roster_member SET person_id = 99, match = 'new' WHERE name = '-'")
+    assert "-" in [r[0] for r in db.execute("SELECT display_name FROM person")]
+    db.execute(
+        "UPDATE vote SET stated_yes = 1, stated_no = 1, status = 'needs_review', problems = ?",
+        ('["count_mismatch: yes stated 1, ballots tally 2"]',),
+    )
+    stats = people.update(db)
+    assert stats["nameless_ballots_votes"] == 1 and stats["people_dropped"] == 1
+    names = sorted(r[0] for r in db.execute("SELECT display_name FROM person"))
+    assert names == ["Kokko", "Laiho"]
+    assert tuple(db.execute("SELECT status, problems FROM vote").fetchone()) == ("valid", "[]")
+    got = db.execute("SELECT name, choice FROM ballot ORDER BY name").fetchall()
+    assert [tuple(r) for r in got] == [("Kokko", "yes"), ("Laiho", "no")]
+    assert db.execute("SELECT COUNT(*) FROM ballot WHERE person_id IS NULL").fetchone()[0] == 0
+    assert people.update(db).get("nameless_ballots_votes") is None
+    index.close()
+
+
 # --- county election results ------------------------------------------------------
 
 
