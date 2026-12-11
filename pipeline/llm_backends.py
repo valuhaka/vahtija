@@ -309,6 +309,11 @@ _NOT_NAMES = re.compile(
 )
 
 
+def _has_letter(text: str) -> bool:
+    """A name, not a placeholder: CloudNC prints "-" under an empty group."""
+    return any(c.isalpha() for c in text)
+
+
 def _cloudnc_results(text: str) -> list[dict[str, Any]]:
     """Result sets from "Äänestystulokset" blocks, in order.
 
@@ -328,7 +333,7 @@ def _cloudnc_results(text: str) -> list[dict[str, Any]]:
         for line in text[g.end() : end].strip().split("\n"):
             if not line.strip() or _NOT_NAMES.search(line):
                 break
-            names += [" ".join(n.split()) for n in line.split(",") if n.strip()]
+            names += [" ".join(n.split()) for n in line.split(",") if _has_letter(n)]
         sets[-1]["ballots"] += [{"name": n, "choice": choice} for n in names]
     return sets
 
@@ -371,7 +376,7 @@ _LABEL_CHOICE = {
 
 def _names(line: str) -> list[str]:
     line = line.strip().strip("()").strip()
-    return [" ".join(n.split()) for n in re.split(r"[,;]", line) if n.strip()]
+    return [" ".join(n.split()) for n in re.split(r"[,;]", line) if _has_letter(n)]
 
 
 def _label_results(text: str) -> list[dict[str, Any]]:

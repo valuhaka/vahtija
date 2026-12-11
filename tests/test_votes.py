@@ -762,3 +762,36 @@ def test_ballots_that_add_up_are_left_as_the_model_gave_them():
     ])  # fmt: skip
     assert not extract_votes.complete_ballots(vote, llm_backends.ballot_lists(RESULT_LISTS))
     assert vote["ballots"][0]["name"] == "Aalto"
+
+
+def test_a_dash_under_an_empty_group_is_not_a_voter():
+    text = (
+        "Äänestyksessä annettiin 2 JAA-ääntä, 1 EI-ääntä ja 0 TYHJÄ-ääntä.\n"
+        "Äänestystulokset\n"
+        "Kyllä 2 kpl 67%\nAnna Moilanen, Veijo Niemi\n"
+        "Ei 1 kpl 33%\nLassi Kaleva\n"
+        "Tyhjä 0 kpl 0%\n-\n"
+        "Poissa 0 kpl\n-\n"
+    )
+    votes = RulesBackend().extract(text, "§ 29")["votes"]
+    assert [b["name"] for b in votes[0]["ballots"]] == [
+        "Anna Moilanen",
+        "Veijo Niemi",
+        "Lassi Kaleva",
+    ]
+    model = {
+        "question": "§ 29",
+        "yes_means": None,
+        "no_means": None,
+        "stated_counts": {"yes": 2, "no": 1, "blank": 0, "absent": None},
+        "ballots": [
+            {"name": "Anna Moilanen", "choice": "yes"},
+            {"name": "Veijo Niemi", "choice": "yes"},
+            {"name": "Lassi Kaleva", "choice": "no"},
+            {"name": "-", "choice": "blank"},
+        ],
+        "source_quote": text.split("\n")[0],
+    }
+    [(vote, problems, _)] = extract_votes.combine([(model, "k")], text)
+    assert "-" not in [b["name"] for b in vote["ballots"]]
+    assert problems == []
