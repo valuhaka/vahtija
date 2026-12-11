@@ -129,7 +129,7 @@ export const fi = {
     inventory: {
       structureHeading: 'Mitä tietoja on ja miten ne liittyvät toisiinsa',
       structureIntro:
-        'Tietokannan kaikki taulut sarakkeineen. Viiva kulkee sarakkeesta tauluun, johon se viittaa; katkoviiva on yhteys, jonka koodi tekee ilman tietokannan rajoitetta. Taulun nimen vieressä oleva luku kertoo, montako riviä siinä on.',
+        'Tietokannan kaikki taulut, kukin niiden taulujen alla, joihin se viittaa. Avaimet ja viittaukset ovat omilla riveillään, ja taulun muut sarakkeet on lueteltu niiden alla. Katkoviiva on yhteys, jonka koodi tekee ilman tietokannan rajoitetta. Taulun nimen vieressä oleva luku kertoo, montako riviä siinä on.',
       nodes: {
         regions: { name: 'Alueet', tip: 'Eduskunta, hyvinvointialue tai kunta' },
         bodies: { name: 'Toimielimet', tip: 'Täysistunto, valtuusto tai hallitus' },

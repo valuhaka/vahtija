@@ -125,7 +125,7 @@ export const sv: Dictionary = {
     inventory: {
       structureHeading: 'Vilka uppgifter som finns och hur de hänger ihop',
       structureIntro:
-        'Alla tabeller i databasen med sina kolumner. En linje går från en kolumn till tabellen den pekar på; en streckad linje är en koppling som koden gör utan en begränsning i databasen. Talet bredvid tabellens namn visar hur många rader den har.',
+        'Alla tabeller i databasen, var och en under de tabeller den pekar på. Nycklar och kopplingar har en rad var, och tabellens övriga kolumner listas under dem. En streckad linje är en koppling som koden gör utan en begränsning i databasen. Talet bredvid tabellens namn visar hur många rader den har.',
       nodes: {
         regions: { name: 'Områden', tip: 'Riksdagen, ett välfärdsområde eller en kommun' },
         bodies: { name: 'Organ', tip: 'Plenum, fullmäktige eller styrelse' },

@@ -126,7 +126,7 @@ export const en: Dictionary = {
     inventory: {
       structureHeading: 'What the data is and how it fits together',
       structureIntro:
-        'Every table in the database with its columns. A line runs from a column to the table it points to; a dashed line is a link the code makes without a database constraint. The number beside a table’s name is how many rows it holds.',
+        'Every table in the database, each below the tables it points to. Key columns and links have a row each, and the table’s other columns are listed under them. A dashed line is a link the code makes without a database constraint. The number beside a table’s name is how many rows it holds.',
       nodes: {
         regions: { name: 'Regions', tip: 'Parliament, a wellbeing services county or a municipality' },
         bodies: { name: 'Bodies', tip: 'A plenary, council or board' },

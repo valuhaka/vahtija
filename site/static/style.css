@@ -864,6 +864,11 @@ main > .about-layout {
   font-weight: 600;
 }
 
+.schema-more {
+  fill: var(--muted);
+  font-size: 10.5px;
+}
+
 .schema-type {
   fill: var(--muted);
   font-size: 10.5px;
@@ -873,7 +878,8 @@ main > .about-layout {
   fill: none;
   stroke: var(--muted);
   stroke-width: 1.2;
-  opacity: 0.75;
+  stroke-linejoin: round;
+  opacity: 0.8;
 }
 
 .schema-loose {
