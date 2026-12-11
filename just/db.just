@@ -73,6 +73,10 @@ psql:
 size:
     {{ DBCLI }} size
 
+# Draw the tables and their links into docs/schema.md (offline; commit it)
+schema:
+    {{ DBCLI }} schema
+
 # Read-only integrity checks: orphans, duplicates, ballots against counts (just prod db check)
 check *args:
     {{ DBCLI }} check "$@"
