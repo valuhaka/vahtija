@@ -1,6 +1,6 @@
 """Command line for parties: vahti-parties {list,show,name,alias,same}.
 
-See pipeline/party_fixes.py.
+See pipeline/party_enrichment.py.
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import party_fixes, people
+from . import party_enrichment, people
 from .console import setup_logging
 from .raw_store import Index
 
@@ -28,7 +28,7 @@ def _list(db, args) -> int:
     q = people.fold(args.q)
     shown = lacking = 0
     for slug, abbr, name, kind, members, seats in rows:
-        lacks = party_fixes.unnamed(name, abbr, slug)
+        lacks = party_enrichment.unnamed(name, abbr, slug)
         if args.unnamed and not lacks:
             continue
         if q and q not in people.fold(f"{slug} {abbr} {name}"):
@@ -49,7 +49,7 @@ def _list(db, args) -> int:
 
 
 def _show(book, ref: str) -> int:
-    pid = party_fixes.find(book, ref)
+    pid = party_enrichment.find(book, ref)
     if pid is None:
         print(f"No party {ref!r}", file=sys.stderr)
         return 1
@@ -87,7 +87,7 @@ def main(argv: list[str] | None = None) -> int:
     ls.add_argument("--q", help="part of a slug, abbreviation or name")
     show = sub.add_parser("show", help="one party: names, aliases, people, seats")
     show.add_argument("party")
-    name = sub.add_parser("name", help="give a party its full name (party_fixes.yaml)")
+    name = sub.add_parser("name", help="give a party its full name (party_enrichment.yaml)")
     name.add_argument("party", help="slug or abbreviation, e.g. pkpy")
     name.add_argument("full_name", help="e.g. 'Pienten kuntien puolesta yhteislista'")
     name.add_argument("--sv", help="Swedish name")
@@ -103,11 +103,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     kind.add_argument("--party", dest="kind", action="store_const", const="party")
     name.add_argument("--note", help="why, e.g. where the name comes from")
-    alias = sub.add_parser("alias", help="other ways sources write a party (party_fixes.yaml)")
+    alias = sub.add_parser("alias", help="other ways sources write a party (party_enrichment.yaml)")
     alias.add_argument("party")
     alias.add_argument("written", nargs="+", help="e.g. 'P.K.P.Y.'")
     alias.add_argument("--note")
-    same = sub.add_parser("same", help="join rows that are one party (party_fixes.yaml)")
+    same = sub.add_parser("same", help="join rows that are one party (party_enrichment.yaml)")
     same.add_argument("party", help="the party kept")
     same.add_argument("others", nargs="+", help="the rows folded into it")
     same.add_argument("--note")
@@ -124,7 +124,7 @@ def main(argv: list[str] | None = None) -> int:
             return _show(book, args.party)
         try:
             if args.command == "name":
-                entry = party_fixes.name(
+                entry = party_enrichment.name(
                     book,
                     args.party,
                     args.full_name,
@@ -135,14 +135,14 @@ def main(argv: list[str] | None = None) -> int:
                     note=args.note,
                 )
             elif args.command == "alias":
-                entry = party_fixes.alias(book, args.party, args.written, note=args.note)
+                entry = party_enrichment.alias(book, args.party, args.written, note=args.note)
             else:
-                entry = party_fixes.same(book, args.party, args.others, note=args.note)
+                entry = party_enrichment.same(book, args.party, args.others, note=args.note)
         except LookupError as exc:
             print(exc, file=sys.stderr)
             return 1
-        print(f"Added to {party_fixes.PARTY_FIXES_YAML} and applied:")
-        print(party_fixes._entry_yaml(entry), end="")
+        print(f"Added to {party_enrichment.PARTY_ENRICHMENT_YAML} and applied:")
+        print(party_enrichment._entry_yaml(entry), end="")
         print("Commit the file, so a rebuilt database does the same.")
         if args.command == "alias":
             print("Run just people update to count ballots written that way.")

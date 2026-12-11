@@ -1,5 +1,6 @@
-# Parties: fix the ones minutes and election files name only by an
-# abbreviation. Fixes go in pipeline/config/party_fixes.yaml; commit it.
+# Parties: what the sources don't say, such as full names, other spellings
+# and which lists are local (shown with the independents).
+# Entries go in pipeline/config/party_enrichment.yaml; commit it.
 
 set working-directory := ".."
 set positional-arguments

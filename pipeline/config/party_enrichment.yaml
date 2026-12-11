@@ -1,10 +1,10 @@
-# Hand-made fixes to parties, applied whenever parties are loaded
-# (pipeline/party_fixes.py), so `just people update` and a rebuilt database
-# keep them. parties.yaml lists the registered parties; this file fixes the
+# What we know about parties that the sources don't say, applied whenever parties are loaded
+# (pipeline/party_enrichment.py), so `just people update` and a rebuilt database
+# keep them. parties.yaml lists the registered parties; this file enriches the
 # rows minutes and election files made on their own, e.g. a list written
 # only as 'PKPY'.
 #
-# party: the party fixed: its slug ('pkpy', 'kuopio-pkpy') or a way of
+# party: the party described: its slug ('pkpy', 'kuopio-pkpy') or a way of
 #   writing it that parties.yaml knows.
 # name_fi, name_sv, name_en, abbreviation_fi, abbreviation_sv: names to set.
 # kind: 'party' or 'local' (a local list, shown with the independents).

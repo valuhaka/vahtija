@@ -1,9 +1,9 @@
-"""Hand-made fixes to parties, kept in pipeline/config/party_fixes.yaml.
+"""What we know about parties beyond the sources, kept in pipeline/config/party_enrichment.yaml.
 
 Minutes and election files often name a small party or a list only by its
-abbreviation ('PKPY'), so it gets a row named 'PKPY'. A fix gives it a full
+abbreviation ('PKPY'), so it gets a row named 'PKPY'. An entry gives it a full
 name, folds another way of writing it into it, or joins two rows that are one
-party. Like people.yaml, every fix is an entry in a reviewed file, and
+party. Like people.yaml, everything is an entry in a reviewed file, and
 PartyBook applies the file whenever it loads, so a rebuilt database comes
 back the same.
 
@@ -15,7 +15,7 @@ back the same.
     vahti-parties same <keep> <other>... [--note TEXT]
 
 <party> is a slug ('pkpy', 'kuopio-pkpy') or a way of writing a party that
-parties.yaml or an earlier fix knows ('KOK', 'Kok.').
+parties.yaml or an earlier entry knows ('KOK', 'Kok.').
 """
 
 from __future__ import annotations
@@ -32,14 +32,14 @@ if TYPE_CHECKING:
     from .people import PartyBook
 
 CONFIG = Path(__file__).resolve().parent / "config"
-PARTY_FIXES_YAML = CONFIG / "party_fixes.yaml"
+PARTY_ENRICHMENT_YAML = CONFIG / "party_enrichment.yaml"
 
 # Every table that points at a party.
 _REFERENCES = ("person", "party_membership", "membership")
 _FIELDS = ("name_fi", "name_sv", "name_en", "abbreviation_fi", "abbreviation_sv")
 
 
-def load(path: Path = PARTY_FIXES_YAML) -> list[dict]:
+def load(path: Path = PARTY_ENRICHMENT_YAML) -> list[dict]:
     if not path.exists():
         return []
     return list((yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("parties") or [])
@@ -66,8 +66,8 @@ def merge(db: Connection, keep: int, drop: int) -> None:
     db.execute("DELETE FROM party WHERE id = ?", (drop,))
 
 
-def apply(book: PartyBook, path: Path = PARTY_FIXES_YAML) -> dict[str, int]:
-    """Apply party_fixes.yaml to the database and to ``book``'s aliases.
+def apply(book: PartyBook, path: Path = PARTY_ENRICHMENT_YAML) -> dict[str, int]:
+    """Apply party_enrichment.yaml to the database and to ``book``'s aliases.
     Idempotent; does not commit."""
     from .people import party_alias, slugify
 
@@ -125,8 +125,8 @@ def _entry_yaml(entry: dict) -> str:
     return "".join(f"  {line}\n" for line in text.splitlines())
 
 
-def append(entries: list[dict], path: Path = PARTY_FIXES_YAML) -> None:
-    """Add entries to the end of party_fixes.yaml, keeping its comments."""
+def append(entries: list[dict], path: Path = PARTY_ENRICHMENT_YAML) -> None:
+    """Add entries to the end of party_enrichment.yaml, keeping its comments."""
     if not entries:
         return
     text = path.read_text(encoding="utf-8") if path.exists() else "parties:\n"
@@ -166,7 +166,7 @@ def name(
     abbreviation: str | None = None,
     kind: str | None = None,
     note: str | None = None,
-    path: Path = PARTY_FIXES_YAML,
+    path: Path = PARTY_ENRICHMENT_YAML,
 ) -> dict:
     """Give a party its full name (and optionally Swedish and English names,
     an abbreviation, a kind)."""
@@ -189,7 +189,7 @@ def alias(
     written: list[str],
     *,
     note: str | None = None,
-    path: Path = PARTY_FIXES_YAML,
+    path: Path = PARTY_ENRICHMENT_YAML,
 ) -> dict:
     """Other ways sources write a party: ballots written so count for it
     from the next just people update. A row already made from such a
@@ -204,7 +204,7 @@ def same(
     others: list[str],
     *,
     note: str | None = None,
-    path: Path = PARTY_FIXES_YAML,
+    path: Path = PARTY_ENRICHMENT_YAML,
 ) -> dict:
     """Join rows that are one party: their people, seats and party history
     move to ``ref`` and the rows are deleted; their spellings become aliases."""

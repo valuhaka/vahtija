@@ -183,7 +183,7 @@ class PartyBook:
     parliamentary groups, in any language) never does."""
 
     def __init__(
-        self, db: Connection, path: Path = PARTIES_YAML, fixes: Path | None = None
+        self, db: Connection, path: Path = PARTIES_YAML, enrichment: Path | None = None
     ) -> None:
         self.db = db
         self.by_alias: dict[str, int] = {}
@@ -225,11 +225,13 @@ class PartyBook:
         self.keywords.sort(key=lambda kw: -len(kw[0]))
         for row in db.execute("SELECT id, slug FROM party WHERE kind <> 'local'"):
             self.by_alias.setdefault(party_alias(row[1]), row[0])
-        # Hand-made fixes last, so their names and aliases win
-        # (pipeline/config/party_fixes.yaml, just parties).
-        from . import party_fixes
+        # Enrichment last, so its names and aliases win
+        # (pipeline/config/party_enrichment.yaml, just parties).
+        from . import party_enrichment
 
-        self.fixes = party_fixes.apply(self, fixes or party_fixes.PARTY_FIXES_YAML)
+        self.enrichment = party_enrichment.apply(
+            self, enrichment or party_enrichment.PARTY_ENRICHMENT_YAML
+        )
 
     def _upsert(self, slug, name_fi, name_sv, name_en, abbr_fi, abbr_sv) -> int:
         return self.db.execute(
