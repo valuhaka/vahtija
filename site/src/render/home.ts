@@ -1,8 +1,11 @@
 import { otherNames } from '../aliases.ts';
 import { authorityName, formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
-import type { MeetingSummary, Overview, Region, VoteSummary } from '../db/index.ts';
+import type { ElectionResult, MeetingSummary, Overview, Party, Region, VoteSummary } from '../db/index.ts';
+import { seatHistory } from './seat-history.ts';
 import { html, raw, type SafeHtml } from './html.ts';
-import { levelOf, type Level } from '../levels.ts';
+import { LEVEL_SEGMENT, levelOf, type Level } from '../levels.ts';
+import { shareBox } from './share.ts';
+import { councilShare } from './page-share.ts';
 import { layout, levelPath, meetingPath, regionPath } from './layout.ts';
 import { voteRows as voteRows_, voteTable } from './vote.ts';
 import { peek } from './card-table.ts';
@@ -49,6 +52,8 @@ export interface HomeData {
   parliament?: readonly FigureSeat[] | null;
   /** Which years and regions have data (src/coverage.ts), for the banner on each level page. */
   dataCoverage?: Coverage | null;
+  /** Seats per party in every election, by council (organisation slug), for the seat history plot. */
+  elections?: { results: ReadonlyMap<string, readonly ElectionResult[]>; parties: ReadonlyMap<string, Party> };
 }
 
 /**
@@ -445,17 +450,24 @@ ${parliamentFigure(data.parliament, locale)}
 ${seatLegend(data.parliament, locale, undefined, { label: getDictionary(locale).seats.ministers, note: getDictionary(locale).seats.ministersNote })}
 </div>`;
 
+  // Seats per party in every election the council has results for.
+  const historyOf = scope.kind === 'region' ? scope.region.slug : level === 'parliament' ? 'eduskunta' : null;
+  const historyRows = historyOf ? data.elections?.results.get(historyOf) : undefined;
+  const history =
+    historyRows && data.elections && seatHistory({ results: historyRows, parties: data.elections.parties }, locale);
+
   const body = html`<section class="page-head${hall ? ' parliament-head' : ''}" aria-labelledby="hero-heading">
 <div class="page-head-text">
 <h1 id="hero-heading">${title}</h1>
 ${emptyLevel && html`<p class="notice">${t.levels.empty}</p>\n`}${
     data.overview && !emptyLevel && !councilOnly && figures(meetingRows.length, voteRows.length, locale)
-  }${councilOnly && html`<p class="muted">${t.seats.notCollected}</p>\n`}
+  }
 </div>
 ${picker}
 ${hall}
 </section>
 ${overview}
+${history}
 ${
   !emptyLevel &&
   !councilOnly &&
@@ -472,7 +484,13 @@ ${peek(meetings, locale, { title: `${title}: ${t.meetings.heading}` })}
 </section>`
 }`;
 
+  // A council's page (a region's, or Eduskunta's level page) ends with its share box; "Report an error" is on top.
+  const council = scope.kind === 'region' ? scope.region.slug : level === 'parliament' ? LEVEL_SEGMENT.parliament : null;
+  const end = council !== null && html`<div class="page-end-tools">
+${shareBox(locale, councilShare(locale, council, title, voteRows.length))}
+</div>`;
   const scripts = [
+    ...(end ? ['share'] : []),
     ...(hasPicker ? ['region-select'] : []),
     ...(meetingRows.length > 0 || shownVotes.length > 0 ? ['table-sort', 'peek'] : []),
     ...(overview && level === 'municipality' ? ['county-map'] : []),
@@ -480,11 +498,12 @@ ${peek(meetings, locale, { title: `${title}: ${t.meetings.heading}` })}
   return layout({
     locale,
     title,
-    body,
+    body: end ? html`${body}
+<div class="container">${end}</div>` : body,
     scripts,
     description: (scope.kind === 'region' ? t.seo.region : t.seo.level).replace('{name}', title),
     section: level ?? undefined,
-    banner: scope.kind === 'level' ? coverageBanner(data, scope.level, locale) : null,
+    banner: scope.kind === 'level' ? coverageBanner(data, scope.level, locale) : councilOnly ? t.seats.notCollected : null,
     pathFor: scope.kind === 'region' ? (l) => regionPath(l, scope.region.slug) : (l) => levelPath(l, scope.level),
   });
 }

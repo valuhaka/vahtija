@@ -11,6 +11,7 @@ import { recordedTip } from './recorded.ts';
 import { columns, contentPage, tablePanel } from './content-page.ts';
 import { absolute, layout, meetingPath, partyPath, peoplePath, personPath, regionPath } from './layout.ts';
 import { formerParties } from '../parties.ts';
+import { personShare } from './page-share.ts';
 
 /** The frame without a photo: a plain silhouette, in the photos' 10:13 shape. */
 const PORTRAIT_PLACEHOLDER = raw(
@@ -34,12 +35,12 @@ export function foldName(text: string): string {
   return fold(text);
 }
 
-function choiceLabel(choice: Choice | 'tie', locale: Locale): string {
+export function choiceLabel(choice: Choice | 'tie', locale: Locale): string {
   const t = getDictionary(locale);
   return choice === 'tie' ? t.person.tie : t.votes[choice];
 }
 
-function bodyName(row: { body_fi: string; body_sv: string | null }, locale: Locale): string {
+export function bodyName(row: { body_fi: string; body_sv: string | null }, locale: Locale): string {
   return localisedName({ name_fi: row.body_fi, name_sv: row.body_sv }, locale);
 }
 
@@ -154,7 +155,7 @@ export function councilName(
 }
 
 /** One line for a seat: "Eduskunta, Pirkanmaan vaalipiiri" or "Valtiovarainministeri" or "Pirkanmaan aluevaltuusto". */
-function seatSummary(seat: PersonSeat, locale: Locale): string {
+export function seatSummary(seat: PersonSeat, locale: Locale): string {
   const org = organisationName(seat, locale);
   const body = bodyName(seat, locale);
   const role = seat.role === 'member' ? null : roleLabel(seat.role, locale);
@@ -183,7 +184,7 @@ export function personParty(person: Person): Party | null {
 }
 
 /** The main current seats for the list: Eduskunta and councils, committees left out. */
-function headlineSeats(person: Person): PersonSeat[] {
+export function headlineSeats(person: Person): PersonSeat[] {
   const current = currentSeats(person);
   const main = current.filter(
     (s) => s.organisation_kind === 'government' || s.organisation_kind !== 'parliament' || s.body_fi === 'Eduskunta' || s.body_fi === 'Täysistunto',
@@ -250,7 +251,7 @@ function votesSection(ballots: readonly PersonBallot[], locale: Locale, title: s
 <td class="meta">${bodyName(b, locale)}</td>
 <td class="vote-name"><a href="${meetingPath(locale, b.meeting_id)}">${b.section_no ? `§ ${b.section_no} ` : ''}${b.question}</a>${
       b.status === 'needs_review' && html` <span class="muted">(${p.inReview})</span>`
-    } <a href="${b.source_url}" rel="external">${t.votes.source}</a></td>
+    }</td>
 <td data-label="${p.choice}"><strong>${choiceLabel(b.choice, locale)}</strong></td>
 <td data-label="${p.partyMajority}">${b.party_majority ? choiceLabel(b.party_majority, locale) : ''}</td>
 <td data-label="${p.outcome}">${b.outcome ? choiceLabel(b.outcome, locale) : ''}</td>
@@ -412,11 +413,22 @@ function identityRows(person: Person, locale: Locale): SafeHtml {
   });
   const eduskunta = person.identifiers.find((i) => i.scheme === 'eduskunta');
   const others = person.identifiers.filter((i) => i.scheme !== 'eduskunta');
-  return html`${other.length > 0 && html`<div><dt>${p.alsoWritten}</dt><dd>${other.join(', ')}</dd></div>\n`}${
-    eduskunta && html`<div><dt>${p.eduskuntaId}</dt><dd>${eduskunta.value}</dd></div>\n`
-  }${others.map((i) => html`<div><dt>${i.scheme}</dt><dd>${i.value}</dd></div>\n`)}<div><dt>${p.vahtiId}</dt><dd class="vahtija-id">${person.uuid}</dd></div>
+  return html`${other.length > 0 && html`<div><dt>${p.alsoWritten}</dt><dd>${other.join(', ')}</dd></div>\n`}</dl>
+<details class="person-ids">
+<summary>${CHEVRON_DOWN}${p.idsHeading}</summary>
+<dl class="contact">
+${eduskunta && html`<div><dt>${p.eduskuntaId}</dt><dd>${eduskunta.value}</dd></div>\n`}${others.map(
+    (i) => html`<div><dt>${i.scheme}</dt><dd>${i.value}</dd></div>\n`,
+  )}<div><dt>${p.vahtiId}</dt><dd class="vahtija-id">${person.uuid}</dd></div>
+</dl>
+</details>
 `;
 }
+
+/** Lucide's chevron-down (ISC), turned up by CSS while the ids are open. */
+const CHEVRON_DOWN = raw(
+  '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>',
+);
 
 export function renderPerson(locale: Locale, data: PersonData): string {
   const t = getDictionary(locale);
@@ -457,9 +469,8 @@ ${data.logo && shownParty && html`<a class="person-party-logo" href="${partyPath
 <dl class="contact" aria-label="${p.contact}">
 ${[...contact, ...sites].map(
   (l) =>
-    html`<div><dt>${linkLabel(l, locale)}</dt><dd><a href="${currentUrl(l.url)}"${l.kind === 'email' || l.kind === 'phone' ? '' : html` rel="external"`}>${linkText(l)}</a></dd></div>\n`,
-)}${identityRows(person, locale)}</dl>
-</div>
+    html`<div><dt>${linkLabel(l, locale)}</dt><dd><a href="${currentUrl(l.url)}"${l.kind === 'email' || l.kind === 'phone' ? '' : html` target="_blank" rel="external"`}>${linkText(l)}</a></dd></div>\n`,
+)}${identityRows(person, locale)}</div>
 </section>
 ${columns(
   votesSection(ballots, locale, `${person.display_name}: ${p.votesHeading}`),
@@ -468,7 +479,7 @@ ${columns(
 
   const seo = getDictionary(locale).seo;
   return contentPage({
-    share: { url: absolute(personPath(locale, person.slug)), title: person.display_name },
+    share: personShare(locale, person.slug, person.display_name, ballots.length),
     wide: true,
     locale,
     title: person.display_name,

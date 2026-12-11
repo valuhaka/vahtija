@@ -4,9 +4,13 @@
  * (src/client/vote-search.ts); the pages, parties and representatives that
  * match the words come first (src/client/site-match.ts). The address keeps
  * the query and the filters, so a search can be shared and reloaded.
+ *
+ * The share box (src/render/share.ts, src/client/share.ts) shares the
+ * search as it stands: the whole query goes in the dialog's data-query, and
+ * its Download tab's CSV and JSON buttons are made here from the results.
  */
 import { hitContent, loadSiteIndex, rank } from './site-match.ts';
-import { DEBOUNCE_MS, readStrings, voteSearch } from './vote-search.ts';
+import { DEBOUNCE_MS, readStrings, voteSearch, type ResultRow } from './vote-search.ts';
 
 /** Pages, parties and representatives shown above the votes at most. */
 const HITS = 6;
@@ -102,17 +106,22 @@ if (root && form && strings) {
     }
   };
 
+  const dialog = document.querySelector<HTMLDialogElement>('[data-share-box]');
   const search = voteSearch({
     root,
     strings,
     query: () => [input.value.trim(), ...terms()].filter(Boolean).join(' '),
-    onQuery: syncUrl,
+    onQuery: (query) => {
+      syncUrl();
+      if (dialog) dialog.dataset.query = query;
+    },
     onPick: (query) => {
       clearFilters();
       input.value = query;
       void run();
     },
     historyHref: (query) => `${location.pathname}?q=${encodeURIComponent(query)}`,
+    allWhenEmpty: true,
   });
   const run = () => {
     void drawHits();
@@ -146,6 +155,37 @@ if (root && form && strings) {
       const open = !document.body.classList.contains('filters-open');
       document.body.classList.toggle('filters-open', open);
       toggle.setAttribute('aria-expanded', String(open));
+    });
+  }
+
+  // The share box's Download tab: the results as a table.
+  const csvHeader = root.dataset.csvHeader ?? '';
+  const cell = (v: string) => (/[",\n;]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const files: Record<string, (rows: ResultRow[]) => [string, string]> = {
+    csv: (rows) => [
+      'text/csv',
+      // A byte order mark, so a spreadsheet opens ä and ö right.
+      `\ufeff${[csvHeader, ...rows.map((r) => [r.date, r.title, r.detail, r.place, r.outcome, r.yes, r.no, r.parties, r.url].map(cell).join(','))].join('\r\n')}\r\n`,
+    ],
+    json: (rows) => ['application/json', `${JSON.stringify({ query: dialog?.dataset.query ?? '', url: location.href, votes: rows }, null, 2)}\n`],
+  };
+  for (const button of dialog?.querySelectorAll<HTMLButtonElement>('[data-download]') ?? []) {
+    const kind = button.dataset.download ?? '';
+    const make = files[kind];
+    if (!make) continue;
+    button.addEventListener('click', async () => {
+      if (button.disabled) return;
+      button.disabled = true;
+      try {
+        const [type, text] = make(await search.table());
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));
+        a.download = `vahti-search.${kind}`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+      } finally {
+        button.disabled = false;
+      }
     });
   }
 

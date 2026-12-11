@@ -57,11 +57,11 @@ describe('language menu', () => {
 });
 
 describe('footer', () => {
-  it('links to the About page, the error form and the repository in every language', () => {
-    assert.match(renderLanding('fi'), /<p>Käytämme avointa dataa\. <a href="\/tietoa\/">Lue lisää\.<\/a> <a href="\/virheilmoitus\/" rel="nofollow">Ilmoita virheestä\.<\/a><\/p>/);
-    assert.match(renderLanding('sv'), /<p>Vi använder öppna data\. <a href="\/sv\/tietoa\/">Läs mer\.<\/a> <a href="\/sv\/virheilmoitus\/" rel="nofollow">Rapportera ett fel\.<\/a><\/p>/);
+  it('links to the About page and the repository in every language', () => {
+    assert.match(renderLanding('fi'), /<p>Käytämme avointa dataa\. <a href="\/tietoa\/">Lue lisää\.<\/a><\/p>/);
+    assert.match(renderLanding('sv'), /<p>Vi använder öppna data\. <a href="\/sv\/tietoa\/">Läs mer\.<\/a><\/p>/);
     const en = renderLanding('en');
-    assert.match(en, /<p>We use open data\. <a href="\/en\/tietoa\/">Read more\.<\/a> <a href="\/en\/virheilmoitus\/" rel="nofollow">Report an error\.<\/a><\/p>/);
+    assert.match(en, /<p>We use open data\. <a href="\/en\/tietoa\/">Read more\.<\/a><\/p>/);
     assert.match(en, /<a class="repo-link" href="https:\/\/github\.com\/valuhaka\/vahti"[^>]*>valuhaka\/vahti <svg class="github-mark"/);
   });
 });
@@ -145,7 +145,7 @@ describe('sources', () => {
     assert.match(page, /<td><a href="\/a\/">A:n hyvinvointialue<\/a><\/td>\n<td>Aluehallitus<\/td>/);
     assert.match(page, /<td class="num" data-sort="23">23<\/td>/);
     assert.match(renderAbout('en', { counties, meetings, regions: new Set(['a']) }), /<td>Regional board<\/td>/);
-    assert.match(page, /<a href="https:\/\/b\.tweb\.fi:8443" rel="external">b\.tweb\.fi:8443<\/a>/);
+    assert.match(page, /<a href="https:\/\/b\.tweb\.fi:8443" target="_blank" rel="external">b\.tweb\.fi:8443<\/a>/);
     assert.match(page, /<td class="num" data-sort="7">7<\/td>/);
     assert.match(page, /Sivusto kieltää haun \(robots\.txt\)/);
     assert.match(page, /Järjestelmää ei vielä tueta/);
@@ -170,8 +170,8 @@ describe('version', () => {
     assert.equal(VERSION, parseVersion(pyproject));
     assert.match(VERSION, /^\d+\.\d+\.\d+/);
     for (const locale of ['fi', 'sv', 'en'] as const) {
-      assert.ok(renderLanding(locale).includes(`<span class="site-version" title="`), locale);
-      assert.ok(renderLanding(locale).includes(`>v${VERSION}</span>`), locale);
+      assert.ok(renderLanding(locale).includes(`<a class="site-version" href="https://github.com/valuhaka/vahti/releases/tag/v${VERSION}" target="_blank" rel="external"`), locale);
+      assert.ok(renderLanding(locale).includes(`>v${VERSION}</a>`), locale);
     }
   });
 

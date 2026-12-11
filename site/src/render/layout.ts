@@ -78,6 +78,31 @@ export function voteEmbedPath(locale: Locale, uuid: string): string {
   return `${localePath(locale)}${EMBED_SEGMENT}/${VOTE_SEGMENT}/${uuid}/`;
 }
 
+/** URL path of the search's embed page, e.g. /sv/upota/haku/?q=sote (src/render/search-embed.ts). */
+export function searchEmbedPath(locale: Locale, query?: string): string {
+  return `${localePath(locale)}${EMBED_SEGMENT}/${SEGMENT.search}/${query ? `?q=${encodeURIComponent(query)}` : ''}`;
+}
+
+/** Where the search's embed page goes, relative to dist/. */
+export function searchEmbedFile(locale: Locale): string {
+  return `${locale === 'fi' ? '' : `${locale}/`}${EMBED_SEGMENT}/${SEGMENT.search}/index.html`;
+}
+
+/**
+ * The embed page of a representative, a party or a council: the page's own
+ * address with /upota/ before it, e.g. /upota/edustajat/sanna-marin/,
+ * /upota/puolueet/kok/, /upota/tampere/ (src/render/embed.ts).
+ */
+export function embedPathOf(pagePath: string): string {
+  const m = /^\/((?:sv|en)\/)?(.*)$/.exec(pagePath)!;
+  return `/${m[1] ?? ''}${EMBED_SEGMENT}/${m[2]}`;
+}
+
+/** Where an embed page goes, relative to dist/: its address, without the leading /, and index.html. */
+export function embedFileOf(pagePath: string): string {
+  return `${embedPathOf(pagePath).slice(1)}index.html`;
+}
+
 /**
  * Where to link a vote: its own page when it has a uuid, else (a database
  * from before votes had one) the vote on its meeting page.
@@ -594,10 +619,10 @@ ${body}
 </main>
 <footer class="site-footer">
 <div class="container">
-<p>${t.footer.openData} <a href="${aboutPath(locale)}">${t.footer.readMore}</a> <a href="${reportFormPath(locale)}" rel="nofollow">${t.report.footer}</a></p>
+<p>${t.footer.openData} <a href="${aboutPath(locale)}">${t.footer.readMore}</a></p>
 <div class="footer-end">
-<a class="repo-link" href="${REPOSITORY}" rel="external" aria-label="${t.footer.repository}: valuhaka/vahti">valuhaka/vahti ${GITHUB_MARK}</a>
-${VERSION && html`<span class="site-version" title="${t.footer.version} ${VERSION}">v${VERSION}</span>`}
+<a class="repo-link" href="${REPOSITORY}" target="_blank" rel="external" aria-label="${t.footer.repository}: valuhaka/vahti">valuhaka/vahti ${GITHUB_MARK}</a>
+${VERSION && html`<a class="site-version" href="${REPOSITORY}/releases/tag/v${VERSION}" target="_blank" rel="external" title="${t.footer.version} ${VERSION}">v${VERSION}</a>`}
 </div>
 </div>
 </footer>

@@ -11,8 +11,9 @@ import { recordedTip } from './recorded.ts';
 import { columns, contentPage, tablePanel } from './content-page.ts';
 import { html, type SafeHtml } from './html.ts';
 import { peek } from './card-table.ts';
-import { absolute, layout, levelPath, meetingPath, partiesPath, partyPath, personPath, regionPath, voteHref } from './layout.ts';
+import { layout, levelPath, meetingPath, partiesPath, partyPath, personPath, regionPath, voteHref } from './layout.ts';
 import { partyAbbreviationShown, partyName } from './person.ts';
+import { partyShare } from './page-share.ts';
 import { countyFigure, parliamentFigure, seatLegend } from './seat-figures.ts';
 import type { CountyMapFile, FigureSeat } from '../seat-figures.ts';
 import { CHOICES, outcomeText, voteLabel } from './vote.ts';
@@ -64,7 +65,7 @@ function membersSection(data: PartyData, locale: Locale): SafeHtml {
     }</td>
 <td data-sort="${level ? LEVELS.length - LEVELS.indexOf(level) : 0}">${levelName}</td>
 <td>${g.organisation_slug ? html`<a href="${regionPath(locale, g.organisation_slug)}">${org}</a>` : org}</td>
-<td class="num" data-label="${q.votes}" data-sort="${b?.votes ?? 0}">${b ? formatNumber(b.votes, locale) : ''}</td>
+<td class="num" data-label="${q.votes}" data-sort="${b?.votes ?? 0}">${formatNumber(b?.votes ?? 0, locale)}</td>
 <td class="num" data-label="${p.attendance}" data-sort="${b && b.votes > 0 ? b.present / b.votes : -1}">${shareText(b?.present ?? 0, b?.votes ?? 0, locale)}</td>
 <td class="num" data-label="${q.withMajority}" data-sort="${b && b.withMajorityOf > 0 ? b.withMajority / b.withMajorityOf : -1}">${shareText(b?.withMajority ?? 0, b?.withMajorityOf ?? 0, locale)}</td>
 </tr>
@@ -224,7 +225,7 @@ ${columns(votesSection(data, locale), html`${membersSection(data, locale)}
 ${formerSection(data, locale)}`)}`;
 
   return contentPage({
-    share: { url: absolute(partyPath(locale, data.party.slug)), title: name },
+    share: partyShare(locale, data.party.slug, name, data.votes.length),
     wide: true,
     locale,
     title: name,
@@ -273,7 +274,8 @@ function partiesTable(
   const rows = parties
     .map((p) => ({ p, seats: LEVELS.map((l) => seatCount(p, l)) }))
     .sort((a, b) => b.seats[0]! - a.seats[0]! || b.seats[1]! - a.seats[1]! || b.seats[2]! - a.seats[2]!);
-  return html`<div class="scroll">
+  const past = rows.some(({ seats }) => seats.every((n) => n === 0));
+  return html`${past && html`<label class="past-filter"><input type="checkbox" class="past-toggle"> ${t.seats.formerParties}</label>\n`}<div class="scroll">
 <table class="sortable fit parties-table">
 ${caption && html`<caption>${caption}</caption>`}
 <thead>
@@ -284,11 +286,12 @@ ${LEVELS.map((l, i) => html`<th scope="col" class="num" data-type="number"${i ==
 <tbody>
 ${rows.map(({ p, seats }) => {
   const abbr = partyAbbreviationShown(p.party, locale);
-  return html`<tr>
+  // A party with no seats now at any level: hidden until the box above the table is ticked.
+  return html`<tr${seats.every((n) => n === 0) ? html` class="past"` : ''}>
 <td class="party-name" data-sort="${partyName(p.party, locale)}">${
     hasLogos && partyMark(logo(p.party.slug))
   }<a href="${partyPath(locale, p.party.slug)}">${partyName(p.party, locale)}</a>${abbr && html` <span class="muted">${abbr}</span>`}</td>
-${seats.map((n) => html`<td class="num" data-sort="${n}">${n === 0 ? '' : formatNumber(n, locale)}</td>\n`)}</tr>
+${seats.map((n) => html`<td class="num" data-sort="${n}">${formatNumber(n, locale)}</td>\n`)}</tr>
 `;
 })}</tbody>
 </table>

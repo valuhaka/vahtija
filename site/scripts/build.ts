@@ -11,6 +11,7 @@
  * database cannot be reached or has no meetings, so a broken connection is
  * never published over the live site.
  */
+import { checkHeadcounts } from '../src/headcount.ts';
 import { robotsTxt, sitemapFiles, type PagePath } from '../src/sitemap.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
@@ -18,12 +19,13 @@ import { dirname, join } from 'node:path';
 import sharp from 'sharp';
 import { loadPortraits, portraitOf, publicPortrait } from '../src/portraits.ts';
 import { fileURLToPath } from 'node:url';
-import type { AgendaItem, CoverageSpan, Party, Person, VoteBallot, VoteSummary } from '../src/db/index.ts';
+import type { AgendaItem, CoverageSpan, ElectionResult, Party, Person, Region, VoteBallot, VoteSummary } from '../src/db/index.ts';
 import {
   getOverview,
   listAgendaItemsByMeeting,
   listBallotsByMeeting,
   listCoverage,
+  listElectionResults,
   listMeetings,
   listParties,
   listPeople,
@@ -32,14 +34,29 @@ import {
   openDatabase,
 } from '../src/db/index.ts';
 import { writeDumps, type Manifest } from '../src/dumps.ts';
-import { apiHeadersRule, apiListFiles, apiPersonFile, meetingFiles, personJson } from '../src/api.ts';
+import {
+  apiHeadersRule,
+  apiListFiles,
+  apiPartyFile,
+  apiPersonFile,
+  apiRegionFile,
+  meetingFiles,
+  partyCsv,
+  partyJson,
+  personCsv,
+  personJson,
+  regionCsv,
+  regionJson,
+} from '../src/api.ts';
+import { renderCouncilEmbed, renderPartyEmbed, renderPersonEmbed, type CouncilEmbedData } from '../src/render/embed.ts';
 import { VERSION } from '../src/version.ts';
-import { LOCALES } from '../src/i18n/index.ts';
+import { LOCALES, getDictionary, localisedName } from '../src/i18n/index.ts';
 import type { HomeData } from '../src/render/home.ts';
 import { REST_FILE, renderHome, renderVoteRest } from '../src/render/home.ts';
 import { AUTHOR_THUMBNAIL, renderAbout, sourceKey } from '../src/render/about.ts';
 import { renderLanding } from '../src/render/landing.ts';
 import { renderSearchPage } from '../src/render/search-page.ts';
+import { renderSearchEmbed } from '../src/render/search-embed.ts';
 import { siteIndex } from '../src/site-index.ts';
 import { loadCountySources } from '../src/sources.ts';
 import { computeCoverage } from '../src/coverage.ts';
@@ -60,6 +77,7 @@ import {
   levelFile,
   localeFile,
   meetingFile,
+  embedFileOf,
   partyFile,
   personFile,
   regionFile,
@@ -72,14 +90,15 @@ import {
   peoplePath,
   personPath,
   regionPath,
+  searchEmbedFile,
   searchFile,
   searchPath,
   siteIndexPath,
 } from '../src/render/layout.ts';
-import { renderMeeting, type MeetingData } from '../src/render/meeting.ts';
+import { meetingSeats, renderMeeting, type MeetingData, type OrganisationSeats } from '../src/render/meeting.ts';
 import { notFoundFile, renderNotFound } from '../src/render/not-found.ts';
 import { renderParties, renderParty, type SeatFigures } from '../src/render/party.ts';
-import { boardOutsiders, councilSeats, loadFigureData, parliamentSeats } from '../src/seat-figures.ts';
+import { boardOutsiders, byParty, councilSeats, loadFigureData, parliamentSeats, type FigureSeat } from '../src/seat-figures.ts';
 
 /** The front page's Edustajat picture, written by the build from data/eduskunta-seating.json. */
 import { hasFullName, personParty, renderPeople, renderPerson, type PersonData } from '../src/render/person.ts';
@@ -109,6 +128,19 @@ interface SiteData extends HomeData {
   coverage: CoverageSpan[];
   /** Counts and sizes by level, body and year, for the About page's inventory; null without data. */
   inventory: InventoryRows | null;
+  /** Seats per party in every election (table election_result). */
+  electionResults: ElectionResult[];
+}
+
+/** Election results by council (organisation slug). */
+function byOrganisation(rows: readonly ElectionResult[]): Map<string, ElectionResult[]> {
+  const out = new Map<string, ElectionResult[]>();
+  for (const r of rows) {
+    const list = out.get(r.organisation);
+    if (list) list.push(r);
+    else out.set(r.organisation, [r]);
+  }
+  return out;
 }
 
 /** VAHTI_REQUIRE_DATA=1 (or true): a build for publishing, which must have data. */
@@ -133,6 +165,7 @@ async function loadData(): Promise<SiteData> {
       parties: [],
       coverage: [],
       inventory: null,
+      electionResults: [],
     };
   }
   try {
@@ -169,7 +202,8 @@ async function loadData(): Promise<SiteData> {
     }
     const coverage = await listCoverage(db);
     const inventory = await listInventory(db);
-    return { overview: await getOverview(db), votes, meetings, regions, items, ballots, people, parties, coverage, inventory };
+    const electionResults = await listElectionResults(db);
+    return { overview: await getOverview(db), votes, meetings, regions, items, ballots, people, parties, coverage, inventory, electionResults };
   } finally {
     await db.close();
   }
@@ -263,6 +297,12 @@ export async function build(): Promise<void> {
     map: figureData.map,
     pages: new Set(data.regions.filter(regionHasOwnPage).map((r) => r.slug)),
   };
+  // Council votes whose counts do not add up to the council's seats are marked to be checked.
+  const municipalCouncils = councilSeats(data.people, book, 'municipality');
+  const councilSize = new Map<string, number>();
+  for (const councils of [figures.councils, municipalCouncils]) for (const [slug, seats] of councils) councilSize.set(slug, seats.length);
+  const headcountMarked = checkHeadcounts(data.votes, councilSize);
+  if (headcountMarked > 0) console.log(`[vahti] ${headcountMarked} council votes do not add up to the council's seats: marked to check`);
   const home: HomeData = {
     ...data,
     interest,
@@ -272,11 +312,15 @@ export async function build(): Promise<void> {
     municipalities: figureData.municipalities
       ? {
           map: figureData.municipalities,
-          councils: councilSeats(data.people, book, 'municipality'),
+          councils: municipalCouncils,
           outsiders: boardOutsiders(data.people, book, 'municipality'),
         }
       : undefined,
     parliament: figures.parliament,
+    elections: {
+      results: byOrganisation(data.electionResults),
+      parties: new Map(data.parties.map((p) => [p.slug, p])),
+    },
   };
 
   // Front page: the search card's lists of parties, places and years that have votes.
@@ -331,9 +375,39 @@ export async function build(): Promise<void> {
     authorPhoto: existsSync(join(SITE, 'static', 'about', AUTHOR_THUMBNAIL)) ? `/assets/about/${AUTHOR_THUMBNAIL}` : undefined,
   };
 
+  // Councils with a page of their own (Eduskunta's is its level page): their
+  // seats, meetings and votes, for their embeds and API files.
+  const seatsOf = (region: Region): readonly FigureSeat[] =>
+    (region.slug === LEVEL_SEGMENT.parliament
+      ? home.parliament
+      : (levelOf(region.kind) === 'municipality' ? home.municipalities?.councils : home.counties?.councils)?.get(region.slug)) ?? [];
+  const councils = data.regions
+    .filter((r) => regionHasOwnPage(r) || r.slug === LEVEL_SEGMENT.parliament)
+    .map((region) => ({
+      region,
+      seats: seatsOf(region),
+      meetings: data.meetings.filter((m) => m.organisation_slug === region.slug),
+      votes: data.votes.filter((v) => v.organisation_slug === region.slug),
+    }));
+
   // Meeting and person pages: small ones go into shards for the Worker to
   // render on request, big ones are written as files (src/pages.ts).
   const shards = new ShardWriter();
+  // The seats in a meeting page's corner: each organisation's bodies once, in their own file.
+  const orgSeats = new Map<string, OrganisationSeats>();
+  for (const region of data.regions) {
+    if (levelOf(region.kind) === 'parliament') {
+      if (figures.parliament) orgSeats.set(region.slug, { hall: figures.parliament });
+      continue;
+    }
+    const kind = region.kind === 'municipality' ? 'municipality' : 'county';
+    const figure = kind === 'municipality' ? home.municipalities : home.counties;
+    const council = (kind === 'county' ? figures.councils : (figure?.councils ?? councilSeats(data.people, book, kind))).get(region.slug) ?? [];
+    const outsiders = (figure?.outsiders ?? boardOutsiders(data.people, book, kind)).get(region.slug) ?? [];
+    const board = [...council.filter((s) => s.board), ...outsiders];
+    if (council.length > 0 || board.length > 0) orgSeats.set(region.slug, { council, board: byParty(board) });
+  }
+  for (const [org, seats] of orgSeats) shards.addSeats(org, seats);
   const staticMeetings: MeetingData[] = [];
   for (const meeting of data.meetings) {
     const input: MeetingData = {
@@ -343,7 +417,7 @@ export async function build(): Promise<void> {
       ballots: resolved.get(meeting.id) ?? [],
       region: regionBySlug.get(meeting.organisation_slug),
     };
-    if (meetingRows(input) > STATIC_ROWS) staticMeetings.push(input);
+    if (meetingRows(input) > STATIC_ROWS) staticMeetings.push({ ...input, seats: meetingSeats(meeting, orgSeats.get(meeting.organisation_slug)) });
     else shards.addMeeting(input);
   }
   // Portraits (src/portraits.ts): only the people with one get a frame, and only their files are copied.
@@ -421,8 +495,22 @@ export async function build(): Promise<void> {
         apiFiles += 1;
       }
     }
-    for (const input of staticPeople) await write(apiPersonFile(input.person.slug), personJson(input, SITE_ORIGIN));
-    apiFiles += staticPeople.length;
+    for (const input of staticPeople) {
+      await write(apiPersonFile(input.person.slug), personJson(input, SITE_ORIGIN));
+      await write(apiPersonFile(input.person.slug, 'csv'), personCsv(input, SITE_ORIGIN));
+    }
+    apiFiles += 2 * staticPeople.length;
+    // Each party's and council's record and votes, for their share boxes (src/render/page-share.ts).
+    for (const party of parties) {
+      await write(apiPartyFile(party.party.slug), partyJson(party, SITE_ORIGIN));
+      await write(apiPartyFile(party.party.slug, 'csv'), partyCsv(party, SITE_ORIGIN));
+    }
+    apiFiles += 2 * parties.length;
+    for (const council of councils) {
+      await write(apiRegionFile(council.region.slug), regionJson(council, SITE_ORIGIN));
+      await write(apiRegionFile(council.region.slug, 'csv'), regionCsv(council.votes, SITE_ORIGIN));
+    }
+    apiFiles += 2 * councils.length;
   }
 
   // Keyword search: a Pagefind index of every vote (src/search.ts), searched from the front page.
@@ -447,6 +535,7 @@ export async function build(): Promise<void> {
   for (const locale of LOCALES) {
     // The search page and the header search's list, in every language (src/render/search-page.ts, src/site-index.ts).
     await write(searchFile(locale), renderSearchPage(locale, landing));
+    await write(searchEmbedFile(locale), renderSearchEmbed(locale, landing));
     await write(
       siteIndexPath(locale).slice(1),
       JSON.stringify(siteIndex(locale, { regions: data.regions, parties: listed.map((p) => p.party), people: data.people, bodies: bodiesBySlug })),
@@ -473,11 +562,26 @@ export async function build(): Promise<void> {
       await writeRest(regionFile(locale, region.slug), renderVoteRest(locale, home, { kind: 'region', region }));
       pages += 1;
     }
+    // Each council's embed (src/render/embed.ts).
+    for (const council of councils) {
+      const embed: CouncilEmbedData = {
+        region: council.region,
+        title: council.region.slug === LEVEL_SEGMENT.parliament ? getDictionary(locale).levels.parliament.name : localisedName(council.region, locale),
+        seats: council.seats,
+        parliament: council.region.slug === LEVEL_SEGMENT.parliament,
+        votes: council.votes,
+        meetings: council.meetings.length,
+      };
+      await write(embedFileOf(regionPath(locale, council.region.slug)), renderCouncilEmbed(locale, embed));
+    }
     // Representatives: the browser, and one page per person.
     await write(personFile(locale, null), renderPeople(locale, data.people, ballotsOf));
     pages += 1;
     for (const input of staticPeople) {
+      const path = personPath(locale, input.person.slug);
       await write(personFile(locale, input.person.slug), renderPerson(locale, input));
+      // The small ones' embeds are rendered on request with their pages (src/worker.ts).
+      await write(embedFileOf(path), renderPersonEmbed(locale, input));
       pages += 1;
     }
     // Parties: the index, and one page per party.
@@ -485,6 +589,7 @@ export async function build(): Promise<void> {
     pages += 1;
     for (const party of parties) {
       await write(partyFile(locale, party.party.slug), renderParty(locale, party, partyLogo(party.party.slug)));
+      await write(embedFileOf(partyPath(locale, party.party.slug)), renderPartyEmbed(locale, party, partyLogo(party.party.slug)));
       pages += 1;
     }
     for (const input of staticMeetings) {

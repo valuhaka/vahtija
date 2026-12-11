@@ -7,7 +7,8 @@
  * from the site's own files and renders the page with the same functions
  * the build uses. Anything else goes back to the static files, which answer
  * with the right language's 404 page. An old address (src/render/layout.ts
- * redirectOf) is sent to its new one. The JSON API (src/api.ts) answers a
+ * redirectOf) is sent to its new one. The search page runs the Worker first,
+ * so a shared search's link preview names it (src/search-preview.ts). The JSON API (src/api.ts) answers a
  * meeting or person from the same shards.
  *
  * The same handler serves `npm run serve` and `npm run dev` locally
@@ -15,15 +16,17 @@
  */
 import { handleReport, type ReportEnv } from './report-worker.ts';
 import { pausedRedirectOf } from './render/layout.ts';
-import { renderMeeting, type MeetingData } from './render/meeting.ts';
+import { meetingSeats, renderMeeting, type MeetingData, type OrganisationSeats } from './render/meeting.ts';
 import { renderPerson, type PersonData } from './render/person.ts';
-import { routeOf, shardFileOf, shardKeyOf, type PageRoute } from './pages.ts';
+import { renderPersonEmbed } from './render/embed.ts';
+import { routeOf, seatsShardFile, shardFileOf, shardKeyOf, type PageRoute } from './pages.ts';
 import { renderVoteEmbed, renderVotePage, type VoteData } from './render/vote-page.ts';
 import { HSTS, SITE_ORIGIN, redirectOf, voteEmbedPath, votePath } from './render/layout.ts';
 import { SITE_HOST } from './origin.ts';
+import { searchPageLocale, withSearchTitle } from './search-preview.ts';
 // The API's imports stand apart from the page routes' above.
 import { meetingShard, meetingShardFile, personShard, personShardFile, voteShard, voteShardFile } from './pages.ts';
-import { API_HEADERS, API_PREFIX, apiRouteOf, meetingJson, personJson, voteJson } from './api.ts';
+import { API_HEADERS, API_PREFIX, CSV_HEADERS, apiRouteOf, meetingJson, personCsv, personJson, voteJson } from './api.ts';
 
 export interface Env extends ReportEnv {
   ASSETS: { fetch(request: Request | URL | string): Promise<Response> };
@@ -54,7 +57,7 @@ async function loadShard(env: Env, origin: string, file: string): Promise<Record
   return shard;
 }
 
-/** The JSON API: a meeting or person from its shard; the lists and big records are files. */
+/** The JSON API: a meeting or person (or the person's ballots as CSV) from its shard; the lists and big records are files. */
 async function handleApi(request: Request, env: Env, url: URL): Promise<Response | null> {
   if (!url.pathname.startsWith(API_PREFIX)) return null;
   const route = apiRouteOf(url.pathname);
@@ -70,6 +73,9 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
           : personShardFile(personShard(route.slug));
     const shard = await loadShard(env, url.origin, file);
     const input = shard?.[route.kind === 'meeting' ? String(route.id) : route.kind === 'vote' ? route.uuid : route.slug];
+    if (input && route.kind === 'person' && route.csv) {
+      return new Response(request.method === 'HEAD' ? null : personCsv(input as PersonData, url.origin), { headers: CSV_HEADERS });
+    }
     if (input) {
       return json(
         200,
@@ -84,12 +90,38 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
   return json(404, JSON.stringify({ error: 'not found', index: `${url.origin}${API_PREFIX}/index.json` }));
 }
 
+/** A meeting's input with the seats of the body that met, from its organisation's file. */
+async function withSeats(env: Env, origin: string, input: MeetingData): Promise<MeetingData> {
+  if (input.seats) return input;
+  const org = (await loadShard(env, origin, seatsShardFile(input.meeting.organisation_slug))) as OrganisationSeats | null;
+  const seats = meetingSeats(input.meeting, org);
+  return seats ? { ...input, seats } : input;
+}
+
 function renderRoute(route: PageRoute, input: unknown, url: URL): string {
   if (route.kind === 'vote' && route.embed) return renderVoteEmbed(route.locale, input as VoteData, url.searchParams.get('v'));
   if (route.kind === 'vote') return renderVotePage(route.locale, input as VoteData);
+  if (route.kind === 'person' && route.embed) return renderPersonEmbed(route.locale, input as PersonData, url.searchParams.get('v'));
   return route.kind === 'meeting'
     ? renderMeeting(route.locale, input as MeetingData)
     : renderPerson(route.locale, input as PersonData);
+}
+
+/** The search page with a query, its link preview naming the search (src/search-preview.ts). */
+async function handleSearchPreview(request: Request, env: Env, url: URL): Promise<Response | null> {
+  const locale = searchPageLocale(url.pathname);
+  const query = url.searchParams.get('q');
+  if (!locale || !query?.trim() || (request.method !== 'GET' && request.method !== 'HEAD')) return null;
+  const page = await env.ASSETS.fetch(new URL(url.pathname, url.origin));
+  if (!page.ok) return page;
+  const body = withSearchTitle(await page.text(), locale, query, url.href);
+  return new Response(request.method === 'HEAD' ? null : body, {
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': CACHE_CONTROL,
+      ...(url.protocol === 'https:' ? { 'strict-transport-security': HSTS } : {}),
+    },
+  });
 }
 
 export async function handle(request: Request, env: Env): Promise<Response> {
@@ -111,6 +143,8 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   if (moved) return Response.redirect(`${url.origin}${moved}${url.search}`, 301);
   const api = await handleApi(request, env, url);
   if (api) return api;
+  const search = await handleSearchPreview(request, env, url);
+  if (search) return search;
   const route = request.method === 'GET' || request.method === 'HEAD' ? routeOf(url.pathname) : null;
   if (route) {
     const shard = await loadShard(env, url.origin, shardFileOf(route));
@@ -123,7 +157,12 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       }
       // The same trailing-slash rule as the static pages (wrangler.jsonc).
       if (!route.slash) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 307);
-      const body = renderRoute(route, input, url);
+      // A meeting page's corner shows its body's seats, kept once per organisation.
+      const page =
+        route.kind === 'meeting'
+          ? await withSeats(env, url.origin, input as MeetingData)
+          : input;
+      const body = renderRoute(route, page, url);
       return new Response(request.method === 'HEAD' ? null : body, {
         headers: {
           'content-type': 'text/html; charset=utf-8',

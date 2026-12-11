@@ -229,6 +229,18 @@ erDiagram
     text ends_on
     text source
   }
+  election_result {
+    text organisation PK
+    text held_on PK
+    text party PK
+    text party_slug
+    text name_fi
+    text name_sv
+    text name_en
+    integer seats
+    integer votes
+    text source
+  }
   run_log {
     integer id PK
     text started_at
@@ -563,6 +575,21 @@ erDiagram
 | starts_on | text | YYYY-MM-DD; for source 'ballots', the first vote seen |
 | ends_on | text | NULL = current; for 'ballots', the last vote seen |
 | source | text | 'eduskunta' \| 'ballots' \| 'manual' |
+
+### election_result
+
+| column | type | note |
+|---|---|---|
+| organisation (PK) | text |  |
+| held_on (PK) | text | election day, YYYY-MM-DD |
+| party (PK) | text | the source's abbreviation |
+| party_slug | text | party.slug, when Vahti has the party |
+| name_fi | text |  |
+| name_sv | text |  |
+| name_en | text |  |
+| seats | integer |  |
+| votes | integer |  |
+| source | text |  |
 
 ## Bookkeeping
 

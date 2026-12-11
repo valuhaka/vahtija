@@ -34,6 +34,8 @@ export interface PageLink {
   label: string;
   icon: SafeHtml;
   external?: boolean;
+  /** Only the icon, the label on hover (a button whose label is a long name). */
+  iconOnly?: boolean;
 }
 
 /** The share and report buttons at the end of a content page, then its links. */
@@ -43,7 +45,9 @@ ${shareBox(locale, share)}
 <a class="page-end-button report-button" href="${reportHref(locale, path)}" rel="nofollow" title="${getDictionary(locale).report.link}">${FLAG_ICON}<span>${getDictionary(locale).report.link}</span></a>
 ${links.map(
   (l) =>
-    html`<a class="page-end-button" href="${l.href}"${l.external ? html` rel="external"` : ''}>${l.icon}<span>${l.label}</span></a>
+    html`<a class="page-end-button${l.iconOnly ? ' icon-only' : ''}" href="${l.href}"${l.external ? html` target="_blank" rel="external"` : ''}${
+      l.iconOnly ? html` title="${l.label}" aria-label="${l.label}"` : ''
+    }>${l.icon}${!l.iconOnly && html`<span>${l.label}</span>`}</a>
 `,
 )}</div>`;
 }
@@ -76,14 +80,29 @@ export interface ContentPageProps extends Omit<LayoutProps, 'content'> {
   /** Links shown as buttons after share and report. */
   links?: readonly PageLink[];
   wide?: boolean;
+  /**
+   * Beside the buttons, in the bottom right corner on a wide screen and
+   * between the page and the buttons on a phone (a meeting's seats).
+   */
+  aside?: SafeHtml | false;
 }
 
-export function contentPage({ share, links = [], wide = false, ...props }: ContentPageProps): string {
+export function contentPage({ share, links = [], wide = false, aside, ...props }: ContentPageProps): string {
   const path = (props.pathFor ?? (() => '/'))(props.locale);
+  const end = pageEnd(props.locale, share, path, links);
   return layout({
     ...props,
     content: wide ? 'wide' : 'narrow',
     body: html`${props.body}
-${pageEnd(props.locale, share, path, links)}`,
+${
+  aside
+    ? html`<div class="page-end with-aside">
+<div class="page-end-aside">
+${aside}
+</div>
+${end}
+</div>`
+    : end
+}`,
   });
 }

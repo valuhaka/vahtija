@@ -73,7 +73,9 @@ describe('pages rendered on request', () => {
   it('reads meeting and person addresses in every language', () => {
     assert.deepEqual(routeOf('/kokoukset/17/'), { kind: 'meeting', locale: 'fi', id: 17, slash: true });
     assert.deepEqual(routeOf('/sv/kokoukset/17'), { kind: 'meeting', locale: 'sv', id: 17, slash: false });
-    assert.deepEqual(routeOf('/en/edustajat/anna-virtanen/'), { kind: 'person', locale: 'en', slug: 'anna-virtanen', slash: true });
+    assert.deepEqual(routeOf('/en/edustajat/anna-virtanen/'), { kind: 'person', locale: 'en', slug: 'anna-virtanen', slash: true, embed: false });
+    assert.deepEqual(routeOf('/upota/edustajat/anna-virtanen/'), { kind: 'person', locale: 'fi', slug: 'anna-virtanen', slash: true, embed: true });
+    assert.equal(routeOf('/upota/kokoukset/12/'), null);
     assert.equal(routeOf('/kokoukset/'), null);
     assert.equal(routeOf('/kokoukset/abc/'), null);
     assert.equal(routeOf('/de/kokoukset/17/'), null);
@@ -110,6 +112,21 @@ describe('pages rendered on request', () => {
     assert.match(page, new RegExp(`<html lang="${locale}`));
     assert.match(page, /Investoinnit/);
     assert.equal(page, (await import('../src/render/meeting.ts')).renderMeeting(locale, JSON.parse(JSON.stringify(input))));
+  });
+
+  it('adds the seats of the body that met from the organisation file', async () => {
+    const writer = new ShardWriter();
+    const own = { ...input, meeting: { ...meeting, id: 33, organisation_slug: 'seats-test' } };
+    writer.addMeeting(own);
+    const seat = { name: 'Anna A', slug: 'anna-a', party: null, seat: null };
+    writer.addSeats('seats-test', { council: [seat, { ...seat, name: 'Bo B', slug: 'bo-b' }] });
+    const files = shardsOf(writer);
+    assert.ok(files['_pages/seats/seats-test.json']);
+    // The meeting's own input does not carry them.
+    assert.doesNotMatch(files[meetingShardFile(Math.floor(33 / MEETINGS_PER_SHARD))]!, /Anna A/);
+    const page = await (await handle(new Request('https://havain.org/kokoukset/33/'), { ASSETS: assets(files) })).text();
+    assert.match(page, /<div class="page-end with-aside">/);
+    assert.match(page, /href="\/edustajat\/anna-a\/"/);
   });
 
   it('sends a data page of a language without data pages to the Finnish one', async (t) => {

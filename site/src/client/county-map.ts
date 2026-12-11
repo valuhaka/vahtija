@@ -3,6 +3,10 @@
  * out the county on the map, and hovering a county on the map picks out its
  * button. Both are links to the county's page, so without JavaScript only
  * the picking out is missing.
+ *
+ * A shape on the map drawn before its neighbours has half of its border
+ * painted over by them, so the one hovered (and the one selected) is moved
+ * to the end of its group, to be painted last with its whole border.
  */
 
 const links = [...document.querySelectorAll<HTMLElement | SVGElement>('[data-region]')];
@@ -11,10 +15,25 @@ function mark(slug: string | null): void {
   for (const el of links) el.classList.toggle('hover', slug !== null && el.dataset.region === slug);
 }
 
+function raise(el: Element): void {
+  if (el instanceof SVGElement && el.parentNode && el.parentNode.lastElementChild !== el) el.parentNode.appendChild(el);
+}
+
+const raiseSelected = () => {
+  for (const selected of document.querySelectorAll('svg .selected')) raise(selected.closest('a') ?? selected);
+};
+raiseSelected();
+
 for (const el of links) {
   const slug = el.dataset.region ?? null;
-  el.addEventListener('mouseenter', () => mark(slug));
-  el.addEventListener('mouseleave', () => mark(null));
+  el.addEventListener('mouseenter', () => {
+    raise(el);
+    mark(slug);
+  });
+  el.addEventListener('mouseleave', () => {
+    mark(null);
+    raiseSelected();
+  });
   el.addEventListener('focus', () => mark(slug));
   el.addEventListener('blur', () => mark(null));
 }

@@ -34,13 +34,11 @@ if (bar && card && strings) {
     history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
   };
 
-  /** With nothing to list, the card is just the box and the helper bar, over the search bar. */
-  const fit = () => {
-    const compact = resultsBox.hidden === true;
-    card.classList.toggle('compact', compact);
-    const top = bar.getBoundingClientRect().top - 17;
-    card.style.setProperty('--search-top', `${Math.max(24, Math.round(top))}px`);
-  };
+  /**
+   * The card opens at its full size even before a search, with or without a
+   * history: a smaller card had no room for the helper bar's drop-downs.
+   */
+  const fit = () => {};
 
   const setQuery = (query: string) => {
     input.value = query;
@@ -118,9 +116,13 @@ if (bar && card && strings) {
     window.clearTimeout(timer);
     timer = window.setTimeout(() => void run(), DEBOUNCE_MS);
   });
-  input.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
+  // Enter submits the box's form. On a phone, where the keyboard covers the
+  // card, that opens the search page (/haku/?q=…), as the header's search
+  // does; elsewhere the card runs the search at once and stays open.
+  q<HTMLFormElement>('[data-search-form]').addEventListener('submit', (e) => {
     window.clearTimeout(timer);
+    if (input.value.trim() && matchMedia('(pointer: coarse)').matches) return;
+    e.preventDefault();
     void run();
   });
 
@@ -144,6 +146,50 @@ if (bar && card && strings) {
     if (e.target === card) card.close();
   });
   q<HTMLButtonElement>('[data-search-close]').addEventListener('click', () => card.close());
+
+  // --- Examples -----------------------------------------------------------------
+  // The dice runs a random example; the bar's placeholder types them out in turn.
+  const examples: string[] = JSON.parse(bar.dataset.examples ?? '[]');
+  const dice = bar.querySelector<HTMLButtonElement>('[data-search-dice]');
+  let last = -1;
+  dice?.addEventListener('click', () => {
+    if (!examples.length) return;
+    let i = Math.floor(Math.random() * examples.length);
+    if (examples.length > 1 && i === last) i = (i + 1) % examples.length;
+    last = i;
+    dice.classList.remove('rolling');
+    void dice.offsetWidth;
+    dice.classList.add('rolling');
+    input.value = examples[i]!;
+    open();
+  });
+
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (examples.length && !still) {
+    const resting = barInput.placeholder;
+    let n = 0;
+    let shown = 0;
+    let wait = 0;
+    const tick = () => {
+      const word = examples[n % examples.length]!;
+      if (barInput.value || card.open) {
+        barInput.placeholder = resting;
+      } else if (wait > 0) {
+        wait--;
+      } else if (shown < word.length) {
+        shown++;
+        barInput.placeholder = word.slice(0, shown);
+        if (shown === word.length) wait = 22;
+      } else {
+        barInput.placeholder = resting;
+        shown = 0;
+        n++;
+        wait = 14;
+      }
+    };
+    wait = 14;
+    window.setInterval(tick, 90);
+  }
 
   // A link with ?q= opens the card on its search.
   const start = new URLSearchParams(location.search).get('q');

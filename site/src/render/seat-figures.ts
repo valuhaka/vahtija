@@ -17,6 +17,7 @@ import {
   largestParty,
   partyColour,
   partyTally,
+  partyTallyLeftToRight,
   placeBlocks,
   type CountyMapFile,
   type FigureSeat,
@@ -47,7 +48,7 @@ export interface OutlineKey {
 export function seatLegend(seats: readonly FigureSeat[], locale: Locale, noParty?: string, outline?: OutlineKey): SafeHtml {
   const marked = outline ? outlined(seats) : [];
   return html`<ul class="seat-legend">
-${partyTally(seats).map(
+${partyTallyLeftToRight(seats).map(
   ({ party, seats: n }) => html`<li><span class="swatch" style="background:${partyColour(party)}"></span>${
     party ? html`<a href="${partyPath(locale, party.slug)}" title="${partyName(party, locale)}">${partyLabel(party, locale)}</a>` : partyLabel(party, locale, noParty)
   } <span class="muted">${formatNumber(n, locale)}</span></li>\n`,

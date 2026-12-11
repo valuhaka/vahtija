@@ -18,9 +18,9 @@ import { fullVoteName, shortVoteName } from './vote-name.ts';
 
 export const CHOICES: readonly Choice[] = ['yes', 'no', 'blank', 'absent'];
 
-/** A count, or empty when the source does not give it. */
+/** A count; one the source does not give shows as 0, like every other zero. */
 export function countText(n: number | null, locale: Locale): string {
-  return n === null ? '' : formatNumber(n, locale);
+  return formatNumber(n ?? 0, locale);
 }
 
 /** "Yes (Board's proposal)", or "Tie". */
@@ -130,7 +130,7 @@ export function voteRows(
 ${TABLE_CHOICES.map((c) => {
   const n = v.counts[c];
   const text = countText(n, locale);
-  return html`<td class="num count" data-label="${t[c]}" data-sort="${n ?? -1}">${v.outcome === c ? html`<strong>${text}</strong>` : text}</td>`;
+  return html`<td class="num count" data-label="${t[c]}" data-sort="${n ?? 0}">${v.outcome === c ? html`<strong>${text}</strong>` : text}</td>`;
 })}
 ${
   place &&

@@ -45,6 +45,8 @@ export function problemText(problem: string, locale: Locale): string {
   if (problem === 'quote_missing') return c.quoteMissing;
   if (problem === 'quote_not_found') return c.quoteNotFound;
   if (problem === 'empty_name') return c.emptyName;
+  const headcount = /^headcount: sum (\d+), seats (\d+)$/.exec(problem);
+  if (headcount) return fill(c.headcount, { sum: formatNumber(Number(headcount[1]), locale), seats: formatNumber(Number(headcount[2]), locale) });
   const negative = /^negative_count: (yes|no|blank|absent)$/.exec(problem);
   if (negative) return fill(c.negative, { choice: choiceWord(negative[1] ?? '') });
   return problem;
