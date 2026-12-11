@@ -68,6 +68,20 @@ const FIELDS = [
 ] as const;
 
 /** The search bar and the card it opens, with the strings and lists src/client/search.ts needs. */
+/**
+ * Searches the front page offers when the reader can't think of one: its bar
+ * types them out as a placeholder, and its dice button runs one at random.
+ * The votes are in Finnish, so the examples are too, in every language.
+ * Each is checked to find votes.
+ */
+export const SEARCH_EXAMPLES = [
+  'Pohjois-Atlantin liitto',
+  'päivystys',
+  'ilmasto-ohjelma',
+  'talousarvio',
+  'veroprosentti',
+];
+
 export function searchBox(locale: Locale, data: SearchData = {}): SafeHtml {
   const t = getDictionary(locale);
   const s = t.search;
@@ -78,8 +92,13 @@ export function searchBox(locale: Locale, data: SearchData = {}): SafeHtml {
     `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></svg>`,
   );
 
-  return html`<form class="search-bar" role="search" action="${localePath(locale)}" method="get" data-search-bar>
+  const dice = raw(
+    `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><g fill="currentColor"><circle cx="8.5" cy="8.5" r="1.4"/><circle cx="15.5" cy="8.5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="8.5" cy="15.5" r="1.4"/><circle cx="15.5" cy="15.5" r="1.4"/></g></svg>`,
+  );
+
+  return html`<form class="search-bar" role="search" action="${localePath(locale)}" method="get" data-search-bar data-examples="${JSON.stringify(SEARCH_EXAMPLES)}">
 ${magnifier}<input type="search" name="q" placeholder="${s.placeholder}" aria-label="${s.label}" autocomplete="off" enterkeyhint="search" aria-haspopup="dialog">
+<button type="button" class="search-dice" aria-label="${t.landing.example}" title="${t.landing.example}" data-search-dice>${dice}</button>
 </form>
 <dialog class="search-card" aria-label="${s.label}" data-search-card>
 <div class="search-card-head">

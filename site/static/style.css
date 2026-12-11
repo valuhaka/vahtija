@@ -197,7 +197,7 @@ a:hover {
 }
 
 /*
- * Header: the bulldog and the name on the left; "About", the language menu and
+ * Header: the manatee and the name on the left; "About", the language menu and
  * the day / night toggle on the right, the same on every screen. The front
  * page cards and the breadcrumbs lead to the levels, representatives and
  * parties.
@@ -521,6 +521,8 @@ main:has(> .home-head) {
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
+  gap: 0;
   justify-content: center;
   margin-top: 0;
   padding-top: 48px;
@@ -1941,6 +1943,88 @@ main > .hero {
   flex: none;
 }
 
+/* The mascot asks the front page's question in a speech bubble. */
+.home-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  margin-bottom: 30px;
+}
+
+.home-mascot {
+  flex: none;
+  width: 96px;
+  height: 96px;
+}
+
+.home-head h1.home-bubble {
+  position: relative;
+  margin: 0;
+  padding: 18px 26px;
+  border-radius: 22px;
+  background: var(--alt);
+  font-size: clamp(26px, 4.4vw, 46px);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+
+.home-bubble::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -14px;
+  margin-top: -10px;
+  border: 10px solid transparent;
+  border-right: 14px solid var(--alt);
+  border-left: 0;
+}
+
+/* The bar's dice runs an example search; its placeholder types them out. */
+.search-bar:has(.search-dice) {
+  padding-right: 6px;
+}
+
+.search-dice {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--alt);
+  color: var(--link);
+  cursor: pointer;
+}
+
+.search-dice:hover {
+  color: var(--link-hover);
+}
+
+.search-dice:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.search-dice.rolling svg {
+  animation: dice-roll 0.4s ease-out;
+}
+
+@keyframes dice-roll {
+  from {
+    transform: rotate(-180deg) scale(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-dice.rolling svg {
+    animation: none;
+  }
+}
+
 .search-bar input[type='search'] {
   flex: 1 1 auto;
   min-width: 0;
@@ -2338,6 +2422,20 @@ details.more section {
 
   .home-head {
     padding-top: 24px;
+  }
+
+  .home-cta {
+    gap: 14px;
+  }
+
+  .home-mascot {
+    width: 64px;
+    height: 64px;
+  }
+
+  .home-head h1.home-bubble {
+    padding: 14px 18px;
+    font-size: 26px;
   }
 
   main > section,

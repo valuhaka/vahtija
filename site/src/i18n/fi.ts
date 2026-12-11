@@ -74,9 +74,10 @@ export const fi = {
     },
   },
   home: {
-    title: 'Miten päättäjäsi äänestävät?',
+    title: 'Miten edustajasi äänestävät?',
   },
   landing: {
+    example: 'Arvo esimerkkihaku',
     peopleImage: 'Eduskunnan paikat puolueittain',
     getData: 'Lataa data',
   },
