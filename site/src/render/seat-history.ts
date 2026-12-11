@@ -34,7 +34,7 @@ interface Series {
 
 const W = 720;
 const H = 280;
-const PAD = { left: 34, right: 64, top: 12, bottom: 26 };
+const PAD = { left: 34, right: 84, top: 12, bottom: 26 };
 const LABEL_GAP = 13;
 
 const fix = (n: number) => Math.round(n * 10) / 10;
@@ -161,12 +161,17 @@ export function seatHistory(data: SeatHistoryData, locale: Locale, id = 'seat-hi
     PAD.top,
     H - PAD.bottom,
   );
+  // Each label has a dot in the party's colour, joined to its line's end when
+  // it had to move away from it, so two parties with the same seats stay apart.
+  const endX = x(latest);
+  const labelX = W - PAD.right + 8;
   const labels = raw(
     current
-      .map(
-        (s, i) =>
-          `<text class="seat-label" x="${W - PAD.right + 8}" y="${fix(labelYs[i]!)}" dominant-baseline="middle"><tspan class="seat-label-n">${s.seats.get(latest)}</tspan> ${escape(s.label)}</text>`,
-      )
+      .map((s, i) => {
+        const from = y(s.seats.get(latest)!);
+        const to = fix(labelYs[i]!);
+        return `<g class="seat-label-row" style="--party: ${s.colour}"><polyline class="seat-leader" points="${endX},${from} ${labelX - 2},${to} ${labelX + 2},${to}"/><circle class="seat-label-dot" cx="${labelX + 6}" cy="${to}" r="4"/><text class="seat-label" x="${labelX + 14}" y="${to}" dominant-baseline="middle"><tspan class="seat-label-n">${s.seats.get(latest)}</tspan> ${escape(s.label)}</text></g>`;
+      })
       .join(''),
   );
   const past = series.filter((s) => !s.current);
