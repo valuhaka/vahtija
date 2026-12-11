@@ -49,7 +49,7 @@ export function seatLegend(seats: readonly FigureSeat[], locale: Locale, noParty
   return html`<ul class="seat-legend">
 ${partyTally(seats).map(
   ({ party, seats: n }) => html`<li><span class="swatch" style="background:${partyColour(party)}"></span>${
-    party ? html`<a href="${partyPath(locale, party.slug)}" title="${partyName(party, locale)}">${partyLabel(party, locale)}</a>` : partyLabel(party, locale, noParty)
+    party ? html`<a href="${partyPath(locale, party)}" title="${partyName(party, locale)}">${partyLabel(party, locale)}</a>` : partyLabel(party, locale, noParty)
   } <span class="muted">${formatNumber(n, locale)}</span></li>\n`,
 )}${
     outline &&
@@ -297,7 +297,7 @@ export function largestLegend(councils: ReadonlyMap<string, readonly FigureSeat[
   return html`<ul class="seat-legend" aria-label="${t.largestKey}">
 ${rows.map(
   ({ party, n }) => html`<li><span class="swatch" style="background:${partyColour(party)}"></span>${
-    party ? html`<a href="${partyPath(locale, party.slug)}" title="${partyName(party, locale)}">${partyLabel(party, locale)}</a>` : partyLabel(party, locale, t.localLists)
+    party ? html`<a href="${partyPath(locale, party)}" title="${partyName(party, locale)}">${partyLabel(party, locale)}</a>` : partyLabel(party, locale, t.localLists)
   } <span class="muted">${formatNumber(n, locale)}</span></li>\n`,
 )}</ul>`;
 }

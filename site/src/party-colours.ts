@@ -26,6 +26,31 @@ export const PARTY_COLOURS: Readonly<Record<string, string>> = {
   sit: '#b8bfc4',
 };
 export const OTHER_COLOUR = '#6f7b82';
+
+/**
+ * The page of independents (Sitoutumattomat): local lists (party kind
+ * 'local', valitsijayhdistykset and yhteislistat) have no page of their own
+ * and are counted, coloured and linked as this one group.
+ */
+export const INDEPENDENTS = 'sit';
+
+/** The group local lists and independents are counted as: its page, seats and colour. */
+export const INDEPENDENTS_GROUP: Party = {
+  slug: INDEPENDENTS,
+  name_fi: 'Sitoutumattomat ja paikalliset listat',
+  name_sv: 'Obundna och lokala listor',
+  name_en: 'Independents and local lists',
+  abbreviation_fi: 'SIT',
+  abbreviation_sv: 'OBUND',
+  kind: 'party',
+};
+
+/** The party a seat or ballot is counted under: a local list or an independent as INDEPENDENTS_GROUP. */
+export function partyGroup(party: Party): Party;
+export function partyGroup(party: Party | null): Party | null;
+export function partyGroup(party: Party | null): Party | null {
+  return party && (party.kind === 'local' || party.slug === INDEPENDENTS) ? INDEPENDENTS_GROUP : party;
+}
 export const NO_PARTY = '#d6dadd';
 
 /** Left to right, the order the parties sit in Eduskunta; others follow by name, no party last. */

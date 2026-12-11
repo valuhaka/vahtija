@@ -13,7 +13,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import type { Party, Person } from './db/index.ts';
 import type { PartyBook } from './parties.ts';
-import { PARTY_ORDER } from './party-colours.ts';
+import { PARTY_ORDER, partyGroup } from './party-colours.ts';
 
 /** data/eduskunta-seating.json */
 export interface SeatingFile {
@@ -132,7 +132,7 @@ export function parliamentSeats(seating: SeatingFile, people: readonly Person[],
     return {
       name: person?.display_name ?? s.name,
       slug: person?.slug ?? null,
-      party: book.find(s.party) ?? person?.party ?? null,
+      party: partyGroup(book.find(s.party) ?? person?.party ?? null),
       seat: s.seat,
       board: s.minister,
     };
@@ -202,7 +202,7 @@ function currentSeats(
       if ((seat.body_kind ?? 'council') !== body) continue;
       let org = found.get(seat.organisation_slug);
       if (!org) found.set(seat.organisation_slug, (org = { election: new Map(), other: new Map() }));
-      const party = seat.party ?? person.party;
+      const party = partyGroup(seat.party ?? person.party);
       const entry: FigureSeat = {
         name: person.display_name,
         slug: person.slug,

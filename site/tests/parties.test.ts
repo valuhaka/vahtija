@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Party, Person, VoteBallot, VoteSummary } from '../src/db/index.ts';
-import { PartyBook, partyPages, personBallots, seatCount } from '../src/parties.ts';
+import { PartyBook, isNationalParty, partyPages, personBallots, seatCount } from '../src/parties.ts';
 import { councilSeats } from '../src/seat-figures.ts';
 import { councilName } from '../src/render/person.ts';
 
@@ -114,5 +114,36 @@ describe('county boards', () => {
     assert.equal(councilName(s, 'sv'), 'Birkalands välfärdsområdesstyrelse');
     assert.equal(councilName(s, 'en'), 'Pirkanmaa County Board');
     assert.equal(councilName({ ...s, body_fi: 'Aluevaltuusto' }, 'en'), 'Pirkanmaa County Council');
+  });
+});
+
+describe('local lists', () => {
+  const local = { ...party('kemijarvi-kempar'), abbreviation_fi: 'KOK', kind: 'local' } as Party;
+  const other = { ...party('kemijarvi-tupu'), kind: 'local' } as Party;
+
+  it('are never read from printed text', () => {
+    const book = new PartyBook([local, KOK]);
+    assert.equal(book.find('KOK')?.slug, 'kok');
+    assert.equal(book.find('kemijarvi-kempar'), null);
+    assert.equal(isNationalParty(local), false);
+    assert.equal(isNationalParty(KOK), true);
+  });
+
+  it('count with the independents as one group with one page', () => {
+    const book = new PartyBook([local, other, KOK], [person(1, local), person(2, other), person(3, KOK)]);
+    const votes = new Map([[1, vote]]);
+    const resolved = book.resolve([ballot(1, 'yes'), ballot(2, 'yes'), ballot(3, 'no')], votes);
+    const pages = partyPages(book, [vote], resolved, [person(1, local), person(2, other), person(3, KOK)]);
+    const slugs = pages.map((p) => p.party.slug).sort();
+    assert.deepEqual(slugs, ['kok', 'sit']);
+    const sit = pages.find((p) => p.party.slug === 'sit');
+    assert.equal(sit?.party.name_fi, 'Sitoutumattomat ja paikalliset listat');
+    assert.equal(sit?.votes[0]?.counts.yes, 2);
+    assert.equal(sit?.votes[0]?.majority, 'yes');
+    assert.equal(sit?.groups[0]?.members.length, 2);
+    // Each member keeps their own list on the group page.
+    assert.deepEqual(sit?.groups[0]?.members.map((m) => m.list?.slug).sort(), ['kemijarvi-kempar', 'kemijarvi-tupu']);
+    // A councillor's own ballot still names their list.
+    assert.equal(resolved[0]?.party_row?.slug, 'kemijarvi-kempar');
   });
 });

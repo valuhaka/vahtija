@@ -12,6 +12,8 @@ import {
   type Locale,
 } from '../i18n/index.ts';
 import { LEVELS, LEVEL_SEGMENT, OLD_LEVEL_SEGMENT, type Level } from '../levels.ts';
+import type { Party } from '../db/types.ts';
+import { INDEPENDENTS } from '../party-colours.ts';
 
 /**
  * URL segments of the pages other than the levels and regions, in Finnish and
@@ -161,8 +163,12 @@ export function partiesPath(locale: Locale): string {
   return `${localePath(dataLocale(locale))}${SEGMENT.parties}/`;
 }
 
-/** URL path of a party's page, e.g. /puolueet/kok/. */
-export function partyPath(locale: Locale, slug: string): string {
+/**
+ * URL path of a party's page, e.g. /puolueet/kok/. A local list has no page
+ * of its own: it links to the independents' page (party-colours.ts).
+ */
+export function partyPath(locale: Locale, party: string | Pick<Party, 'slug' | 'kind'>): string {
+  const slug = typeof party === 'string' ? party : party.kind === 'local' ? INDEPENDENTS : party.slug;
   return `${partiesPath(locale)}${slug}/`;
 }
 

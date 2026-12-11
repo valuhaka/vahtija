@@ -60,6 +60,8 @@ function membersSection(data: PartyData, locale: Locale): SafeHtml {
       const b = m.ballots;
       return html`<tr>
 <td data-sort="${familyFirst(m.name)}">${m.slug ? html`<a href="${personPath(locale, m.slug)}">${m.name}</a>` : m.name}${
+      m.list && html` <abbr class="muted member-list" title="${partyName(m.list, locale)}">${partyAbbreviationShown(m.list, locale) || partyName(m.list, locale)}</abbr>`
+    }${
       m.bodies && m.bodies.length > 0 && html` <span class="muted member-bodies">(${m.bodies.map((b) => localisedName(b, locale).toLowerCase()).join(', ')})</span>`
     }</td>
 <td data-sort="${level ? LEVELS.length - LEVELS.indexOf(level) : 0}">${levelName}</td>
@@ -112,7 +114,7 @@ ${data.former.map(
   (m) => html`<tr>
 <td><a href="${personPath(locale, m.slug)}">${m.name}</a></td>
 <td data-sort="${m.until ?? ''}">${m.until ? formatDate(m.until, locale) : ''}</td>
-<td>${m.now ? html`<a href="${partyPath(locale, m.now.slug)}">${partyName(m.now, locale)}</a>` : html`<span class="muted">${q.noneNow}</span>`}</td>
+<td>${m.now ? html`<a href="${partyPath(locale, m.now)}">${partyName(m.now, locale)}</a>` : html`<span class="muted">${q.noneNow}</span>`}</td>
 </tr>
 `,
 )}</tbody>
@@ -221,7 +223,7 @@ ${columns(votesSection(data, locale), html`${membersSection(data, locale)}
 ${formerSection(data, locale)}`)}`;
 
   return contentPage({
-    share: { url: absolute(partyPath(locale, data.party.slug)), title: name },
+    share: { url: absolute(partyPath(locale, data.party)), title: name },
     wide: true,
     locale,
     title: name,
@@ -232,7 +234,7 @@ ${formerSection(data, locale)}`)}`;
       { href: partiesPath(locale), label: q.indexTitle },
       { href: '', label: name },
     ],
-    pathFor: (l) => partyPath(l, data.party.slug),
+    pathFor: (l) => partyPath(l, data.party),
   });
 }
 
@@ -284,7 +286,7 @@ ${rows.map(({ p, seats }) => {
   return html`<tr>
 <td class="party-name" data-sort="${partyName(p.party, locale)}">${
     hasLogos && partyMark(logo(p.party.slug))
-  }<a href="${partyPath(locale, p.party.slug)}">${partyName(p.party, locale)}</a>${abbr && html` <span class="muted">${abbr}</span>`}</td>
+  }<a href="${partyPath(locale, p.party)}">${partyName(p.party, locale)}</a>${abbr && html` <span class="muted">${abbr}</span>`}</td>
 ${seats.map((n) => html`<td class="num" data-sort="${n}">${n === 0 ? '' : formatNumber(n, locale)}</td>\n`)}</tr>
 `;
 })}</tbody>

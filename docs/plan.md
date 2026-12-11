@@ -407,7 +407,7 @@ pages in `site/src/render/person.ts`.
 
 | Table | What |
 |---|---|
-| `person` | One human: `uuid` (stable, uuid5 of the first identity), `slug`, `given_names` (all, official order), `calling_name`, `family_name`, `display_name`, birth date and place, home municipality, profession, current `party_id`, `source` (`eduskunta` roster or `ballot`) |
+| `person` | One human: `uuid` (stable, uuid5 of the first identity), `slug`, `given_names` (all, official order), `calling_name`, `family_name`, `display_name`, birth date and place, home municipality, profession, `source` (`eduskunta` roster or `ballot`); the current party is the `current_party` view over `party_membership` |
 | `person_name` | Every spelling seen, by an order- and diacritic-insensitive key; used to match names in minutes |
 | `person_identifier` | `eduskunta:<henkilönumero>`, `ballot:<org>:<name key>`, `wikidata:...` |
 | `party`, `party_membership` | Parties (`pipeline/config/parties.yaml`, with every alias sources use) and each person's party history with dates |

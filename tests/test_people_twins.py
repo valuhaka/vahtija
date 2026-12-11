@@ -29,9 +29,12 @@ def _seat(db, pid, org_id, kind, party=None):
 
 
 def _person(db, identity, given, family, source, party=None):
-    pid = people.create_person(
-        db, identity, family_name=family, given_names=given, source=source, party_id=party
-    )
+    pid = people.create_person(db, identity, family_name=family, given_names=given, source=source)
+    if party:
+        db.execute(
+            "INSERT INTO party_membership (person_id, party_id, source) VALUES (?, ?, 'manual')",
+            (pid, party),
+        )
     return pid
 
 

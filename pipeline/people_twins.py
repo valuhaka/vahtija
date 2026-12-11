@@ -70,12 +70,10 @@ def county_of_municipality(path: Path = COUNCILS_CSV) -> dict[str, str]:
 def _people(db: Connection) -> dict[int, Who]:
     """Everyone, with their organisations, parties and whether an MP."""
     who: dict[int, Who] = {}
-    for pid, slug, source, name, family, party in db.execute(
-        "SELECT id, slug, source, display_name, family_name, party_id FROM person"
+    for pid, slug, source, name, family in db.execute(
+        "SELECT id, slug, source, display_name, family_name FROM person"
     ).fetchall():
-        who[pid] = Who(
-            pid, slug, source, name, name_key(family), set(), {party} if party else set(), False
-        )
+        who[pid] = Who(pid, slug, source, name, name_key(family), set(), set(), False)
     for pid, org in db.execute(
         "SELECT m.person_id, o.slug FROM membership m JOIN organisation o"
         " ON o.id = m.organisation_id"

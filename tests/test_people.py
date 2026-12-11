@@ -136,7 +136,10 @@ def test_council_names_link_within_the_organisation(tmp_path):
         ("kd", "2025-09-01", None),
     ]
     current = db.execute(
-        "SELECT pa.slug FROM person p JOIN party pa ON pa.id = p.party_id WHERE p.id = ?", (pekka,)
+        "SELECT pa.slug FROM person p"
+        " JOIN current_party c ON c.person_id = p.id JOIN party pa ON pa.id = c.party_id"
+        " WHERE p.id = ?",
+        (pekka,),
     ).fetchone()[0]
     assert current == "kd"
     seat = db.execute(
@@ -324,7 +327,12 @@ def test_roster_import_takes_over_ballot_identity(tmp_path, eduskunta):  # noqa:
     assert (p["given_names"], p["calling_name"], p["source"]) == ("Maria Aino", "Aino", "eduskunta")
     assert p["birth_date"] == "1975-11-03"
     assert (
-        db.execute("SELECT slug FROM party WHERE id = ?", (p["party_id"],)).fetchone()[0] == "kok"
+        db.execute(
+            "SELECT pa.slug FROM current_party c JOIN party pa ON pa.id = c.party_id"
+            " WHERE c.person_id = ?",
+            (p["id"],),
+        ).fetchone()[0]
+        == "kok"
     )
     # Every given name now matches.
     keys = {
@@ -465,12 +473,18 @@ def test_group_names_never_become_parties(tmp_path):
     # A party an older import added from an English group name is folded back.
     bad = book._upsert("parliamentary-group-of-the-finns-party",
                        "Parliamentary Group of the Finns Party", None, None, "X", None)  # fmt: skip
-    pid = people.create_person(db, ("eduskunta", "1"), family_name="Koe", source="eduskunta",
-                               party_id=bad)  # fmt: skip
+    pid = people.create_person(db, ("eduskunta", "1"), family_name="Koe", source="eduskunta")
+    db.execute(
+        "INSERT INTO party_membership (person_id, party_id, source) VALUES (?, ?, 'manual')",
+        (pid, bad),
+    )
     stats = people.update(db)
     assert stats["parties_folded"] == 1
     slug = db.execute(
-        "SELECT pa.slug FROM person p JOIN party pa ON pa.id = p.party_id WHERE p.id = ?", (pid,)
+        "SELECT pa.slug FROM person p"
+        " JOIN current_party c ON c.person_id = p.id JOIN party pa ON pa.id = c.party_id"
+        " WHERE p.id = ?",
+        (pid,),
     ).fetchone()[0]
     assert slug == "ps"
 
@@ -608,7 +622,10 @@ def test_county_councillors_take_their_party_from_the_election(tmp_path):
     names = {r[0] for r in db.execute("SELECT display_name FROM person")}
     assert names == {"Matti Virtanen", "Liisa Korhonen", "Aino Mäkelä", "Pekka Lahtinen"}
     current = db.execute(
-        "SELECT pa.slug FROM person p JOIN party pa ON pa.id = p.party_id WHERE p.id = ?", (matti,)
+        "SELECT pa.slug FROM person p"
+        " JOIN current_party c ON c.person_id = p.id JOIN party pa ON pa.id = c.party_id"
+        " WHERE p.id = ?",
+        (matti,),
     ).fetchone()[0]
     assert current == "kok"
 
@@ -688,7 +705,8 @@ def test_family_names_printed_alone_get_the_full_name_from_the_election(tmp_path
     assert stats["family_names_completed"] == 2
     rows = db.execute(
         "SELECT p.slug, p.display_name, pa.slug FROM person p"
-        " LEFT JOIN party pa ON pa.id = p.party_id ORDER BY p.slug"
+        " LEFT JOIN current_party c ON c.person_id = p.id LEFT JOIN party pa ON pa.id = c.party_id"
+        " ORDER BY p.slug"
     ).fetchall()
     assert [tuple(r) for r in rows] == [
         ("anna-blum", "Anna Blum", "vihr"),
@@ -960,10 +978,31 @@ def test_people_who_stood_but_hold_no_seat_take_their_candidacy_party(tmp_path):
     assert elections.import_results(index, data)["candidate_parties"] == 1  # idempotent
     people.update(db)
     rows = db.execute(
-        "SELECT p.display_name, pa.slug FROM person p LEFT JOIN party pa ON pa.id = p.party_id"
+        "SELECT p.display_name, pa.slug FROM person p"
+        " LEFT JOIN current_party c ON c.person_id = p.id LEFT JOIN party pa ON pa.id = c.party_id"
         " ORDER BY 1"
     ).fetchall()
     assert [tuple(r) for r in rows] == [
         ("Aino Mäkelä", "sd"), ("Kalle Niemi", "ps"), ("Ville Ojala", None),
     ]  # fmt: skip
+    index.close()
+
+
+def test_a_county_list_of_independents_is_a_local_list(tmp_path):
+    from pipeline import elections
+
+    index = council_index(tmp_path, [("2025-11-03", [("Matti Virtanen", None, "yes")])])
+    db = index.db
+    people.update(db)
+    # Imported as a party of its own before local lists were.
+    db.execute("INSERT INTO party (slug, name_fi) VALUES ('uskuy', 'USKUY')")
+    lines = [result_line("08", "R", "12", "Matti", "Virtanen", "USKUY", "1")]
+    elections.import_results(index, "\n".join(lines).encode("iso-8859-1"))
+    stats = people.update(db)
+    assert stats["parties_dropped"] == 1
+    row = db.execute(
+        "SELECT pa.slug, pa.kind FROM person p"
+        " JOIN current_party c ON c.person_id = p.id JOIN party pa ON pa.id = c.party_id"
+    ).fetchone()
+    assert tuple(row) == ("pirha-uskuy", "local")
     index.close()

@@ -152,8 +152,8 @@ ${
 export function partyLink(party: Party, locale: Locale, { full = false }: { full?: boolean } = {}): SafeHtml {
   const name = partyName(party, locale);
   return full
-    ? html`<a href="${partyPath(locale, party.slug)}">${name}</a>`
-    : html`<a href="${partyPath(locale, party.slug)}"><abbr title="${name}">${partyAbbreviation(party, locale)}</abbr></a>`;
+    ? html`<a href="${partyPath(locale, party)}">${name}</a>`
+    : html`<a href="${partyPath(locale, party)}"><abbr title="${name}">${partyAbbreviation(party, locale)}</abbr></a>`;
 }
 
 /** A ballot's party: a link when it is a known party, else the text as printed. */
@@ -259,7 +259,7 @@ ${groups.map((list, i) => {
     html`<button type="button" class="group-toggle" hidden aria-expanded="false" aria-label="${t.partyMembers}: ${name}" title="${t.partyMembers}">${CHEVRON}</button>`
   }${
     first.party_row
-      ? html`<a href="${partyPath(locale, first.party_row.slug)}"><span class="party-full">${name}</span><abbr class="party-short" title="${name}">${partyAbbreviation(first.party_row, locale)}</abbr></a>`
+      ? html`<a href="${partyPath(locale, first.party_row)}"><span class="party-full">${name}</span><abbr class="party-short" title="${name}">${partyAbbreviation(first.party_row, locale)}</abbr></a>`
       : known
         ? name
         : html`<span class="muted">${name}</span>`

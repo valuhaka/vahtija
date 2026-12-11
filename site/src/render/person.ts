@@ -11,6 +11,7 @@ import { recordedTip } from './recorded.ts';
 import { columns, contentPage, tablePanel } from './content-page.ts';
 import { absolute, layout, meetingPath, partyPath, peoplePath, personPath, regionPath } from './layout.ts';
 import { formerParties } from '../parties.ts';
+import { partyGroup } from '../party-colours.ts';
 
 /** The frame without a photo: a plain silhouette, in the photos' 10:13 shape. */
 const PORTRAIT_PLACEHOLDER = raw(
@@ -72,7 +73,7 @@ export function partyAbbreviationShown(party: Party, locale: Locale): string | n
 
 function partyLabel(party: Party | null, locale: Locale): SafeHtml | null {
   const abbr = party && partyAbbreviationShown(party, locale);
-  return party && html`<a href="${partyPath(locale, party.slug)}">${partyName(party, locale)}</a>${abbr && ` (${abbr})`}`;
+  return party && html`<a href="${partyPath(locale, party)}">${partyName(party, locale)}</a>${abbr && ` (${abbr})`}`;
 }
 
 function roleLabel(role: string, locale: Locale): string {
@@ -346,7 +347,7 @@ function seatsSection(person: Person, ballots: readonly PersonBallot[], locale: 
 <td>${s.organisation_slug ? html`<a href="${regionPath(locale, s.organisation_slug)}">${place}</a>` : place}</td>
 <td>${s.organisation_kind === 'government' ? `${body}${title}` : roleLabel(s.role, locale)}</td>
 <td>${constituency(s, locale) ?? ''}</td>
-<td>${s.party ? html`<a href="${partyPath(locale, s.party.slug)}">${partyAbbreviation(s.party, locale)}</a>` : ''}</td>
+<td>${s.party ? html`<a href="${partyPath(locale, s.party)}">${partyAbbreviation(s.party, locale)}</a>` : ''}</td>
 <td${s.source === 'ballots' ? html` title="${p.ballotDates}"` : ''}>${period(s, locale)}</td>
 ${[...seatFigures(seatBallots(s, ballots), locale), seatDays(s, today, locale)].map((v, i) => html`<td class="num" data-label="${figureLabels[i]}">${v}</td>`)}
 </tr>
@@ -441,13 +442,13 @@ ${
 <div class="hero-text">
 <h1 id="person-heading">${person.display_name}</h1>
 ${party && html`<p>${party}</p>`}
-${former.length > 0 && html`<p class="muted">${p.formerParties}: ${former.map((f, i) => html`${i > 0 ? ', ' : ''}<a href="${partyPath(locale, f.party.slug)}">${partyName(f.party, locale)}</a>${f.until ? ` (${formatDate(f.until, locale)})` : ''}`)}</p>`}
+${former.length > 0 && html`<p class="muted">${p.formerParties}: ${former.map((f, i) => html`${i > 0 ? ', ' : ''}<a href="${partyPath(locale, f.party)}">${partyName(f.party, locale)}</a>${f.until ? ` (${formatDate(f.until, locale)})` : ''}`)}</p>`}
 ${headlineSeats(person).map((s) => html`<p>${seatSummary(s, locale)}</p>\n`)}${
   about.length > 0 && html`<dl class="facts">
 ${about.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>\n`)}</dl>`
 }</div>
 <div class="hero-side">
-${data.logo && shownParty && html`<a class="person-party-logo" href="${partyPath(locale, shownParty.slug)}"><img src="${data.logo}" alt="${t.party.logo}: ${partyName(shownParty, locale)}"></a>`}
+${data.logo && shownParty && html`<a class="person-party-logo" href="${partyPath(locale, shownParty)}"><img src="${data.logo}" alt="${t.party.logo}: ${partyName(shownParty, locale)}"></a>`}
 <dl class="contact" aria-label="${p.contact}">
 ${[...contact, ...sites].map(
   (l) =>
@@ -520,7 +521,8 @@ export function renderPeople(locale: Locale, people: readonly Person[], ballotsO
   const areas = new Map<string, { name: string; kind: string; aliases: string[] }>();
   const districts = new Map<string, string>();
   for (const person of people) {
-    const party = personParty(person);
+    // Local lists are one council's each: they filter as the independents' group.
+    const party = partyGroup(personParty(person));
     if (party) parties.set(party.slug, party);
     for (const s of person.seats) {
       if (s.organisation_kind !== 'government') {
@@ -576,9 +578,9 @@ export function renderPeople(locale: Locale, people: readonly Person[], ballotsO
     const seatLevels = [...new Set(person.seats.map((s) => levelOf(s.organisation_kind)).filter(Boolean))];
     const seatDistricts = [...new Set(person.seats.map((s) => s.constituency_fi && foldName(s.constituency_fi)).filter(Boolean))];
     const headline = current ? headlineSeats(person) : [];
-    return html`<tr data-search="${searchText}" data-party="${party?.slug ?? ''}" data-areas="${seatAreas.join(' ')}" data-levels="${seatLevels.join(' ')}" data-districts="${seatDistricts.join('|')}" data-current="${current ? '1' : '0'}">
+    return html`<tr data-search="${searchText}" data-party="${partyGroup(party)?.slug ?? ''}" data-areas="${seatAreas.join(' ')}" data-levels="${seatLevels.join(' ')}" data-districts="${seatDistricts.join('|')}" data-current="${current ? '1' : '0'}">
 <td data-sort="${person.sort_key}"><a href="${personPath(locale, person.slug)}">${person.display_name}</a></td>
-<td>${party ? html`<a href="${partyPath(locale, party.slug)}"><abbr title="${partyName(party, locale)}">${partyAbbreviation(party, locale)}</abbr></a>` : ''}</td>
+<td>${party ? html`<a href="${partyPath(locale, party)}"><abbr title="${partyName(party, locale)}">${partyAbbreviation(party, locale)}</abbr></a>` : ''}</td>
 <td>${headline.length > 0 ? headline.map((s, i) => html`${i > 0 && html`<br>`}${seatSummary(s, locale)}`) : html`<span class="muted">${p.former}</span>`}</td>
 <td data-sort="${person.ballot_count}" class="num">${formatNumber(person.ballot_count, locale)}</td>
 ${shares(ballotsOf.get(person.id) ?? []).map(([sort, text], i) => html`<td data-sort="${sort}" class="num" data-label="${[p.attendance, p.partyLine][i]}">${text}</td>`)}

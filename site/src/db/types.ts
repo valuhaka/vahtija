@@ -149,6 +149,11 @@ export interface Party {
   name_en: string | null;
   abbreviation_fi: string | null;
   abbreviation_sv: string | null;
+  /**
+   * 'local': a municipal local list (valitsijayhdistys, yhteislista), a group
+   * in one council only, kept out of the party lists. Absent or 'party' otherwise.
+   */
+  kind?: 'party' | 'local';
 }
 
 /** A link on a profile (person_link). */

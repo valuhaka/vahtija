@@ -435,8 +435,13 @@ export async function listBallotsByMeeting(db: SqlClient): Promise<Map<number, V
 export async function listParties(db: SqlClient): Promise<Party[]> {
   if (!(await db.hasTable('party'))) return [];
   return db.all<Party>(
-    'SELECT slug, name_fi, name_sv, name_en, abbreviation_fi, abbreviation_sv FROM party ORDER BY name_fi',
+    `SELECT slug, name_fi, name_sv, name_en, abbreviation_fi, abbreviation_sv${await partyKind(db)} FROM party ORDER BY name_fi`,
   );
+}
+
+/** ', kind' when the party table has it (migration 20261210120000_party_kind). */
+async function partyKind(db: SqlClient): Promise<string> {
+  return (await db.hasColumn('party', 'kind')) ? ', kind' : '';
 }
 
 type PartyRow = Party & { id: number };
@@ -444,7 +449,7 @@ type PartyRow = Party & { id: number };
 /** Every party by id. */
 async function partiesById(db: SqlClient): Promise<Map<number, Party>> {
   const rows = await db.all<PartyRow>(
-    'SELECT id, slug, name_fi, name_sv, name_en, abbreviation_fi, abbreviation_sv FROM party',
+    `SELECT id, slug, name_fi, name_sv, name_en, abbreviation_fi, abbreviation_sv${await partyKind(db)} FROM party`,
   );
   return new Map(rows.map(({ id, ...party }) => [Number(id), party]));
 }
@@ -455,9 +460,37 @@ function bySeatOrder(a: { starts_on: string | null; ends_on: string | null }, b:
   return current || (b.starts_on ?? '').localeCompare(a.starts_on ?? '');
 }
 
-type PersonRow = Omit<Person, 'party' | 'names' | 'identifiers' | 'links' | 'seats' | 'parties' | 'ballot_count'> & {
-  party_id: number | null;
-};
+type PersonRow = Omit<Person, 'party' | 'names' | 'identifiers' | 'links' | 'seats' | 'parties' | 'ballot_count'>;
+
+const SOURCE_RANK: Record<string, number> = { eduskunta: 0, manual: 0, ballots: 1, election: 2 };
+
+/**
+ * A person's current party from their party history: an open span first, by
+ * source (the Eduskunta roster or a hand-made entry, then the party they vote
+ * under in the minutes, then a seat's election list, then a candidacy), else
+ * the span that ended last; later rows win ties. The same rule as the
+ * database's current_party view (pipeline/raw_store.py).
+ */
+export function currentParty(spans: readonly PartySpan[]): Party | null {
+  let best: PartySpan | null = null;
+  const key = (s: PartySpan): [number, number, string, string] => [
+    s.ends_on === null ? 0 : 1,
+    s.ends_on === null ? (SOURCE_RANK[s.source] ?? 3) : 0,
+    s.ends_on ?? '',
+    s.starts_on ?? '',
+  ];
+  for (const s of spans) {
+    if (best === null) {
+      best = s;
+      continue;
+    }
+    const [a0, a1, a2, a3] = key(s);
+    const [b0, b1, b2, b3] = key(best);
+    const better = a0 !== b0 ? a0 < b0 : a1 !== b1 ? a1 < b1 : a2 !== b2 ? a2 > b2 : a3 >= b3;
+    if (better) best = s;
+  }
+  return best?.party ?? null;
+}
 
 /**
  * Every person with their names, ids, links, seats and party history, by
@@ -471,16 +504,16 @@ export async function listPeople(db: SqlClient): Promise<Person[]> {
   const party = (id: number | string | null) => (id === null ? null : (parties.get(Number(id)) ?? null));
   const rows = await db.all<PersonRow>(
     `SELECT id, uuid, slug, display_name, given_names, calling_name, family_name, sort_key,
-            birth_date, birth_place, home_municipality, profession, party_id, source
+            birth_date, birth_place, home_municipality, profession, source
        FROM person`,
   );
   const people = new Map<number, Person>();
-  for (const { party_id, ...row } of rows) {
+  for (const row of rows) {
     const id = Number(row.id);
     people.set(id, {
       ...row,
       id,
-      party: party(party_id),
+      party: null,
       names: [],
       identifiers: [],
       links: [],
@@ -524,12 +557,13 @@ export async function listPeople(db: SqlClient): Promise<Person[]> {
     `SELECT person_id, party_id, group_name,
             ${translated ? 'group_name_sv, group_name_en' : 'NULL AS group_name_sv, NULL AS group_name_en'},
             starts_on, ends_on, source
-       FROM party_membership`,
+       FROM party_membership ORDER BY id`,
   )) {
     const { person_id, party_id, ...span } = r;
     const p = party(party_id);
     if (p) people.get(Number(person_id))?.parties.push({ ...span, party: p });
   }
+  for (const person of people.values()) person.party = currentParty(person.parties);
   if (await db.hasTable('vote')) {
     for (const r of await db.all<{ person_id: number; n: number | string }>(
       `SELECT x.person_id, COUNT(*) AS n
