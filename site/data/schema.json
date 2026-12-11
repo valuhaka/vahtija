@@ -32,6 +32,7 @@
     "person_link",
     "party",
     "party_membership",
+    "current_party",
     "membership"
    ]
   },
@@ -802,13 +803,6 @@
      "pk": false
     },
     {
-     "name": "party_id",
-     "type": "integer",
-     "pk": false,
-     "ref": "party",
-     "declared": true
-    },
-    {
      "name": "source",
      "type": "text",
      "pk": false
@@ -953,6 +947,11 @@
      "name": "abbreviation_sv",
      "type": "text",
      "pk": false
+    },
+    {
+     "name": "kind",
+     "type": "text",
+     "pk": false
     }
    ]
   },
@@ -1007,6 +1006,25 @@
      "name": "source",
      "type": "text",
      "pk": false
+    }
+   ]
+  },
+  "current_party": {
+   "view": true,
+   "columns": [
+    {
+     "name": "person_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "person",
+     "declared": false
+    },
+    {
+     "name": "party_id",
+     "type": "integer",
+     "pk": false,
+     "ref": "party",
+     "declared": false
     }
    ]
   },
@@ -1291,12 +1309,6 @@
    "declared": false
   },
   {
-   "from": "person",
-   "to": "party",
-   "column": "party_id",
-   "declared": true
-  },
-  {
    "from": "person_name",
    "to": "person",
    "column": "person_id",
@@ -1325,6 +1337,18 @@
    "to": "party",
    "column": "party_id",
    "declared": true
+  },
+  {
+   "from": "current_party",
+   "to": "person",
+   "column": "person_id",
+   "declared": false
+  },
+  {
+   "from": "current_party",
+   "to": "party",
+   "column": "party_id",
+   "declared": false
   },
   {
    "from": "membership",

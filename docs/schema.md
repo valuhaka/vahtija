@@ -165,7 +165,6 @@ erDiagram
     text birth_place
     text home_municipality
     text profession
-    integer party_id FK
     text source
     text created_at
     text updated_at
@@ -198,6 +197,7 @@ erDiagram
     text name_en
     text abbreviation_fi
     text abbreviation_sv
+    text kind
   }
   party_membership {
     integer id PK
@@ -209,6 +209,10 @@ erDiagram
     text starts_on
     text ends_on
     text source
+  }
+  current_party {
+    integer person_id FK
+    integer party_id FK
   }
   membership {
     integer id PK
@@ -264,12 +268,13 @@ erDiagram
   person ||..o{ roster_member : "person_id"
   vote ||..o{ ballot : "vote_id"
   person ||..o{ ballot : "person_id"
-  party ||--o{ person : "party_id"
   person ||--o{ person_name : "person_id"
   person ||--o{ person_identifier : "person_id"
   person ||--o{ person_link : "person_id"
   person ||--o{ party_membership : "person_id"
   party ||--o{ party_membership : "party_id"
+  person ||..o{ current_party : "person_id"
+  party ||..o{ current_party : "party_id"
   person ||--o{ membership : "person_id"
   organisation ||--o{ membership : "organisation_id"
   party ||--o{ membership : "party_id"
@@ -481,7 +486,6 @@ erDiagram
 | birth_place | text |  |
 | home_municipality | text |  |
 | profession | text |  |
-| party_id | integer | → party · current party |
 | source | text | 'eduskunta' (official roster) \| 'ballot' (names in minutes only) \| 'manual' |
 | created_at | text |  |
 | updated_at | text |  |
@@ -526,6 +530,7 @@ erDiagram
 | name_en | text |  |
 | abbreviation_fi | text |  |
 | abbreviation_sv | text |  |
+| kind | text | 'party', or 'local': a municipal local list (valitsijayhdistys, yhteislista) from the election file, slug '<municipality>-<list>' |
 
 ### party_membership
 
@@ -540,6 +545,13 @@ erDiagram
 | starts_on | text | YYYY-MM-DD; NULL = not known |
 | ends_on | text | NULL = current |
 | source | text | 'eduskunta' \| 'ballots' \| 'manual' |
+
+### current_party (view)
+
+| column | type | note |
+|---|---|---|
+| person_id | integer | → person |
+| party_id | integer | → party |
 
 ### membership
 

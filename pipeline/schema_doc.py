@@ -50,6 +50,7 @@ GROUPS = (
             "person_link",
             "party",
             "party_membership",
+            "current_party",
             "membership",
         ),
     ),

@@ -53,6 +53,7 @@ export const PLACE: Record<string, [number, number]> = {
   party_membership: [3, 5],
   ballot: [0, 6],
   run_log: [1, 6],
+  current_party: [2, 5],
   llm_cache: [2, 6],
   membership: [3, 6],
 };
