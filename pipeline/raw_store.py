@@ -228,7 +228,7 @@ DROP INDEX IF EXISTS document_url;
 -- The text of the attachments step 3 reads (agenda_item.vote_attachment_ids),
 -- pages joined by form feeds and zlib-compressed: step 3 may run where the
 -- raw files are not (pipeline/text_store.py, share).
-CREATE TABLE IF NOT EXISTS vote_text (
+CREATE TABLE IF NOT EXISTS attachment_text (
   document_id INTEGER PRIMARY KEY REFERENCES document(id),
   pages_z BLOB NOT NULL
 );
@@ -470,6 +470,13 @@ def migrate(db: dbmod.Connection) -> None:
     if db.dialect != "sqlite":
         return
     db.executescript(rosters.SQLITE_TABLES)
+    # vote_text was renamed attachment_text; SCHEMA has just made the new one.
+    if "vote_text" in dbmod.tables(db):
+        db.execute(
+            "INSERT OR IGNORE INTO attachment_text SELECT document_id, pages_z FROM vote_text"
+            " WHERE document_id IN (SELECT id FROM document)"
+        )
+        db.execute("DROP TABLE vote_text")
     for table, column, definition in _ADDED_COLUMNS:
         have = dbmod.columns(db, table)
         if have and column not in have:
@@ -597,7 +604,7 @@ class Index:
             ("vote", f"agenda_item_id IN ({items})"),
             ("vote_extraction", f"agenda_item_id IN ({items})"),
             ("agenda_item", "meeting_id = ?"),
-            ("vote_text", f"document_id IN ({docs})"),
+            ("attachment_text", f"document_id IN ({docs})"),
             ("extraction", f"document_id IN ({docs})"),
             ("document_text", f"document_id IN ({docs})"),
             ("missing_file", "meeting_id = ?"),
