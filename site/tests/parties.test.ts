@@ -141,6 +141,8 @@ describe('local lists', () => {
     assert.equal(sit?.votes[0]?.counts.yes, 2);
     assert.equal(sit?.votes[0]?.majority, 'yes');
     assert.equal(sit?.groups[0]?.members.length, 2);
+    // Each member keeps their own list on the group page.
+    assert.deepEqual(sit?.groups[0]?.members.map((m) => m.list?.slug).sort(), ['kemijarvi-kempar', 'kemijarvi-tupu']);
     // A councillor's own ballot still names their list.
     assert.equal(resolved[0]?.party_row?.slug, 'kemijarvi-kempar');
   });

@@ -209,6 +209,8 @@ export interface PartyMember {
   ballots?: MemberBallots;
   /** The other bodies they sit on in this organisation, e.g. the regional board (aluehallitus). */
   bodies?: { name_fi: string; name_sv: string | null }[];
+  /** Their own local list when the page is the independents' group, e.g. USKUY. */
+  list?: Party;
 }
 
 /** A member's ballots for the party in one organisation. */
@@ -358,7 +360,8 @@ export function partyPages(
   const linked = new Set<string>();
   for (const person of people) {
     for (const seat of person.seats.filter(groupSeat)) {
-      const party = partyGroup(seat.party ?? person.party);
+      const own = seat.party ?? person.party;
+      const party = partyGroup(own);
       if (!party) continue;
       const g = groupIn(page(book.bySlug.get(party.slug) ?? party), {
         organisation_slug: seat.organisation_slug,
@@ -375,6 +378,7 @@ export function partyPages(
             roles: [],
             constituency_fi: seat.constituency_fi,
             constituency_sv: seat.constituency_sv,
+            ...(own?.kind === 'local' ? { list: own } : {}),
           }),
         );
       }
@@ -425,7 +429,14 @@ export function partyPages(
       kind: kindOf.get(vote.organisation_slug) ?? 'county',
     });
     if (g.members.some((m) => (b.person_slug !== null && m.slug === b.person_slug) || m.name === b.name)) continue;
-    g.members.push({ name: b.name, slug: b.person_slug, roles: [], constituency_fi: null, constituency_sv: null });
+    g.members.push({
+      name: b.name,
+      slug: b.person_slug,
+      roles: [],
+      constituency_fi: null,
+      constituency_sv: null,
+      ...(b.party_row.kind === 'local' ? { list: b.party_row } : {}),
+    });
   }
 
   // Each member's ballots for the party in the organisation's council: by
