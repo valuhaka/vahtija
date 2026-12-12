@@ -684,8 +684,10 @@ describe('representative page', () => {
     assert.match(page, /<th scope="col" class="num">Kirjatut äänestykset<sup class="recorded-tip"><a href="\/tietoa\/#coverage" aria-label="[^"]+" title="[^"]+">\?<\/a><\/sup><\/th><th scope="col" class="num">Läsnäolo<\/th>/);
     assert.match(page, /17\.4\.2019–<\/td>\n<td class="num"[^>]*>0<\/td><td class="num"[^>]*><\/td><td class="num"[^>]*><\/td>/);
     assert.match(page, /<h2 id="votes-heading">Kirjatut äänestykset<sup class="recorded-tip">/);
-    assert.match(page, /<form class="vote-filters"[^>]* hidden data-person-filter>/);
-    assert.match(page, /Äänestyksiä ei ole vielä kerätty\./);
+    // No votes: a plain empty table with the note in its middle, no filters and no fold.
+    assert.doesNotMatch(page, /data-person-filter/);
+    assert.doesNotMatch(page, /<section id="votes"[^]*?data-peek[^]*?<\/section>/);
+    assert.match(page, /<table class="stack person-votes votes-empty">\n<thead>[^]*<tr class="empty"><td colspan="6">Äänestyksiä ei ole vielä kerätty\.<\/td><\/tr>/);
     assert.match(page, /href="\/sv\/edustajat\/aino-esimerkki\/" lang="sv"/);
   });
 
@@ -720,7 +722,7 @@ describe('representative page', () => {
     assert.match(en, /<p><a href="\/en\/puolueet\/kok\/">National Coalition Party<\/a> \(KOK\)<\/p>/);
     assert.match(en, /No votes have been collected yet\./);
     assert.match(en, /<td>Parliamentary Group of the National Coalition Party<\/td>/);
-    assert.match(en, /<option value="">Bodies<\/option>/);
+    assert.match(renderPerson('en', { person: aino, ballots: [ballot] }), /<option value="">Bodies<\/option>/);
   });
 
   it('lists ballots with the data the filters need, and computes the figures', () => {
