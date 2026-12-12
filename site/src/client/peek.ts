@@ -20,8 +20,9 @@ const SIZES = [50, 100, 500, 1000] as const;
 
 const svg = (d: string) =>
   `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="${d}"/></svg>`;
-// Lucide's chevron-first, chevron-left, chevron-right, chevron-last and x (ISC).
+// Lucide's chevron-first, chevron-left, chevron-right, chevron-last, x and maximize-2 (ISC).
 const ICONS = {
+  expand: svg('M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7'),
   first: svg('m17 18-6-6 6-6M7 6v12'),
   prev: svg('m15 18-6-6 6-6'),
   next: svg('m9 18 6-6-6-6'),
@@ -122,6 +123,9 @@ function enhance(box: HTMLElement): void {
   let status: string | null = null;
   // The button under the folded table, made with the page view below.
   const more = document.createElement('button');
+  const count = document.createElement('span');
+  // Whether the rows the page left out (data-rest) are in the table yet.
+  let loaded = !d.rest;
 
   const rows = () => Array.from(tbody.rows).filter((r) => !r.classList.contains('empty'));
 
@@ -150,6 +154,12 @@ function enhance(box: HTMLElement): void {
       const fold = tall(box);
       box.classList.toggle('is-folded', fold);
       more.hidden = !fold;
+      // Before the left-out rows come, data-total counts them, unless a filter has hidden some.
+      const n = !loaded && total === all.length && d.total ? Number(d.total) : loaded ? total : null;
+      count.textContent = n === null ? '' : numbers.format(n);
+      const label = n === null ? (d.more ?? '') : `${d.more ?? ''} (${numbers.format(n)})`;
+      more.setAttribute('aria-label', label);
+      more.title = label;
     }
   }
 
@@ -185,6 +195,7 @@ function enhance(box: HTMLElement): void {
         template.innerHTML = `<table><tbody>${await res.text()}</tbody></table>`;
         const added = template.content.querySelector('tbody')?.rows;
         if (added) tbody.append(...Array.from(added));
+        loaded = true;
         // "Showing the 200 most interesting of 2 797" no longer holds.
         box.querySelectorAll('[data-shown-note]').forEach((n) => n.remove());
         body.querySelectorAll('[data-shown-note]').forEach((n) => n.remove());
@@ -203,9 +214,10 @@ function enhance(box: HTMLElement): void {
 
   // --- the page view ------------------------------------------------------------
   more.type = 'button';
-  more.className = 'peek-toggle';
+  more.className = 'peek-toggle peek-pill';
   more.setAttribute('aria-haspopup', 'dialog');
-  more.textContent = d.more ?? '';
+  more.innerHTML = ICONS.expand;
+  more.append(count);
   box.classList.add('is-folded');
   // Filters above the table (a party's or representative's votes) do not use up the fold.
   const form = box.querySelector('form');

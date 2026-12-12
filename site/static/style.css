@@ -1114,6 +1114,41 @@ main > .about-layout {
   cursor: pointer;
 }
 
+/* The folded table's button: the expand icon and the number of rows, in a soft pill. */
+.peek-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  min-height: 44px;
+  padding: 0 20px 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--alt);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.peek-pill svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.peek-pill span:empty {
+  display: none;
+}
+
+.peek-pill:has(span:empty) {
+  padding: 0 13px;
+}
+
+.peek-toggle.peek-pill:hover {
+  background: var(--link);
+  color: var(--page);
+}
+
 .peek-toggle[hidden] {
   display: none;
 }
