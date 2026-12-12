@@ -2705,10 +2705,19 @@ h2 .count {
 /* The county a button points at, picked out on the map. */
 .seat-figure a.hover .county.has-page { fill: var(--map-hover); stroke: var(--page); }
 .seat-figure a.council-frame.hover .block-bg { stroke: var(--link); stroke-width: 1.6; }
-.county-map-head .seat-figure.counties svg {
+/*
+ * The map's height is what the window has left under its top, less 24px, so
+ * all of Finland is in view on a desktop. --map-top is the map's top on the
+ * page, set by src/client/county-map.ts; before it runs (or without it) the
+ * header, the section's margin and, when shown, the data banner are guessed.
+ */
+.county-map-head { --map-top: 113px; }
+body:has(.data-banner:not([hidden])) .county-map-head { --map-top: 157px; }
+.county-map-head .seat-figure.counties svg,
+.county-map-head .seat-figure.municipalities svg {
   width: auto;
   max-width: 100%;
-  height: min(calc(100vh - 140px), 820px);
+  height: clamp(360px, calc(100dvh - var(--map-top) - 24px), 820px);
   margin: 0 0 0 auto;
 }
 @media (max-width: 720px) {
@@ -2728,12 +2737,6 @@ h2 .count {
 .seat-figure a.hover .municipality { stroke: var(--text); stroke-width: 1; opacity: 1; }
 .seat-figure.zoomed a:hover .municipality,
 .seat-figure.zoomed a:focus .municipality { stroke-width: 1.6; }
-.county-map-head .seat-figure.municipalities svg {
-  width: auto;
-  max-width: 100%;
-  height: min(calc(100vh - 140px), 820px);
-  margin: 0 0 0 auto;
-}
 .municipality-map-head .region-select { margin-bottom: 8px; }
 .municipality-map-head .seat-legend { margin-bottom: 12px; }
 .small { font-size: 0.85rem; }
