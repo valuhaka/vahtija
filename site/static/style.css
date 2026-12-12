@@ -1082,6 +1082,20 @@ main > .about-layout {
   white-space: nowrap;
 }
 
+/* A representative with no votes: the empty table, a little taller than a row, unfolded. */
+table.votes-empty tbody td {
+  height: 180px;
+  padding: 24px var(--cell-pad, 12px);
+  text-align: center;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--rule);
+  color: var(--muted);
+}
+
+table.votes-empty tbody tr:hover {
+  background: none;
+}
+
 .badge {
   margin-left: 8px;
   color: var(--warn);
@@ -1121,20 +1135,6 @@ main > .about-layout {
 .peek-toggle:hover {
   border-color: var(--link);
   color: var(--link-hover);
-}
-
-/* A representative with no votes: the empty table, a little taller than a row, unfolded. */
-table.votes-empty tbody td {
-  height: 180px;
-  padding: 24px var(--cell-pad, 12px);
-  text-align: center;
-  vertical-align: middle;
-  border-bottom: 1px solid var(--rule);
-  color: var(--muted);
-}
-
-table.votes-empty tbody tr:hover {
-  background: none;
 }
 
 /* Rows past the folded view or the card's page (src/client/peek.ts). */
