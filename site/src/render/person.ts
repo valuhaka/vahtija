@@ -230,6 +230,20 @@ function linkLabel(link: PersonLink, locale: Locale): string {
   return kinds[link.kind] ?? link.kind;
 }
 
+/** The person's votes table header. */
+function votesHead(p: ReturnType<typeof getDictionary>['person']): SafeHtml {
+  return html`<thead>
+<tr>
+<th scope="col" data-type="text">${p.date}</th>
+<th scope="col" data-type="text">${p.body}</th>
+<th scope="col" data-type="text">${p.question}</th>
+<th scope="col" data-type="text">${p.choice}</th>
+<th scope="col" data-type="text">${p.partyMajority}</th>
+<th scope="col" data-type="text">${p.outcome}</th>
+</tr>
+</thead>`;
+}
+
 /**
  * The votes table and its filters. Every row carries the values the filters
  * test (data-body, data-choice, data-against, data-text), so
@@ -258,6 +272,21 @@ function votesSection(ballots: readonly PersonBallot[], locale: Locale, title: s
 `,
   );
 
+  // No votes: a plain, unfolded table with the note in its middle (no filters, no fade, no button).
+  if (rows.length === 0) {
+    return html`<section id="votes" aria-labelledby="votes-heading">
+<h2 id="votes-heading">${p.votesHeading}${recordedTip(locale)}</h2>
+${tablePanel(html`<div class="scroll">
+<table class="stack person-votes votes-empty">
+${votesHead(p)}
+<tbody>
+<tr class="empty"><td colspan="6">${p.votesEmpty}</td></tr>
+</tbody>
+</table>
+</div>`)}
+</section>`;
+  }
+
   return html`<section id="votes" aria-labelledby="votes-heading">
 <h2 id="votes-heading">${p.votesHeading}${recordedTip(locale)}</h2>
 ${tablePanel(peek(
@@ -274,18 +303,9 @@ ${choices.map((c) => html`<option value="${c}">${choiceLabel(c, locale)}</option
 </form>
 <div class="scroll">
 <table class="sortable stack filtered-votes person-votes">
-<thead>
-<tr>
-<th scope="col" data-type="text">${p.date}</th>
-<th scope="col" data-type="text">${p.body}</th>
-<th scope="col" data-type="text">${p.question}</th>
-<th scope="col" data-type="text">${p.choice}</th>
-<th scope="col" data-type="text">${p.partyMajority}</th>
-<th scope="col" data-type="text">${p.outcome}</th>
-</tr>
-</thead>
+${votesHead(p)}
 <tbody>
-${rows.length > 0 ? rows : html`<tr class="empty"><td colspan="6" class="muted">${p.votesEmpty}</td></tr>\n`}</tbody>
+${rows}</tbody>
 </table>
 </div>`,
   locale,

@@ -1082,6 +1082,20 @@ main > .about-layout {
   white-space: nowrap;
 }
 
+/* A representative with no votes: the empty table, a little taller than a row, unfolded. */
+table.votes-empty tbody td {
+  height: 180px;
+  padding: 24px var(--cell-pad, 12px);
+  text-align: center;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--rule);
+  color: var(--muted);
+}
+
+table.votes-empty tbody tr:hover {
+  background: none;
+}
+
 .badge {
   margin-left: 8px;
   color: var(--warn);
@@ -2445,6 +2459,13 @@ details.more section {
 
   table.stack tr.empty {
     display: block;
+  }
+
+  table.stack.votes-empty tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 160px;
   }
 
   /* Level and region pages: name / Jaa Ei Poissa Tyhjä, Kiinnostavuus / date, body */
