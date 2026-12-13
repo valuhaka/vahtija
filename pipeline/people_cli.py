@@ -38,7 +38,8 @@ def _list(db, args) -> int:
     sql = (
         "SELECT p.slug, p.display_name, pa.abbreviation_fi, p.source,"
         " (SELECT COUNT(*) FROM ballot b WHERE b.person_id = p.id) AS n"
-        " FROM person p LEFT JOIN party pa ON pa.id = p.party_id"
+        " FROM person p LEFT JOIN current_party c ON c.person_id = p.id"
+        " LEFT JOIN party pa ON pa.id = c.party_id"
     )
     where, params = [], []
     if args.org:

@@ -10,6 +10,7 @@ import type {
   AgendaItem,
   Choice,
   CoverageSpan,
+  ElectionResult,
   MeetingSummary,
   Overview,
   Party,
@@ -64,17 +65,23 @@ export async function getOverview(db: SqlClient): Promise<Overview> {
 export async function listRegions(db: SqlClient): Promise<Region[]> {
   if (!(await db.hasTable('organisation'))) return [];
   return db.all<Region>(
-    `SELECT o.slug, o.name_fi, o.name_sv, o.kind
+    `SELECT o.slug, o.name_fi, o.name_sv, o.kind, ${await genitiveColumn(db)} AS genitive_fi
        FROM organisation o
       ORDER BY o.name_fi`,
   );
 }
 
-const MEETING_COLUMNS = `m.id,
+/** organisation.genitive_fi, or NULL in a database from before it had the column. */
+async function genitiveColumn(db: SqlClient): Promise<string> {
+  return (await db.hasColumn('organisation', 'genitive_fi')) ? 'o.genitive_fi' : 'NULL';
+}
+
+const meetingColumns = (genitive: string) => `m.id,
             m.held_on,
             o.slug AS organisation_slug,
             o.name_fi AS organisation_fi,
             o.name_sv AS organisation_sv,
+            ${genitive} AS organisation_genitive_fi,
             b.name_fi AS body_fi,
             b.name_sv AS body_sv,
             b.kind AS body_kind,
@@ -130,7 +137,7 @@ export async function listMeetings(db: SqlClient): Promise<MeetingSummary[]> {
                   FROM missing_file GROUP BY meeting_id) mc ON mc.meeting_id = m.id`
     : '';
   const rows = await db.all<MeetingRow>(
-    `SELECT ${MEETING_COLUMNS},
+    `SELECT ${meetingColumns(await genitiveColumn(db))},
             ${hasItems ? 'ic.items, ic.vote_candidates' : '0 AS items, 0 AS vote_candidates'},
             ${hasVotes ? 'vc.votes' : '0 AS votes'},
             ${hasMissing ? 'mc.missing_files' : '0 AS missing_files'}
@@ -165,6 +172,17 @@ export async function listCoverage(db: SqlClient): Promise<CoverageSpan[]> {
       ORDER BY o.slug, b.kind`,
   );
   return rows.map((r) => ({ ...r, first: String(r.first).slice(0, 10), last: String(r.last).slice(0, 10), meetings: Number(r.meetings) }));
+}
+
+/** Seats per party in every election of every council, by council and date. */
+export async function listElectionResults(db: SqlClient): Promise<ElectionResult[]> {
+  if (!(await db.hasTable('election_result'))) return [];
+  const rows = await db.all<ElectionResult & { seats: number | string; votes: number | string | null }>(
+    `SELECT organisation, held_on, party, party_slug, name_fi, name_sv, name_en, seats, votes, source
+       FROM election_result
+      ORDER BY organisation, held_on, seats DESC, party`,
+  );
+  return rows.map((r) => ({ ...r, seats: Number(r.seats), votes: r.votes === null ? null : Number(r.votes) }));
 }
 
 /** One meeting by id, or null. */
@@ -321,6 +339,7 @@ export async function listVotes(db: SqlClient): Promise<VoteSummary[]> {
   // and links to it do not fall back to the meeting page.
   const uuid = (await db.hasColumn('vote', 'uuid')) ? 'v.uuid' : 'NULL';
   const externalId = (await db.hasColumn('vote', 'external_id')) ? 'v.external_id' : 'NULL';
+  const genitive = await genitiveColumn(db);
   const rows = await db.all<VoteRow & { external_id: string | null; meeting_url: string }>(
     `SELECT v.id,
             ${uuid} AS uuid,
@@ -332,6 +351,7 @@ export async function listVotes(db: SqlClient): Promise<VoteSummary[]> {
             o.slug AS organisation_slug,
             o.name_fi AS organisation_fi,
             o.name_sv AS organisation_sv,
+            ${genitive} AS organisation_genitive_fi,
             b.name_fi AS body_fi,
             b.name_sv AS body_sv,
             b.kind AS body_kind,
@@ -399,7 +419,11 @@ async function queryBallots(db: SqlClient, meetingId: number | null): Promise<(V
   const order = (await db.hasColumn('ballot', 'position')) ? 'x.position' : 'x.id';
   const rows = await db.all<VoteBallot & { meeting_id: number | string }>(
     `SELECT ai.meeting_id, x.vote_id, x.name, x.party, x.choice,
-            ${linked ? 'x.person_id, p.slug AS person_slug' : 'NULL AS person_id, NULL AS person_slug'}
+            ${
+              linked
+                ? "x.person_id, p.slug AS person_slug, p.family_name || ' ' || COALESCE(p.calling_name, p.given_names, '') AS sort_name"
+                : 'NULL AS person_id, NULL AS person_slug, NULL AS sort_name'
+            }
        FROM ballot x
        JOIN vote v ON v.id = x.vote_id
        JOIN agenda_item ai ON ai.id = v.agenda_item_id
@@ -435,8 +459,13 @@ export async function listBallotsByMeeting(db: SqlClient): Promise<Map<number, V
 export async function listParties(db: SqlClient): Promise<Party[]> {
   if (!(await db.hasTable('party'))) return [];
   return db.all<Party>(
-    'SELECT slug, name_fi, name_sv, name_en, abbreviation_fi, abbreviation_sv FROM party ORDER BY name_fi',
+    `SELECT slug, name_fi, name_sv, name_en, abbreviation_fi, abbreviation_sv${await partyKind(db)} FROM party ORDER BY name_fi`,
   );
+}
+
+/** ', kind' when the party table has it (migration 20261210120000_party_kind). */
+async function partyKind(db: SqlClient): Promise<string> {
+  return (await db.hasColumn('party', 'kind')) ? ', kind' : '';
 }
 
 type PartyRow = Party & { id: number };
@@ -444,7 +473,7 @@ type PartyRow = Party & { id: number };
 /** Every party by id. */
 async function partiesById(db: SqlClient): Promise<Map<number, Party>> {
   const rows = await db.all<PartyRow>(
-    'SELECT id, slug, name_fi, name_sv, name_en, abbreviation_fi, abbreviation_sv FROM party',
+    `SELECT id, slug, name_fi, name_sv, name_en, abbreviation_fi, abbreviation_sv${await partyKind(db)} FROM party`,
   );
   return new Map(rows.map(({ id, ...party }) => [Number(id), party]));
 }
@@ -455,9 +484,37 @@ function bySeatOrder(a: { starts_on: string | null; ends_on: string | null }, b:
   return current || (b.starts_on ?? '').localeCompare(a.starts_on ?? '');
 }
 
-type PersonRow = Omit<Person, 'party' | 'names' | 'identifiers' | 'links' | 'seats' | 'parties' | 'ballot_count'> & {
-  party_id: number | null;
-};
+type PersonRow = Omit<Person, 'party' | 'names' | 'identifiers' | 'links' | 'seats' | 'parties' | 'ballot_count'>;
+
+const SOURCE_RANK: Record<string, number> = { eduskunta: 0, manual: 0, ballots: 1, election: 2 };
+
+/**
+ * A person's current party from their party history: an open span first, by
+ * source (the Eduskunta roster or a hand-made entry, then the party they vote
+ * under in the minutes, then a seat's election list, then a candidacy), else
+ * the span that ended last; later rows win ties. The same rule as the
+ * database's current_party view (pipeline/raw_store.py).
+ */
+export function currentParty(spans: readonly PartySpan[]): Party | null {
+  let best: PartySpan | null = null;
+  const key = (s: PartySpan): [number, number, string, string] => [
+    s.ends_on === null ? 0 : 1,
+    s.ends_on === null ? (SOURCE_RANK[s.source] ?? 3) : 0,
+    s.ends_on ?? '',
+    s.starts_on ?? '',
+  ];
+  for (const s of spans) {
+    if (best === null) {
+      best = s;
+      continue;
+    }
+    const [a0, a1, a2, a3] = key(s);
+    const [b0, b1, b2, b3] = key(best);
+    const better = a0 !== b0 ? a0 < b0 : a1 !== b1 ? a1 < b1 : a2 !== b2 ? a2 > b2 : a3 >= b3;
+    if (better) best = s;
+  }
+  return best?.party ?? null;
+}
 
 /**
  * Every person with their names, ids, links, seats and party history, by
@@ -471,16 +528,16 @@ export async function listPeople(db: SqlClient): Promise<Person[]> {
   const party = (id: number | string | null) => (id === null ? null : (parties.get(Number(id)) ?? null));
   const rows = await db.all<PersonRow>(
     `SELECT id, uuid, slug, display_name, given_names, calling_name, family_name, sort_key,
-            birth_date, birth_place, home_municipality, profession, party_id, source
+            birth_date, birth_place, home_municipality, profession, source
        FROM person`,
   );
   const people = new Map<number, Person>();
-  for (const { party_id, ...row } of rows) {
+  for (const row of rows) {
     const id = Number(row.id);
     people.set(id, {
       ...row,
       id,
-      party: party(party_id),
+      party: null,
       names: [],
       identifiers: [],
       links: [],
@@ -510,7 +567,8 @@ export async function listPeople(db: SqlClient): Promise<Person[]> {
   }
   for (const r of await db.all<Omit<PersonSeat, 'party'> & { person_id: number; party_id: number | null }>(
     `SELECT ms.person_id, o.slug AS organisation_slug, ms.organisation_kind, ms.organisation_fi,
-            ms.organisation_sv, ms.body_fi, ms.body_sv, b.kind AS body_kind, ms.role, ms.title, ms.constituency_fi,
+            ms.organisation_sv, ${await genitiveColumn(db)} AS organisation_genitive_fi,
+            ms.body_fi, ms.body_sv, b.kind AS body_kind, ms.role, ms.title, ms.constituency_fi,
             ms.constituency_sv, ms.party_id, ms.starts_on, ms.ends_on, ms.source
        FROM membership ms
        LEFT JOIN organisation o ON o.id = ms.organisation_id
@@ -524,12 +582,13 @@ export async function listPeople(db: SqlClient): Promise<Person[]> {
     `SELECT person_id, party_id, group_name,
             ${translated ? 'group_name_sv, group_name_en' : 'NULL AS group_name_sv, NULL AS group_name_en'},
             starts_on, ends_on, source
-       FROM party_membership`,
+       FROM party_membership ORDER BY id`,
   )) {
     const { person_id, party_id, ...span } = r;
     const p = party(party_id);
     if (p) people.get(Number(person_id))?.parties.push({ ...span, party: p });
   }
+  for (const person of people.values()) person.party = currentParty(person.parties);
   if (await db.hasTable('vote')) {
     for (const r of await db.all<{ person_id: number; n: number | string }>(
       `SELECT x.person_id, COUNT(*) AS n

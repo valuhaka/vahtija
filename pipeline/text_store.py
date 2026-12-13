@@ -19,7 +19,7 @@ The GitHub Actions pipeline keeps this file in the Actions cache with
 
 One kind of text does stay in the database: the attachments the vote filter
 found vote wording in (``agenda_item.vote_attachment_ids``), in table
-``vote_text``, compressed. Step 3 sends them to the model, and step 3 runs
+``attachment_text``, compressed. Step 3 sends them to the model, and step 3 runs
 on a machine that may not have the raw files of meetings collected in
 GitHub Actions. They are a small share of all text. ``share`` writes them
 (the filter calls it); ``pages`` falls back to them.
@@ -156,16 +156,16 @@ _PAGE_BREAK = "\f"
 
 
 def share(db: Connection, document_id: int) -> None:
-    """Keep a document's text in the database's ``vote_text`` too, for step 3
+    """Keep a document's text in the database's ``attachment_text`` too, for step 3
     on another machine. Does not commit."""
     found = pages(db, document_id)
     data = zlib.compress(_PAGE_BREAK.join(found).encode("utf-8"), 9)
-    held = db.execute("SELECT pages_z FROM vote_text WHERE document_id = ?", (document_id,))
+    held = db.execute("SELECT pages_z FROM attachment_text WHERE document_id = ?", (document_id,))
     row = held.fetchone()
     if row is not None and bytes(row[0]) == data:
         return  # the filter runs over every item each time; leave unchanged rows be
     db.execute(
-        "INSERT INTO vote_text (document_id, pages_z) VALUES (?, ?)"
+        "INSERT INTO attachment_text (document_id, pages_z) VALUES (?, ?)"
         " ON CONFLICT(document_id) DO UPDATE SET pages_z = excluded.pages_z",
         (document_id, data),
     )
@@ -186,7 +186,7 @@ def share_vote_attachments(db: Connection) -> int:
 
 
 def _shared(db: Connection, document_id: int) -> list[str] | None:
-    row = db.execute("SELECT pages_z FROM vote_text WHERE document_id = ?", (document_id,))
+    row = db.execute("SELECT pages_z FROM attachment_text WHERE document_id = ?", (document_id,))
     found = row.fetchone()
     if found is None:
         return None

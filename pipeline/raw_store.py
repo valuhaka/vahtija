@@ -32,6 +32,7 @@ from pathlib import Path
 from . import db as dbmod
 from . import item_text, rosters, text_store
 from .adapters.base import DocumentRef, FetchedDocument, Meeting, Source
+from .genitives import fill_genitives, genitive_fi
 
 _EXT_BY_TYPE = {
     "application/pdf": "pdf",
@@ -92,7 +93,9 @@ class LocalRawStore:
 
 
 # Cloudflare R2, through its S3 API. The token needs Object Read & Write on
-# the bucket (docs/archive.md).
+# the bucket (docs/archive.md). Any other S3-compatible store works the same
+# way with VAHTI_R2_ENDPOINT set to its address, Backblaze B2 for example
+# (https://s3.eu-central-003.backblazeb2.com); the account id is then unused.
 R2_ENV = (
     "VAHTI_R2_ACCOUNT_ID",
     "VAHTI_R2_ACCESS_KEY_ID",
@@ -101,21 +104,46 @@ R2_ENV = (
 )
 
 
+def s3_endpoint() -> tuple[str, str]:
+    """The bucket store's address and signing region: VAHTI_R2_ENDPOINT, else R2's."""
+    endpoint = os.environ.get("VAHTI_R2_ENDPOINT", "").strip().rstrip("/")
+    if not endpoint:
+        return f"https://{os.environ['VAHTI_R2_ACCOUNT_ID']}.r2.cloudflarestorage.com", "auto"
+    if "://" not in endpoint:
+        endpoint = "https://" + endpoint
+    region = os.environ.get("VAHTI_R2_REGION", "").strip()
+    if not region:
+        # B2 and most others name the region in the host: s3.<region>.example.com
+        host = endpoint.split("://", 1)[1].split("/", 1)[0]
+        parts = host.split(".")
+        region = parts[1] if parts[0] == "s3" and len(parts) > 3 else "auto"
+    return endpoint, region
+
+
 def r2_client():
-    """An S3 client for the R2 account in the VAHTI_R2_* variables, and the bucket."""
-    missing = [name for name in R2_ENV if not os.environ.get(name)]
+    """An S3 client for the bucket in the VAHTI_R2_* variables, and the bucket."""
+    needed = R2_ENV[1:] if os.environ.get("VAHTI_R2_ENDPOINT", "").strip() else R2_ENV
+    missing = [name for name in needed if not os.environ.get(name)]
     if missing:
         raise RuntimeError(f"set {', '.join(missing)} (docs/archive.md)")
     import boto3  # only the archive needs it
     from botocore.config import Config
 
+    endpoint, region = s3_endpoint()
     client = boto3.client(
         "s3",
-        endpoint_url=f"https://{os.environ['VAHTI_R2_ACCOUNT_ID']}.r2.cloudflarestorage.com",
+        endpoint_url=endpoint,
         aws_access_key_id=os.environ["VAHTI_R2_ACCESS_KEY_ID"],
         aws_secret_access_key=os.environ["VAHTI_R2_SECRET_ACCESS_KEY"],
-        region_name="auto",
-        config=Config(retries={"max_attempts": 8, "mode": "standard"}, max_pool_connections=32),
+        region_name=region,
+        config=Config(
+            retries={"max_attempts": 8, "mode": "standard"},
+            max_pool_connections=32,
+            # Checksums only where S3 requires them: not every S3-compatible
+            # store accepts the newer default ones.
+            request_checksum_calculation="when_required",
+            response_checksum_validation="when_required",
+        ),
     )
     return client, os.environ["VAHTI_R2_BUCKET"]
 
@@ -180,7 +208,8 @@ CREATE TABLE IF NOT EXISTS organisation (
   name_sv TEXT,
   kind TEXT NOT NULL,
   platform TEXT NOT NULL,
-  base_url TEXT NOT NULL
+  base_url TEXT NOT NULL,
+  genitive_fi TEXT
 );
 CREATE TABLE IF NOT EXISTS body (
   id INTEGER PRIMARY KEY,
@@ -228,7 +257,7 @@ DROP INDEX IF EXISTS document_url;
 -- The text of the attachments step 3 reads (agenda_item.vote_attachment_ids),
 -- pages joined by form feeds and zlib-compressed: step 3 may run where the
 -- raw files are not (pipeline/text_store.py, share).
-CREATE TABLE IF NOT EXISTS vote_text (
+CREATE TABLE IF NOT EXISTS attachment_text (
   document_id INTEGER PRIMARY KEY REFERENCES document(id),
   pages_z BLOB NOT NULL
 );
@@ -344,7 +373,10 @@ CREATE TABLE IF NOT EXISTS party (
   name_sv TEXT,
   name_en TEXT,
   abbreviation_fi TEXT,
-  abbreviation_sv TEXT
+  abbreviation_sv TEXT,
+  -- 'party', or 'local': a municipal local list (valitsijayhdistys,
+  -- yhteislista) from the election file, slug '<municipality>-<list>'
+  kind TEXT NOT NULL DEFAULT 'party'
 );
 CREATE TABLE IF NOT EXISTS person (
   id INTEGER PRIMARY KEY,
@@ -363,7 +395,6 @@ CREATE TABLE IF NOT EXISTS person (
   birth_place TEXT,
   home_municipality TEXT,
   profession TEXT,
-  party_id INTEGER REFERENCES party(id),  -- current party
   -- 'eduskunta' (official roster) | 'ballot' (names in minutes only) | 'manual'
   source TEXT NOT NULL,
   created_at TEXT NOT NULL,
@@ -399,6 +430,23 @@ CREATE TABLE IF NOT EXISTS party_membership (
   source TEXT NOT NULL             -- 'eduskunta' | 'ballots' | 'manual'
 );
 CREATE INDEX IF NOT EXISTS party_membership_person ON party_membership(person_id);
+-- A person's current party, from party_membership: an open span first, by
+-- source (the Eduskunta roster or a hand-made entry, then the party they vote
+-- under in the minutes, then a seat's election list, then a candidacy), else
+-- the span that ended last. site/src/db/queries.ts currentParty is the same rule.
+CREATE VIEW IF NOT EXISTS current_party AS
+SELECT person_id, party_id FROM (
+  SELECT person_id, party_id, ROW_NUMBER() OVER (
+    PARTITION BY person_id
+    ORDER BY CASE WHEN ends_on IS NULL THEN 0 ELSE 1 END,
+             CASE WHEN ends_on IS NOT NULL THEN 0
+                  WHEN source IN ('eduskunta', 'manual') THEN 0
+                  WHEN source = 'ballots' THEN 1
+                  WHEN source = 'election' THEN 2 ELSE 3 END,
+             COALESCE(ends_on, '') DESC, COALESCE(starts_on, '') DESC, id DESC
+  ) AS n
+  FROM party_membership
+) ranked WHERE n = 1;
 -- Seats and roles: parliament, councils, committees, government. Bodies
 -- Vahti collects link to organisation; others (committees, ministries) are
 -- named only.
@@ -435,6 +483,22 @@ CREATE TABLE IF NOT EXISTS person_link (
   checked_on TEXT,                 -- YYYY-MM-DD the link was last seen at its source
   UNIQUE (person_id, url)
 );
+-- Seats per party in each election of a council (pipeline/election_history.py,
+-- from docs/elections/seats.csv). organisation is the organisation's slug, so
+-- a council whose meetings are not collected can have its history too.
+CREATE TABLE IF NOT EXISTS election_result (
+  organisation TEXT NOT NULL,
+  held_on TEXT NOT NULL,           -- election day, YYYY-MM-DD
+  party TEXT NOT NULL,             -- the source's abbreviation
+  party_slug TEXT,                 -- party.slug, when Vahti has the party
+  name_fi TEXT,
+  name_sv TEXT,
+  name_en TEXT,
+  seats INTEGER NOT NULL,
+  votes INTEGER,
+  source TEXT NOT NULL,
+  PRIMARY KEY (organisation, held_on, party)
+);
 """
 
 
@@ -461,6 +525,8 @@ _ADDED_COLUMNS = (
     ("party_membership", "group_name_sv", "TEXT"),
     ("party_membership", "group_name_en", "TEXT"),
     ("document", "bytes", "INTEGER"),
+    ("party", "kind", "TEXT NOT NULL DEFAULT 'party'"),
+    ("organisation", "genitive_fi", "TEXT"),
 )
 
 
@@ -470,12 +536,23 @@ def migrate(db: dbmod.Connection) -> None:
     if db.dialect != "sqlite":
         return
     db.executescript(rosters.SQLITE_TABLES)
+    # vote_text was renamed attachment_text; SCHEMA has just made the new one.
+    if "vote_text" in dbmod.tables(db):
+        db.execute(
+            "INSERT OR IGNORE INTO attachment_text SELECT document_id, pages_z FROM vote_text"
+            " WHERE document_id IN (SELECT id FROM document)"
+        )
+        db.execute("DROP TABLE vote_text")
     for table, column, definition in _ADDED_COLUMNS:
         have = dbmod.columns(db, table)
         if have and column not in have:
             db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
     db.execute("CREATE INDEX IF NOT EXISTS vote_roster ON vote(roster_id)")
     db.execute("CREATE UNIQUE INDEX IF NOT EXISTS vote_uuid ON vote(uuid)")
+    db.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS organisation_genitive_fi"
+        " ON organisation(genitive_fi) WHERE genitive_fi IS NOT NULL"
+    )
     db.execute("DROP INDEX IF EXISTS ballot_person")
     db.execute("DROP INDEX IF EXISTS ballot_person_id")
     rosters.migrate_sqlite(db)
@@ -504,6 +581,8 @@ class Index:
 
         if fill_uuids(db):  # votes stored before they had a public id
             db.commit()
+        if fill_genitives(db):  # organisations stored before genitive_fi, or a changed config
+            db.commit()
 
     @classmethod
     def open(cls, data_dir: Path) -> Index:
@@ -514,11 +593,13 @@ class Index:
 
     def body_id(self, source: Source) -> int:
         cur = self.db.execute(
-            "INSERT INTO organisation (slug, name_fi, name_sv, kind, platform, base_url)"
-            " VALUES (?, ?, ?, ?, ?, ?)"
+            "INSERT INTO organisation"
+            " (slug, name_fi, name_sv, kind, platform, base_url, genitive_fi)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)"
             " ON CONFLICT(slug) DO UPDATE SET name_fi=excluded.name_fi,"
             " name_sv=coalesce(excluded.name_sv, organisation.name_sv), kind=excluded.kind,"
-            " platform=excluded.platform, base_url=excluded.base_url"
+            " platform=excluded.platform, base_url=excluded.base_url,"
+            " genitive_fi=excluded.genitive_fi"
             " RETURNING id",
             (
                 source.org,
@@ -527,6 +608,7 @@ class Index:
                 source.org_kind,
                 source.platform,
                 source.base_url,
+                genitive_fi(source.org, source.org_name_fi, source.org_kind),
             ),
         )
         org_id = cur.fetchone()[0]
@@ -597,7 +679,7 @@ class Index:
             ("vote", f"agenda_item_id IN ({items})"),
             ("vote_extraction", f"agenda_item_id IN ({items})"),
             ("agenda_item", "meeting_id = ?"),
-            ("vote_text", f"document_id IN ({docs})"),
+            ("attachment_text", f"document_id IN ({docs})"),
             ("extraction", f"document_id IN ({docs})"),
             ("document_text", f"document_id IN ({docs})"),
             ("missing_file", "meeting_id = ?"),

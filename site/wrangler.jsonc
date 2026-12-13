@@ -25,7 +25,11 @@
     "html_handling": "auto-trailing-slash",
     // Unknown paths the Worker does not render get the nearest 404.html:
     // /sv/... the Swedish one.
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
+    // The search page goes to the Worker before its file, so a shared
+    // search's link preview names what was searched (src/search-preview.ts,
+    // SEARCH_PREVIEW_PATHS; a test keeps the two in step).
+    "run_worker_first": ["/haku/*", "/sv/haku/*", "/en/haku/*"]
   },
   // No "routes" here: the custom domain is the host of [tool.vahti] site in
   // the repository's pyproject.toml, passed as `wrangler deploy --domain`

@@ -3,7 +3,7 @@
  * the counts, what yes and no meant, the result, the source quote, how each
  * party voted and the named ballots in a sortable table.
  */
-import { formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
+import { authorityName, formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import type { Choice, Party, VoteSummary } from '../db/index.ts';
 import { breaksRanks, type PartyBallot } from '../parties.ts';
 import { html, raw, type SafeHtml } from './html.ts';
@@ -18,9 +18,9 @@ import { fullVoteName, shortVoteName } from './vote-name.ts';
 
 export const CHOICES: readonly Choice[] = ['yes', 'no', 'blank', 'absent'];
 
-/** A count, or empty when the source does not give it. */
+/** A count; one the source does not give shows as 0, like every other zero. */
 export function countText(n: number | null, locale: Locale): string {
-  return n === null ? '' : formatNumber(n, locale);
+  return formatNumber(n ?? 0, locale);
 }
 
 /** "Yes (Board's proposal)", or "Tie". */
@@ -130,14 +130,17 @@ export function voteRows(
 ${TABLE_CHOICES.map((c) => {
   const n = v.counts[c];
   const text = countText(n, locale);
-  return html`<td class="num count" data-label="${t[c]}" data-sort="${n ?? -1}">${v.outcome === c ? html`<strong>${text}</strong>` : text}</td>`;
+  return html`<td class="num count" data-label="${t[c]}" data-sort="${n ?? 0}">${v.outcome === c ? html`<strong>${text}</strong>` : text}</td>`;
 })}
 ${
   place &&
   html`<td class="nowrap meta" data-sort="${v.held_on}"><time datetime="${v.held_on.slice(0, 10)}">${formatDate(v.held_on, locale)}</time></td>
-<td class="meta">${localisedName({ name_fi: v.body_fi, name_sv: v.body_sv }, locale)}${
-    organisation &&
-    html`<span class="vote-org">${localisedName({ name_fi: v.organisation_fi, name_sv: v.organisation_sv }, locale)}</span>`
+<td class="meta">${
+    (organisation && authorityName(v, locale)) ||
+    html`${localisedName({ name_fi: v.body_fi, name_sv: v.body_sv }, locale)}${
+      organisation &&
+      html`<span class="vote-org">${localisedName({ name_fi: v.organisation_fi, name_sv: v.organisation_sv }, locale)}</span>`
+    }`
   }</td>`
 }
 ${
@@ -152,8 +155,8 @@ ${
 export function partyLink(party: Party, locale: Locale, { full = false }: { full?: boolean } = {}): SafeHtml {
   const name = partyName(party, locale);
   return full
-    ? html`<a href="${partyPath(locale, party.slug)}">${name}</a>`
-    : html`<a href="${partyPath(locale, party.slug)}"><abbr title="${name}">${partyAbbreviation(party, locale)}</abbr></a>`;
+    ? html`<a href="${partyPath(locale, party)}">${name}</a>`
+    : html`<a href="${partyPath(locale, party)}"><abbr title="${name}">${partyAbbreviation(party, locale)}</abbr></a>`;
 }
 
 /** A ballot's party: a link when it is a known party, else the text as printed. */
@@ -259,7 +262,7 @@ ${groups.map((list, i) => {
     html`<button type="button" class="group-toggle" hidden aria-expanded="false" aria-label="${t.partyMembers}: ${name}" title="${t.partyMembers}">${CHEVRON}</button>`
   }${
     first.party_row
-      ? html`<a href="${partyPath(locale, first.party_row.slug)}"><span class="party-full">${name}</span><abbr class="party-short" title="${name}">${partyAbbreviation(first.party_row, locale)}</abbr></a>`
+      ? html`<a href="${partyPath(locale, first.party_row)}"><span class="party-full">${name}</span><abbr class="party-short" title="${name}">${partyAbbreviation(first.party_row, locale)}</abbr></a>`
       : known
         ? name
         : html`<span class="muted">${name}</span>`

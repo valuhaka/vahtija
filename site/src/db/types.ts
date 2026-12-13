@@ -31,6 +31,8 @@ export interface VoteSummary {
   organisation_slug: string;
   organisation_fi: string;
   organisation_sv: string | null;
+  /** organisation.genitive_fi: "Tampereen", "Pirkanmaan"; null where there is none or the database predates it. */
+  organisation_genitive_fi?: string | null;
   body_fi: string;
   body_sv: string | null;
   /** body.kind: 'council' | 'board' | 'committee' | 'plenary'. */
@@ -75,6 +77,8 @@ export interface VoteBallot {
   /** The person the ballot is linked to (pipeline/people.py), and their page's slug. */
   person_id: number | null;
   person_slug: string | null;
+  /** The linked person's 'Family Given' name, for sorting; absent or null when unlinked. */
+  sort_name?: string | null;
 }
 
 /** A meeting with its step 2 counts, for the meeting list. */
@@ -85,6 +89,8 @@ export interface MeetingSummary {
   organisation_slug: string;
   organisation_fi: string;
   organisation_sv: string | null;
+  /** organisation.genitive_fi: "Tampereen", "Pirkanmaan"; null where there is none or the database predates it. */
+  organisation_genitive_fi?: string | null;
   body_fi: string;
   body_sv: string | null;
   /** body.kind: 'council' | 'board' | 'committee' | 'plenary'. */
@@ -129,6 +135,8 @@ export interface Region {
   name_sv: string | null;
   /** 'parliament' | 'county' | 'municipality'; src/levels.ts maps it to a level. */
   kind: string;
+  /** organisation.genitive_fi: "Tampereen"; null where there is none or the database predates it. */
+  genitive_fi?: string | null;
 }
 
 /*
@@ -149,6 +157,11 @@ export interface Party {
   name_en: string | null;
   abbreviation_fi: string | null;
   abbreviation_sv: string | null;
+  /**
+   * 'local': a municipal local list (valitsijayhdistys, yhteislista), a group
+   * in one council only, kept out of the party lists. Absent or 'party' otherwise.
+   */
+  kind?: 'party' | 'local';
 }
 
 /** A link on a profile (person_link). */
@@ -169,6 +182,8 @@ export interface PersonSeat {
   organisation_kind: string;
   organisation_fi: string;
   organisation_sv: string | null;
+  /** organisation.genitive_fi: "Tampereen", "Pirkanmaan"; null where there is none or the database predates it. */
+  organisation_genitive_fi?: string | null;
   body_fi: string;
   body_sv: string | null;
   /** body.kind when Vahti collects the body ('council', 'board', ...), else null. */
@@ -270,4 +285,23 @@ export interface CoverageSpan {
   first: string;
   last: string;
   meetings: number;
+}
+
+/** One party's result in one election of a council (table election_result, pipeline/election_history.py). */
+export interface ElectionResult {
+  /** The council's organisation slug. */
+  organisation: string;
+  /** Election day, YYYY-MM-DD. */
+  held_on: string;
+  /** The source's abbreviation ('SDP', 'IKL'). */
+  party: string;
+  /** Vahti's party, when there is one. */
+  party_slug: string | null;
+  name_fi: string | null;
+  name_sv: string | null;
+  name_en: string | null;
+  seats: number;
+  votes: number | null;
+  /** Where the numbers are from (URL). */
+  source: string;
 }

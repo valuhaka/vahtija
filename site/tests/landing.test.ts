@@ -18,13 +18,28 @@ describe('front page', () => {
     const page = renderLanding('fi');
     const links = page.match(/<p class="home-links">([^]*?)<\/p>/)?.[1] ?? '';
     const hrefs = [...links.matchAll(/<a href="([^"]+)">/g)].map((m) => m[1]);
-    assert.deepEqual(hrefs, ['/eduskunta/', '/hyvinvointialueet/', '/kunnat/', '/puolueet/', '/edustajat/', '/tietoa/#open-data']);
+    assert.deepEqual(hrefs, ['/eduskunta/', '/#hyvinvointialueet', '/#kunnat', '/puolueet/', '/edustajat/', '/tietoa/#open-data']);
     assert.ok(page.indexOf('data-search-bar') < page.indexOf('class="home-links"'));
     assert.match(renderLanding('sv'), /href="\/sv\/tietoa\/#open-data">Ladda ner data</);
     assert.match(renderLanding('en'), /href="\/en\/tietoa\/#open-data">Get the data</);
     // The results' table is there, empty, for src/client/search.ts to fill.
     assert.match(page, /<tbody data-search-rows><\/tbody>/);
     assert.doesNotMatch(page, /landing-card|<td/);
+  });
+
+  it('with the level data, has a switch between the levels under the fold, and the other links apart', () => {
+    const kok = { id: 1, slug: 'kok', name_fi: 'Kokoomus', name_sv: null, name_en: null, abbreviation_fi: 'KOK', abbreviation_sv: null } as never;
+    const seats = [{ name: 'Matti Meikäläinen', slug: 'matti-meikalainen', party: kok, seat: 1 }];
+    const page = renderLanding('fi', { home: { overview: null, votes: [], meetings: [], regions: [], parliament: seats } });
+    assert.match(page, /<section class="explorer" data-explorer>/);
+    assert.match(page, /<div class="explorer-tabs" role="tablist" aria-label="Tasot">\n<button type="button" role="tab" id="tab-eduskunta" aria-selected="true" data-tab="eduskunta">/);
+    assert.match(page, /<a class="explorer-go" href="\/eduskunta\/">Eduskunta<svg/);
+    const links = page.match(/<nav class="explorer-links">([^]*?)<\/nav>/)?.[1] ?? '';
+    assert.deepEqual([...links.matchAll(/<a href="([^"]+)">/g)].map((m) => m[1]), ['/puolueet/', '/edustajat/', '/tietoa/#open-data']);
+    // The parties' balls in the site's left-to-right order (src/party-colours.ts PARTY_ORDER).
+    assert.match(links, /<span class="party-balls" aria-hidden="true"><i style="background:#f00a64"><\/i><i style="background:#e11931"><\/i>/);
+    assert.doesNotMatch(page, /class="home-links"/);
+    assert.match(page, /<script type="module" src="\/assets\/landing.js">/);
   });
 
   it('links within its language, or to the Finnish data pages while it has none', () => {
@@ -57,11 +72,11 @@ describe('language menu', () => {
 });
 
 describe('footer', () => {
-  it('links to the About page, the error form and the repository in every language', () => {
-    assert.match(renderLanding('fi'), /<p>Käytämme avointa dataa\. <a href="\/tietoa\/">Lue lisää\.<\/a> <a href="\/virheilmoitus\/" rel="nofollow">Ilmoita virheestä\.<\/a><\/p>/);
-    assert.match(renderLanding('sv'), /<p>Vi använder öppna data\. <a href="\/sv\/tietoa\/">Läs mer\.<\/a> <a href="\/sv\/virheilmoitus\/" rel="nofollow">Rapportera ett fel\.<\/a><\/p>/);
+  it('links to the About page and the repository in every language', () => {
+    assert.match(renderLanding('fi'), /<p>Käytämme avointa dataa\. <a href="\/tietoa\/">Lue lisää\.<\/a><\/p>/);
+    assert.match(renderLanding('sv'), /<p>Vi använder öppna data\. <a href="\/sv\/tietoa\/">Läs mer\.<\/a><\/p>/);
     const en = renderLanding('en');
-    assert.match(en, /<p>We use open data\. <a href="\/en\/tietoa\/">Read more\.<\/a> <a href="\/en\/virheilmoitus\/" rel="nofollow">Report an error\.<\/a><\/p>/);
+    assert.match(en, /<p>We use open data\. <a href="\/en\/tietoa\/">Read more\.<\/a><\/p>/);
     assert.match(en, /<a class="repo-link" href="https:\/\/github\.com\/valuhaka\/vahti"[^>]*>valuhaka\/vahti <svg class="github-mark"/);
   });
 });
@@ -145,7 +160,7 @@ describe('sources', () => {
     assert.match(page, /<td><a href="\/a\/">A:n hyvinvointialue<\/a><\/td>\n<td>Aluehallitus<\/td>/);
     assert.match(page, /<td class="num" data-sort="23">23<\/td>/);
     assert.match(renderAbout('en', { counties, meetings, regions: new Set(['a']) }), /<td>Regional board<\/td>/);
-    assert.match(page, /<a href="https:\/\/b\.tweb\.fi:8443" rel="external">b\.tweb\.fi:8443<\/a>/);
+    assert.match(page, /<a href="https:\/\/b\.tweb\.fi:8443" target="_blank" rel="external">b\.tweb\.fi:8443<\/a>/);
     assert.match(page, /<td class="num" data-sort="7">7<\/td>/);
     assert.match(page, /Sivusto kieltää haun \(robots\.txt\)/);
     assert.match(page, /Järjestelmää ei vielä tueta/);
@@ -170,8 +185,8 @@ describe('version', () => {
     assert.equal(VERSION, parseVersion(pyproject));
     assert.match(VERSION, /^\d+\.\d+\.\d+/);
     for (const locale of ['fi', 'sv', 'en'] as const) {
-      assert.ok(renderLanding(locale).includes(`<span class="site-version" title="`), locale);
-      assert.ok(renderLanding(locale).includes(`>v${VERSION}</span>`), locale);
+      assert.ok(renderLanding(locale).includes(`<a class="site-version" href="https://github.com/valuhaka/vahti/releases/tag/v${VERSION}" target="_blank" rel="external"`), locale);
+      assert.ok(renderLanding(locale).includes(`>v${VERSION}</a>`), locale);
     }
   });
 

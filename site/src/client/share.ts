@@ -4,6 +4,10 @@
  * the embed code in step with the chosen view, and sets the citations'
  * access date to the reader's own day. On a touch screen with the
  * system's share sheet, one button opens that instead of the services.
+ *
+ * On the search page the box follows the search: when it opens, the link,
+ * its name, the citations and the embed code are those of the search as it
+ * stands (the page's script keeps the whole query in data-query).
  */
 
 const dialog = document.querySelector<HTMLDialogElement>('[data-share-box]');
@@ -22,6 +26,16 @@ function today(): void {
   const day = new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'numeric', year: 'numeric' }).format(now);
   for (const el of document.querySelectorAll('[data-today]')) setText(el, day);
   for (const el of document.querySelectorAll('[data-today-iso]')) setText(el, iso);
+  for (const el of document.querySelectorAll('[data-today-year]')) setText(el, String(now.getFullYear()));
+}
+
+/** The .bib and .ris files: the citation as it reads now (the reader's day, the search as it stands). */
+function citeFiles(): void {
+  for (const a of dialog?.querySelectorAll<HTMLAnchorElement>('[data-cite-file]') ?? []) {
+    const box = dialog?.querySelector<HTMLElement>(`[data-style-text="${a.dataset.citeFile}"]`);
+    const type = a.href.slice(5, a.href.indexOf(';'));
+    if (box && type) a.href = `data:${type};charset=utf-8,${encodeURIComponent(box.textContent?.trim() ?? '')}\n`;
+  }
 }
 
 function selectTab(index: number): void {
@@ -38,9 +52,13 @@ function selectTab(index: number): void {
   if (index === 2) loadPreview();
 }
 
+/** The preview shows the embed from this site itself (the code names the live site's address). */
 function loadPreview(): void {
   const frame = dialog?.querySelector<HTMLIFrameElement>('[data-embed-preview]');
-  if (frame && frame.dataset.src && frame.src !== new URL(frame.dataset.src, location.href).href) frame.src = frame.dataset.src;
+  if (!frame?.dataset.src) return;
+  const at = new URL(frame.dataset.src, location.href);
+  const src = new URL(`${at.pathname}${at.search}`, location.href).href;
+  if (frame.src !== src) frame.src = src;
 }
 
 async function copy(text: string, button: HTMLButtonElement): Promise<void> {
@@ -73,22 +91,55 @@ function escapeAttr(s: string): string {
 /**
  * A page whose address changes as it is used (the search page) shares the
  * address as it is now: the link to copy, the share sheet's and every
- * service's link.
+ * service's link; and, where the page names its query, the link's name,
+ * the citations and the embed code too.
  */
-let shared: string | undefined;
+let shared: { url: string; title: string } | undefined;
 function liveUrl(): void {
   if (!dialog?.dataset.liveUrl) return;
-  const before = shared ?? dialog.dataset.liveUrl;
-  const now = location.href;
+  const before = shared ?? { url: dialog.dataset.liveUrl, title: dialog.dataset.liveTitle ?? '' };
+  const query = (dialog.dataset.query ?? '').trim();
+  const { liveOf, liveNone, liveSuffix } = dialog.dataset;
+  const name = liveOf && liveNone ? (query ? liveOf.replace('{q}', query) : liveNone) : undefined;
+  const now = { url: location.href, title: name ? `${name}${liveSuffix ?? ''}` : before.title };
   shared = now;
-  if (before === now) return;
+  if (before.url === now.url && before.title === now.title) return;
   const link = dialog.querySelector<HTMLInputElement>('[data-copy-source="link"]');
-  if (link) link.value = now;
+  if (link) link.value = now.url;
   const native = dialog.querySelector<HTMLElement>('[data-native-share]');
-  if (native) native.dataset.url = now;
-  for (const a of dialog.querySelectorAll<HTMLAnchorElement>('.share-services a')) {
-    a.href = a.href.split(encodeURIComponent(before)).join(encodeURIComponent(now));
+  if (native) {
+    native.dataset.url = now.url;
+    native.dataset.title = now.title;
   }
+  for (const a of dialog.querySelectorAll<HTMLAnchorElement>('.share-services a')) {
+    a.href = a.href
+      .split(encodeURIComponent(before.url))
+      .join(encodeURIComponent(now.url))
+      .split(encodeURIComponent(before.title))
+      .join(encodeURIComponent(now.title));
+  }
+  for (const a of dialog.querySelectorAll<HTMLAnchorElement>('[data-live-href]')) a.href = now.url;
+  for (const el of dialog.querySelectorAll('[data-live-title-text]')) setText(el, now.title);
+  if (name) for (const el of dialog.querySelectorAll('[data-live-name]')) setText(el, name);
+  for (const el of dialog.querySelectorAll<HTMLElement>('[data-live-url]')) {
+    setText(el, 'bare' in el.dataset ? now.url.replace(/^https?:\/\//, '') : now.url);
+  }
+
+  // An embed of the search: the same query, filters and all.
+  const code = dialog.querySelector<HTMLTextAreaElement>('[data-copy-source="embed"][data-embed-height]');
+  if (code) {
+    const src = `${code.dataset.embedUrl}${query ? `?q=${encodeURIComponent(query)}` : ''}`;
+    writeEmbed(code, src, code.dataset.embedHeight ?? '480', now.title);
+  }
+}
+
+function writeEmbed(code: HTMLTextAreaElement, src: string, height: string, title = code.dataset.embedTitle ?? ''): void {
+  code.value = `<iframe src="${escapeAttr(src)}" title="${escapeAttr(title)}" width="100%" height="${height}" loading="lazy" style="border:0;max-width:640px"></iframe>`;
+  const frame = dialog?.querySelector<HTMLIFrameElement>('[data-embed-preview]');
+  if (!frame) return;
+  frame.dataset.src = src;
+  frame.height = height;
+  if (frame.getAttribute('src')) loadPreview();
 }
 
 if (dialog && openButton && typeof dialog.showModal === 'function') {
@@ -97,6 +148,7 @@ if (dialog && openButton && typeof dialog.showModal === 'function') {
   openButton.addEventListener('click', (event) => {
     const target = (event.target as Element).closest<HTMLElement>('[data-open-tab]');
     liveUrl();
+    citeFiles();
     dialog.showModal();
     selectTab(Number(target?.dataset.openTab ?? 0));
   });
@@ -135,18 +187,11 @@ if (dialog && openButton && typeof dialog.showModal === 'function') {
   }
 
   const code = dialog.querySelector<HTMLTextAreaElement>('[data-copy-source="embed"]');
-  const frame = dialog.querySelector<HTMLIFrameElement>('[data-embed-preview]');
   for (const radio of dialog.querySelectorAll<HTMLInputElement>('input[name="embed-view"]')) {
     radio.addEventListener('change', () => {
       if (!code || !radio.checked) return;
-      const src = `${code.dataset.embedUrl}?v=${radio.value}`;
-      const height = radio.dataset.height ?? '290';
-      code.value = `<iframe src="${escapeAttr(src)}" title="${escapeAttr(code.dataset.embedTitle ?? '')}" width="100%" height="${height}" loading="lazy" style="border:0;max-width:640px"></iframe>`;
-      if (frame) {
-        frame.dataset.src = src;
-        frame.height = height;
-        loadPreview();
-      }
+      writeEmbed(code, `${code.dataset.embedUrl}?v=${radio.value}`, radio.dataset.height ?? '290');
+      loadPreview();
     });
   }
 

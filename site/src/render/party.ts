@@ -4,17 +4,18 @@
  * figures, its people in Eduskunta and each council, then how it voted.
  */
 import type { Choice } from '../db/index.ts';
-import { formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
-import { cohesion, isParliamentaryGroup, seatCount, type PartyData, type PartyGroup } from '../parties.ts';
+import { authorityName, formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
+import { cohesion, familyFirst, isParliamentaryGroup, seatCount, type PartyData, type PartyGroup } from '../parties.ts';
 import { LEVELS, levelOf } from '../levels.ts';
 import { recordedTip } from './recorded.ts';
-import { columns, contentPage, tablePanel } from './content-page.ts';
+import { columns, contentPage, homepageLink, tablePanel } from './content-page.ts';
+import { homepageOf } from '../homepages.ts';
 import { html, type SafeHtml } from './html.ts';
 import { peek } from './card-table.ts';
-import { absolute, layout, levelPath, meetingPath, partiesPath, partyPath, personPath, regionPath, voteHref } from './layout.ts';
+import { layout, meetingPath, partiesPath, partyPath, personPath, regionPath, voteHref } from './layout.ts';
 import { partyAbbreviationShown, partyName } from './person.ts';
-import { countyFigure, parliamentFigure, seatLegend } from './seat-figures.ts';
-import type { CountyMapFile, FigureSeat } from '../seat-figures.ts';
+import { partyShare } from './page-share.ts';
+import { INDEPENDENTS } from '../party-colours.ts';
 import { CHOICES, outcomeText, voteLabel } from './vote.ts';
 
 function percentText(share: number | null, locale: Locale): string {
@@ -27,12 +28,6 @@ function bodyName(row: { body_fi: string; body_sv: string | null }, locale: Loca
 
 function choiceText(choice: Choice | null, locale: Locale): string {
   return choice === null ? '' : getDictionary(locale).votes[choice];
-}
-
-/** 'Anna Maria Virtanen' as 'Virtanen Anna Maria', for sorting by family name. */
-function familyFirst(name: string): string {
-  const words = name.trim().split(/\s+/);
-  return `${words.at(-1) ?? ''} ${words.slice(0, -1).join(' ')}`;
 }
 
 /** a / b as a whole percentage, or empty with nothing to divide. */
@@ -60,11 +55,13 @@ function membersSection(data: PartyData, locale: Locale): SafeHtml {
       const b = m.ballots;
       return html`<tr>
 <td data-sort="${familyFirst(m.name)}">${m.slug ? html`<a href="${personPath(locale, m.slug)}">${m.name}</a>` : m.name}${
+      m.list && html` <abbr class="muted member-list" title="${partyName(m.list, locale)}">${partyAbbreviationShown(m.list, locale) || partyName(m.list, locale)}</abbr>`
+    }${
       m.bodies && m.bodies.length > 0 && html` <span class="muted member-bodies">(${m.bodies.map((b) => localisedName(b, locale).toLowerCase()).join(', ')})</span>`
     }</td>
 <td data-sort="${level ? LEVELS.length - LEVELS.indexOf(level) : 0}">${levelName}</td>
 <td>${g.organisation_slug ? html`<a href="${regionPath(locale, g.organisation_slug)}">${org}</a>` : org}</td>
-<td class="num" data-label="${q.votes}" data-sort="${b?.votes ?? 0}">${b ? formatNumber(b.votes, locale) : ''}</td>
+<td class="num" data-label="${q.votes}" data-sort="${b?.votes ?? 0}">${formatNumber(b?.votes ?? 0, locale)}</td>
 <td class="num" data-label="${p.attendance}" data-sort="${b && b.votes > 0 ? b.present / b.votes : -1}">${shareText(b?.present ?? 0, b?.votes ?? 0, locale)}</td>
 <td class="num" data-label="${q.withMajority}" data-sort="${b && b.withMajorityOf > 0 ? b.withMajority / b.withMajorityOf : -1}">${shareText(b?.withMajority ?? 0, b?.withMajorityOf ?? 0, locale)}</td>
 </tr>
@@ -112,7 +109,7 @@ ${data.former.map(
   (m) => html`<tr>
 <td><a href="${personPath(locale, m.slug)}">${m.name}</a></td>
 <td data-sort="${m.until ?? ''}">${m.until ? formatDate(m.until, locale) : ''}</td>
-<td>${m.now ? html`<a href="${partyPath(locale, m.now.slug)}">${partyName(m.now, locale)}</a>` : html`<span class="muted">${q.noneNow}</span>`}</td>
+<td>${m.now ? html`<a href="${partyPath(locale, m.now)}">${partyName(m.now, locale)}</a>` : html`<span class="muted">${q.noneNow}</span>`}</td>
 </tr>
 `,
 )}</tbody>
@@ -141,9 +138,12 @@ function votesSection(data: PartyData, locale: Locale): SafeHtml {
     const label = (perItem.get(vote.agenda_item_id) ?? 0) > 1 ? `${voteLabel(vote)} · ${t.meeting.vote} ${vote.seq}` : voteLabel(vote);
     return html`<tr data-body="${body}" data-choice="${majority ?? ''}" data-against="${dissent > 0 ? '1' : '0'}" data-text="${label.toLowerCase()}">
 <td class="nowrap meta" data-sort="${vote.held_on}">${formatDate(vote.held_on, locale)}</td>
-<td class="meta">${body}${
-      organisations.size > 1 &&
-      html`<span class="vote-org">${localisedName({ name_fi: vote.organisation_fi, name_sv: vote.organisation_sv }, locale)}</span>`
+<td class="meta">${
+      (organisations.size > 1 && authorityName(vote, locale)) ||
+      html`${body}${
+        organisations.size > 1 &&
+        html`<span class="vote-org">${localisedName({ name_fi: vote.organisation_fi, name_sv: vote.organisation_sv }, locale)}</span>`
+      }`
     }</td>
 <td class="vote-name"><a href="${voteHref(locale, vote)}">${label}</a></td>
 ${CHOICES.map((c) => html`<td class="num count" data-label="${t.votes[c]}" data-sort="${counts[c]}">${majority === c ? html`<strong>${formatNumber(counts[c], locale)}</strong>` : formatNumber(counts[c], locale)}</td>`)}
@@ -211,6 +211,7 @@ export function renderParty(locale: Locale, data: PartyData, logo: string | null
 <div class="hero-text">
 <h1 id="party-heading">${name}</h1>
 ${abbr && html`<p>${abbr}</p>`}
+${homepageLink(locale, homepageOf('party', data.party.slug))}
 ${isParliamentaryGroup(data.party) && html`<p class="muted">${q.groupNote}</p>`}
 </div>
 ${logo && html`<img class="party-logo" src="${logo}" alt="${q.logo}: ${name}">`}
@@ -221,7 +222,7 @@ ${columns(votesSection(data, locale), html`${membersSection(data, locale)}
 ${formerSection(data, locale)}`)}`;
 
   return contentPage({
-    share: { url: absolute(partyPath(locale, data.party.slug)), title: name },
+    share: partyShare(locale, data.party, name, data.votes.length),
     wide: true,
     locale,
     title: name,
@@ -232,7 +233,7 @@ ${formerSection(data, locale)}`)}`;
       { href: partiesPath(locale), label: q.indexTitle },
       { href: '', label: name },
     ],
-    pathFor: (l) => partyPath(l, data.party.slug),
+    pathFor: (l) => partyPath(l, data.party),
   });
 }
 
@@ -255,109 +256,86 @@ function breakable(name: string): string {
 /**
  * Parties (or groups) in one sortable table: how many representatives each
  * has in Eduskunta, in the hyvinvointialue councils and in the municipal
- * councils. Built in order of Eduskunta seats, then the other two.
+ * councils, in the order given.
  */
 function partiesTable(
   parties: readonly PartyData[],
   locale: Locale,
   logo: (slug: string) => string | null,
-  caption: string | null = null,
+  id: string,
 ): SafeHtml {
   const t = getDictionary(locale);
   const q = t.party;
-  // Logos line up in a column of their own; a party without one keeps the space.
-  const hasLogos = parties.some((p) => logo(p.party.slug) !== null);
-  const rows = parties
-    .map((p) => ({ p, seats: LEVELS.map((l) => seatCount(p, l)) }))
-    .sort((a, b) => b.seats[0]! - a.seats[0]! || b.seats[1]! - a.seats[1]! || b.seats[2]! - a.seats[2]!);
+  const rows = parties.map((p) => ({ p, seats: LEVELS.map((l) => seatCount(p, l)) }));
+  // The logo in a column of its own, in every table, so the three tables' columns line up.
   return html`<div class="scroll">
-<table class="sortable fit parties-table">
-${caption && html`<caption>${caption}</caption>`}
+<table class="sortable fit parties-table" aria-labelledby="${id}">
 <thead>
 <tr>
+<td class="party-logo-cell" data-nosort></td>
 <th scope="col" data-type="text">${q.name}</th>
-${LEVELS.map((l, i) => html`<th scope="col" class="num" data-type="number"${i === 0 ? html` aria-sort="descending"` : ''}>${breakable(t.levels[l].name)}</th>\n`)}</tr>
+${LEVELS.map((l) => html`<th scope="col" class="num" data-type="number">${breakable(t.levels[l].name)}</th>\n`)}</tr>
 </thead>
 <tbody>
 ${rows.map(({ p, seats }) => {
-  const abbr = partyAbbreviationShown(p.party, locale);
-  return html`<tr>
-<td class="party-name" data-sort="${partyName(p.party, locale)}">${
-    hasLogos && partyMark(logo(p.party.slug))
-  }<a href="${partyPath(locale, p.party.slug)}">${partyName(p.party, locale)}</a>${abbr && html` <span class="muted">${abbr}</span>`}</td>
-${seats.map((n) => html`<td class="num" data-sort="${n}">${n === 0 ? '' : formatNumber(n, locale)}</td>\n`)}</tr>
+  const src = logo(p.party.slug);
+  // A party with no seats now at any level: hidden until the box above the tables is ticked.
+  return html`<tr${seats.every((n) => n === 0) ? html` class="past"` : ''}>
+<td class="party-logo-cell">${src && html`<a href="${partyPath(locale, p.party)}" tabindex="-1" aria-hidden="true">${partyMark(src)}</a>`}</td>
+<td class="party-name" data-sort="${partyName(p.party, locale)}"><a href="${partyPath(locale, p.party)}">${partyName(p.party, locale)}</a></td>
+${seats.map((n) => html`<td class="num" data-sort="${n}">${formatNumber(n, locale)}</td>\n`)}</tr>
 `;
 })}</tbody>
 </table>
 </div>`;
 }
 
-/** What the seat figures above the parties table are drawn from (src/seat-figures.ts). */
-export interface SeatFigures {
-  /** Eduskunta's seats in seat-number order; null without the seating file. */
-  parliament: readonly FigureSeat[] | null;
-  /** County councillors by organisation slug. */
-  councils: ReadonlyMap<string, readonly FigureSeat[]>;
-  map: CountyMapFile | null;
-  /** Organisation slugs that have a region page, for the map's links. */
-  pages?: ReadonlySet<string>;
-}
+export type PartySection = 'parliament' | 'minor' | 'independent';
 
 /**
- * Eduskunta's hall, then the county councils on a map: each a figure with
- * its heading above and the colour key below; the sources last.
+ * Which table a party is listed in: the independents' group and Eduskunta's
+ * groups that are not parties (parties.ts PARLIAMENTARY_GROUPS) together,
+ * the parties with a seat in Eduskunta now, and the other parties.
  */
-function seatFigures(figures: SeatFigures, locale: Locale): SafeHtml {
-  const t = getDictionary(locale).seats;
-  const hall = figures.parliament && figures.parliament.length > 0 ? figures.parliament : null;
-  const councillors = figures.map ? [...figures.councils.values()].flat() : [];
-  if (!hall && councillors.length === 0) return html``;
-  const missing = figures.map?.regions.some((r) => r.slug && !figures.councils.get(r.slug)?.length);
-  return html`<div class="parties-figures">
-${
-  hall &&
-  html`<section class="seat-figures" aria-labelledby="hall-heading">
-<h2 id="hall-heading">${t.parliamentTitle}</h2>
-${parliamentFigure(hall, locale, levelPath(locale, 'parliament'))}
-${seatLegend(hall, locale, undefined, { label: t.ministers, note: t.ministersNote })}
-</section>`
-}
-${
-  councillors.length > 0 &&
-  html`<section class="seat-figures counties" aria-labelledby="counties-heading">
-<h2 id="counties-heading">${t.countyTitle}</h2>
-${countyFigure(figures.map!, figures.councils, locale, { pages: figures.pages })}
-${seatLegend(councillors, locale)}
-${missing && html`<p class="muted seat-sources">${t.countyEmpty}</p>`}
-</section>`
-}
-</div>
-`;
+export function partySection(p: PartyData): PartySection {
+  if (p.party.slug === INDEPENDENTS || isParliamentaryGroup(p.party)) return 'independent';
+  return seatCount(p, 'parliament') > 0 ? 'parliament' : 'minor';
 }
 
-export function renderParties(
-  locale: Locale,
-  all: readonly PartyData[],
-  figures: SeatFigures | null = null,
-  logo: (slug: string) => string | null = () => null,
-): string {
-  const q = getDictionary(locale).party;
-  // Parties and Eduskunta's other groups (parties.ts PARLIAMENTARY_GROUPS) in one table, ordered by seats.
-  const rows = all;
-  // The figures flank the table on a wide screen and sit under it on a narrow one (style.css).
-  const body = html`<h1>${q.indexTitle}</h1>
-<div class="parties-layout">
-${figures && seatFigures(figures, locale)}
+const SECTIONS: readonly PartySection[] = ['parliament', 'minor', 'independent'];
+
+/** Most kansanedustajat first, then most seats on the county and municipal councils, then by name. */
+function bySeats(a: PartyData, b: PartyData): number {
+  const [sa, sb] = [a, b].map((p) => LEVELS.map((l) => seatCount(p, l))) as [number[], number[]];
+  return sb[0]! - sa[0]! || sb[1]! - sa[1]! || sb[2]! - sa[2]! || partyName(a.party, 'fi').localeCompare(partyName(b.party, 'fi'), 'fi');
+}
+
+export function renderParties(locale: Locale, all: readonly PartyData[], logo: (slug: string) => string | null = () => null): string {
+  const t = getDictionary(locale);
+  const q = t.party;
+  const sections = SECTIONS.map((key) => ({ key, parties: all.filter((p) => partySection(p) === key).sort(bySeats) })).filter(
+    (s) => s.parties.length > 0,
+  );
+  const past = all.some((p) => LEVELS.every((l) => seatCount(p, l) === 0));
+  const body = html`<h1 class="sr-only">${q.indexTitle}</h1>
 <div class="parties-tables">
-${rows.length === 0 ? html`<p class="muted">${q.indexEmpty}</p>` : partiesTable(rows, locale, logo)}
-</div>
+${
+  sections.length === 0
+    ? html`<p class="muted">${q.indexEmpty}</p>`
+    : html`${past && html`<label class="past-filter"><input type="checkbox" class="past-toggle"> ${t.seats.formerParties}</label>\n`}${sections.map(
+        ({ key, parties }) => html`<section class="parties-section${parties.every((p) => LEVELS.every((l) => seatCount(p, l) === 0)) ? ' past' : ''}" aria-labelledby="parties-${key}">
+<h2 id="parties-${key}">${q.sections[key]}</h2>
+${partiesTable(parties, locale, logo, `parties-${key}`)}
+</section>
+`,
+      )}`
+}
 </div>`;
   return layout({
     locale,
     title: q.indexTitle,
     body,
-    description: getDictionary(locale).seo.parties,
-    content: 'wide',
+    description: t.seo.parties,
     scripts: all.length > 0 ? ['table-sort'] : [],
     pathFor: partiesPath,
   });

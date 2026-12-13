@@ -1,5 +1,6 @@
 /**
- * "Report an error": a flag on vote, meeting, person and party pages to a
+ * "Report an error": a flag on vote, meeting, person, party and region
+ * (council) pages to a
  * short form at /virheilmoitus/?sivu=<page> (and under /sv/, /en/), and a
  * link in every page's footer to the same form with no page. The
  * Worker renders the form, so it is filled in from the address without
@@ -24,7 +25,7 @@ export const REPORT_SEGMENT = 'virheilmoitus';
 export const PAGE_PARAM = 'sivu';
 
 /** `general`: from the footer's link, about no page in particular. */
-export type ReportKind = 'vote' | 'person' | 'party' | 'meeting' | 'general';
+export type ReportKind = 'vote' | 'person' | 'party' | 'meeting' | 'region' | 'general';
 
 /** What a report is about: the kind of page and its key; a vote on a meeting page is a vote. */
 export interface ReportSubject {
@@ -37,6 +38,27 @@ export interface ReportSubject {
 const SUBJECT = new RegExp(
   '^/(?:(?:sv|en)/)?(kokoukset|edustajat|puolueet|aanestykset)/([a-z0-9-]{1,100})/(?:#v([0-9]{1,12}))?$',
 );
+/** A region's page, /pirha/, or Eduskunta's, /eduskunta/: one segment, not one of NOT_REGION. */
+const REGION = /^\/(?:(?:sv|en)\/)?([a-z0-9-]{1,100})\/$/;
+
+/**
+ * One-segment paths that are not regions: the site's other pages and
+ * folders, the languages and the level pages (but Eduskunta's, which is its
+ * region page too). The same as RESERVED_SEGMENTS in src/render/layout.ts
+ * less `eduskunta`, which tests/report.test.ts checks; kept here so this
+ * module imports nothing from src/render/.
+ */
+export const NOT_REGION: ReadonlySet<string> = new Set([
+  'api', 'assets', 'data', 'pagefind',
+  'kokoukset', 'edustajat', 'puolueet', 'tietoa', 'haku',
+  'aanestykset', 'upota',
+  'meetings', 'person', 'party', 'about', 'search',
+  'fi', 'sv', 'en',
+  'hyvinvointialueet', 'kunnat',
+  'parliament', 'wellbeing-counties', 'municipalities',
+  REPORT_SEGMENT,
+]);
+
 const KIND_OF: Record<string, ReportKind> = {
   kokoukset: 'meeting',
   edustajat: 'person',
@@ -47,11 +69,13 @@ const KIND_OF: Record<string, ReportKind> = {
 /**
  * The subject of a page that can be reported, or null: a meeting
  * (/kokoukset/12/, or one of its votes, /kokoukset/12/#v34), a person
- * (/edustajat/<slug>/), a party (/puolueet/<slug>/) or a vote's own page
- * (/aanestykset/<uuid>/).
+ * (/edustajat/<slug>/), a party (/puolueet/<slug>/), a vote's own page
+ * (/aanestykset/<uuid>/) or a region (/pirha/, /eduskunta/).
  */
 export function reportSubjectOf(page: string): ReportSubject | null {
   if (page.length > 300) return null;
+  const region = REGION.exec(page);
+  if (region) return NOT_REGION.has(region[1]!) ? null : { kind: 'region', item: region[1]!, page };
   const m = SUBJECT.exec(page);
   if (!m) return null;
   const kind = KIND_OF[m[1]!]!;

@@ -1,5 +1,6 @@
 export { openDatabase, parseTarget, type SqlClient } from './client.ts';
 export {
+  currentParty,
   getMeeting,
   getOverview,
   listAgendaItems,
@@ -7,6 +8,7 @@ export {
   listBallots,
   listBallotsByMeeting,
   listCoverage,
+  listElectionResults,
   listMeetings,
   listParties,
   listPeople,
@@ -19,6 +21,7 @@ export type {
   AgendaItem,
   Choice,
   CoverageSpan,
+  ElectionResult,
   MeetingSummary,
   Overview,
   Party,

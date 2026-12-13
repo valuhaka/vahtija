@@ -1,7 +1,7 @@
 import type { Portrait } from '../portraits.ts';
 import { otherNames } from '../aliases.ts';
 import { fold } from '../client/fold.ts';
-import { formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
+import { authorityName, formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import { levelOf, LEVELS } from '../levels.ts';
 import type { Choice, Party, PartySpan, Person, PersonBallot, PersonLink, PersonSeat } from '../db/index.ts';
 import { html, raw, type SafeHtml } from './html.ts';
@@ -11,6 +11,8 @@ import { recordedTip } from './recorded.ts';
 import { columns, contentPage, tablePanel } from './content-page.ts';
 import { absolute, layout, meetingPath, partyPath, peoplePath, personPath, regionPath } from './layout.ts';
 import { formerParties } from '../parties.ts';
+import { partyGroup } from '../party-colours.ts';
+import { personShare } from './page-share.ts';
 
 /** The frame without a photo: a plain silhouette, in the photos' 10:13 shape. */
 const PORTRAIT_PLACEHOLDER = raw(
@@ -34,12 +36,12 @@ export function foldName(text: string): string {
   return fold(text);
 }
 
-function choiceLabel(choice: Choice | 'tie', locale: Locale): string {
+export function choiceLabel(choice: Choice | 'tie', locale: Locale): string {
   const t = getDictionary(locale);
   return choice === 'tie' ? t.person.tie : t.votes[choice];
 }
 
-function bodyName(row: { body_fi: string; body_sv: string | null }, locale: Locale): string {
+export function bodyName(row: { body_fi: string; body_sv: string | null }, locale: Locale): string {
   return localisedName({ name_fi: row.body_fi, name_sv: row.body_sv }, locale);
 }
 
@@ -72,7 +74,7 @@ export function partyAbbreviationShown(party: Party, locale: Locale): string | n
 
 function partyLabel(party: Party | null, locale: Locale): SafeHtml | null {
   const abbr = party && partyAbbreviationShown(party, locale);
-  return party && html`<a href="${partyPath(locale, party.slug)}">${partyName(party, locale)}</a>${abbr && ` (${abbr})`}`;
+  return party && html`<a href="${partyPath(locale, party)}">${partyName(party, locale)}</a>${abbr && ` (${abbr})`}`;
 }
 
 function roleLabel(role: string, locale: Locale): string {
@@ -154,13 +156,18 @@ export function councilName(
 }
 
 /** One line for a seat: "Eduskunta, Pirkanmaan vaalipiiri" or "Valtiovarainministeri" or "Pirkanmaan aluevaltuusto". */
-function seatSummary(seat: PersonSeat, locale: Locale): string {
+export function seatSummary(seat: PersonSeat, locale: Locale): string {
   const org = organisationName(seat, locale);
   const body = bodyName(seat, locale);
   const role = seat.role === 'member' ? null : roleLabel(seat.role, locale);
   if (seat.organisation_kind === 'government') return body;
   const council = councilName(seat, locale);
-  const parts = council ? [council, role] : [org, body !== org ? body : null, role, constituency(seat, locale)];
+  const authority = authorityName(seat, locale);
+  const parts = council
+    ? [council, role]
+    : authority
+      ? [authority, role, constituency(seat, locale)]
+      : [org, body !== org ? body : null, role, constituency(seat, locale)];
   return parts.filter(Boolean).join(', ');
 }
 
@@ -178,7 +185,7 @@ export function personParty(person: Person): Party | null {
 }
 
 /** The main current seats for the list: Eduskunta and councils, committees left out. */
-function headlineSeats(person: Person): PersonSeat[] {
+export function headlineSeats(person: Person): PersonSeat[] {
   const current = currentSeats(person);
   const main = current.filter(
     (s) => s.organisation_kind === 'government' || s.organisation_kind !== 'parliament' || s.body_fi === 'Eduskunta' || s.body_fi === 'Täysistunto',
@@ -225,6 +232,20 @@ function linkLabel(link: PersonLink, locale: Locale): string {
   return kinds[link.kind] ?? link.kind;
 }
 
+/** The person's votes table header. */
+function votesHead(p: ReturnType<typeof getDictionary>['person']): SafeHtml {
+  return html`<thead>
+<tr>
+<th scope="col" data-type="text">${p.date}</th>
+<th scope="col" data-type="text">${p.body}</th>
+<th scope="col" data-type="text">${p.question}</th>
+<th scope="col" data-type="text">${p.choice}</th>
+<th scope="col" data-type="text">${p.partyMajority}</th>
+<th scope="col" data-type="text">${p.outcome}</th>
+</tr>
+</thead>`;
+}
+
 /**
  * The votes table and its filters. Every row carries the values the filters
  * test (data-body, data-choice, data-against, data-text), so
@@ -245,13 +266,28 @@ function votesSection(ballots: readonly PersonBallot[], locale: Locale, title: s
 <td class="meta">${bodyName(b, locale)}</td>
 <td class="vote-name"><a href="${meetingPath(locale, b.meeting_id)}">${b.section_no ? `§ ${b.section_no} ` : ''}${b.question}</a>${
       b.status === 'needs_review' && html` <span class="muted">(${p.inReview})</span>`
-    } <a href="${b.source_url}" rel="external">${t.votes.source}</a></td>
+    }</td>
 <td data-label="${p.choice}"><strong>${choiceLabel(b.choice, locale)}</strong></td>
 <td data-label="${p.partyMajority}">${b.party_majority ? choiceLabel(b.party_majority, locale) : ''}</td>
 <td data-label="${p.outcome}">${b.outcome ? choiceLabel(b.outcome, locale) : ''}</td>
 </tr>
 `,
   );
+
+  // No votes: a plain, unfolded table with the note in its middle (no filters, no fade, no button).
+  if (rows.length === 0) {
+    return html`<section id="votes" aria-labelledby="votes-heading">
+<h2 id="votes-heading">${p.votesHeading}${recordedTip(locale)}</h2>
+${tablePanel(html`<div class="scroll">
+<table class="stack person-votes votes-empty">
+${votesHead(p)}
+<tbody>
+<tr class="empty"><td colspan="6">${p.votesEmpty}</td></tr>
+</tbody>
+</table>
+</div>`)}
+</section>`;
+  }
 
   return html`<section id="votes" aria-labelledby="votes-heading">
 <h2 id="votes-heading">${p.votesHeading}${recordedTip(locale)}</h2>
@@ -269,18 +305,9 @@ ${choices.map((c) => html`<option value="${c}">${choiceLabel(c, locale)}</option
 </form>
 <div class="scroll">
 <table class="sortable stack filtered-votes person-votes">
-<thead>
-<tr>
-<th scope="col" data-type="text">${p.date}</th>
-<th scope="col" data-type="text">${p.body}</th>
-<th scope="col" data-type="text">${p.question}</th>
-<th scope="col" data-type="text">${p.choice}</th>
-<th scope="col" data-type="text">${p.partyMajority}</th>
-<th scope="col" data-type="text">${p.outcome}</th>
-</tr>
-</thead>
+${votesHead(p)}
 <tbody>
-${rows.length > 0 ? rows : html`<tr class="empty"><td colspan="6" class="muted">${p.votesEmpty}</td></tr>\n`}</tbody>
+${rows}</tbody>
 </table>
 </div>`,
   locale,
@@ -340,13 +367,14 @@ function seatsSection(person: Person, ballots: readonly PersonBallot[], locale: 
   const row = (s: PersonSeat) => {
     const org = organisationName(s, locale);
     const body = bodyName(s, locale);
-    const place = s.organisation_kind === 'government' ? org : body === org ? org : `${org}: ${body}`;
+    const place =
+      s.organisation_kind === 'government' ? org : body === org ? org : (authorityName(s, locale) ?? `${org}: ${body}`);
     const title = s.title && s.title !== body && s.organisation_kind === 'government' ? ` (${s.title})` : '';
     return html`<tr${s.ends_on !== null ? html` class="former"` : ''}>
 <td>${s.organisation_slug ? html`<a href="${regionPath(locale, s.organisation_slug)}">${place}</a>` : place}</td>
 <td>${s.organisation_kind === 'government' ? `${body}${title}` : roleLabel(s.role, locale)}</td>
 <td>${constituency(s, locale) ?? ''}</td>
-<td>${s.party ? html`<a href="${partyPath(locale, s.party.slug)}">${partyAbbreviation(s.party, locale)}</a>` : ''}</td>
+<td>${s.party ? html`<a href="${partyPath(locale, s.party)}">${partyAbbreviation(s.party, locale)}</a>` : ''}</td>
 <td${s.source === 'ballots' ? html` title="${p.ballotDates}"` : ''}>${period(s, locale)}</td>
 ${[...seatFigures(seatBallots(s, ballots), locale), seatDays(s, today, locale)].map((v, i) => html`<td class="num" data-label="${figureLabels[i]}">${v}</td>`)}
 </tr>
@@ -406,11 +434,22 @@ function identityRows(person: Person, locale: Locale): SafeHtml {
   });
   const eduskunta = person.identifiers.find((i) => i.scheme === 'eduskunta');
   const others = person.identifiers.filter((i) => i.scheme !== 'eduskunta');
-  return html`${other.length > 0 && html`<div><dt>${p.alsoWritten}</dt><dd>${other.join(', ')}</dd></div>\n`}${
-    eduskunta && html`<div><dt>${p.eduskuntaId}</dt><dd>${eduskunta.value}</dd></div>\n`
-  }${others.map((i) => html`<div><dt>${i.scheme}</dt><dd>${i.value}</dd></div>\n`)}<div><dt>${p.vahtiId}</dt><dd class="vahtija-id">${person.uuid}</dd></div>
+  return html`${other.length > 0 && html`<div><dt>${p.alsoWritten}</dt><dd>${other.join(', ')}</dd></div>\n`}</dl>
+<details class="person-ids">
+<summary>${CHEVRON_DOWN}${p.idsHeading}</summary>
+<dl class="contact">
+${eduskunta && html`<div><dt>${p.eduskuntaId}</dt><dd>${eduskunta.value}</dd></div>\n`}${others.map(
+    (i) => html`<div><dt>${i.scheme}</dt><dd>${i.value}</dd></div>\n`,
+  )}<div><dt>${p.vahtiId}</dt><dd class="vahtija-id">${person.uuid}</dd></div>
+</dl>
+</details>
 `;
 }
+
+/** Lucide's chevron-down (ISC), turned up by CSS while the ids are open. */
+const CHEVRON_DOWN = raw(
+  '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>',
+);
 
 export function renderPerson(locale: Locale, data: PersonData): string {
   const t = getDictionary(locale);
@@ -441,19 +480,18 @@ ${
 <div class="hero-text">
 <h1 id="person-heading">${person.display_name}</h1>
 ${party && html`<p>${party}</p>`}
-${former.length > 0 && html`<p class="muted">${p.formerParties}: ${former.map((f, i) => html`${i > 0 ? ', ' : ''}<a href="${partyPath(locale, f.party.slug)}">${partyName(f.party, locale)}</a>${f.until ? ` (${formatDate(f.until, locale)})` : ''}`)}</p>`}
+${former.length > 0 && html`<p class="muted">${p.formerParties}: ${former.map((f, i) => html`${i > 0 ? ', ' : ''}<a href="${partyPath(locale, f.party)}">${partyName(f.party, locale)}</a>${f.until ? ` (${formatDate(f.until, locale)})` : ''}`)}</p>`}
 ${headlineSeats(person).map((s) => html`<p>${seatSummary(s, locale)}</p>\n`)}${
   about.length > 0 && html`<dl class="facts">
 ${about.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>\n`)}</dl>`
 }</div>
 <div class="hero-side">
-${data.logo && shownParty && html`<a class="person-party-logo" href="${partyPath(locale, shownParty.slug)}"><img src="${data.logo}" alt="${t.party.logo}: ${partyName(shownParty, locale)}"></a>`}
+${data.logo && shownParty && html`<a class="person-party-logo" href="${partyPath(locale, shownParty)}"><img src="${data.logo}" alt="${t.party.logo}: ${partyName(shownParty, locale)}"></a>`}
 <dl class="contact" aria-label="${p.contact}">
 ${[...contact, ...sites].map(
   (l) =>
-    html`<div><dt>${linkLabel(l, locale)}</dt><dd><a href="${currentUrl(l.url)}"${l.kind === 'email' || l.kind === 'phone' ? '' : html` rel="external"`}>${linkText(l)}</a></dd></div>\n`,
-)}${identityRows(person, locale)}</dl>
-</div>
+    html`<div><dt>${linkLabel(l, locale)}</dt><dd><a href="${currentUrl(l.url)}"${l.kind === 'email' || l.kind === 'phone' ? '' : html` target="_blank" rel="external"`}>${linkText(l)}</a></dd></div>\n`,
+)}${identityRows(person, locale)}</div>
 </section>
 ${columns(
   votesSection(ballots, locale, `${person.display_name}: ${p.votesHeading}`),
@@ -462,7 +500,7 @@ ${columns(
 
   const seo = getDictionary(locale).seo;
   return contentPage({
-    share: { url: absolute(personPath(locale, person.slug)), title: person.display_name },
+    share: personShare(locale, person.slug, person.display_name, ballots.length),
     wide: true,
     locale,
     title: person.display_name,
@@ -520,13 +558,20 @@ export function renderPeople(locale: Locale, people: readonly Person[], ballotsO
   const areas = new Map<string, { name: string; kind: string; aliases: string[] }>();
   const districts = new Map<string, string>();
   for (const person of people) {
-    const party = personParty(person);
+    // Local lists are one council's each: they filter as the independents' group.
+    const party = partyGroup(personParty(person));
     if (party) parties.set(party.slug, party);
     for (const s of person.seats) {
       if (s.organisation_kind !== 'government') {
         const name = organisationName(s, locale);
-        const aliases = otherNames({ slug: s.organisation_slug, name_fi: s.organisation_fi, name_sv: s.organisation_sv }, name);
-        areas.set(areaOf(s), { name, kind: s.organisation_kind, aliases });
+        const aliases = otherNames(
+          { slug: s.organisation_slug, name_fi: s.organisation_fi, name_sv: s.organisation_sv, genitive_fi: s.organisation_genitive_fi },
+          name,
+          [s.body_fi],
+        );
+        // A person with a council and a board seat in one place: both authorities' names.
+        const known = areas.get(areaOf(s))?.aliases ?? [];
+        areas.set(areaOf(s), { name, kind: s.organisation_kind, aliases: [...new Set([...known, ...aliases])] });
       }
       const d = constituency(s, locale);
       if (d) districts.set(foldName(s.constituency_fi ?? d), d);
@@ -576,9 +621,9 @@ export function renderPeople(locale: Locale, people: readonly Person[], ballotsO
     const seatLevels = [...new Set(person.seats.map((s) => levelOf(s.organisation_kind)).filter(Boolean))];
     const seatDistricts = [...new Set(person.seats.map((s) => s.constituency_fi && foldName(s.constituency_fi)).filter(Boolean))];
     const headline = current ? headlineSeats(person) : [];
-    return html`<tr data-search="${searchText}" data-party="${party?.slug ?? ''}" data-areas="${seatAreas.join(' ')}" data-levels="${seatLevels.join(' ')}" data-districts="${seatDistricts.join('|')}" data-current="${current ? '1' : '0'}">
+    return html`<tr data-search="${searchText}" data-party="${partyGroup(party)?.slug ?? ''}" data-areas="${seatAreas.join(' ')}" data-levels="${seatLevels.join(' ')}" data-districts="${seatDistricts.join('|')}" data-current="${current ? '1' : '0'}">
 <td data-sort="${person.sort_key}"><a href="${personPath(locale, person.slug)}">${person.display_name}</a></td>
-<td>${party ? html`<a href="${partyPath(locale, party.slug)}"><abbr title="${partyName(party, locale)}">${partyAbbreviation(party, locale)}</abbr></a>` : ''}</td>
+<td>${party ? html`<a href="${partyPath(locale, party)}"><abbr title="${partyName(party, locale)}">${partyAbbreviation(party, locale)}</abbr></a>` : ''}</td>
 <td>${headline.length > 0 ? headline.map((s, i) => html`${i > 0 && html`<br>`}${seatSummary(s, locale)}`) : html`<span class="muted">${p.former}</span>`}</td>
 <td data-sort="${person.ballot_count}" class="num">${formatNumber(person.ballot_count, locale)}</td>
 ${shares(ballotsOf.get(person.id) ?? []).map(([sort, text], i) => html`<td data-sort="${sort}" class="num" data-label="${[p.attendance, p.partyLine][i]}">${text}</td>`)}

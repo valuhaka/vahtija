@@ -58,7 +58,7 @@ TABLES = (
     "body",
     "meeting",
     "document",
-    "vote_text",
+    "attachment_text",
     "extraction",
     "agenda_item",
     "roster",
@@ -75,6 +75,7 @@ TABLES = (
     "party_membership",
     "membership",
     "person_link",
+    "election_result",
 )
 # Tables with an identity id whose sequence must move past the copied ids.
 IDENTITY = (
@@ -117,6 +118,7 @@ NATURAL_KEYS = {
     "membership": "SELECT p.uuid, m.body_fi, m.role, m.starts_on FROM membership m"
     " JOIN person p ON p.id = m.person_id",
     "person_link": "SELECT p.uuid, l.url FROM person_link l JOIN person p ON p.id = l.person_id",
+    "election_result": "SELECT organisation, held_on, party FROM election_result",
     "llm_cache": "SELECT key FROM llm_cache",
 }
 # Rows of these the source lacks are added back after a `--replace` instead
@@ -456,7 +458,7 @@ def repack(db: dbmod.Connection, data_dir: Path, *, vacuum: bool = True) -> dict
             conn = db._conn
             conn.autocommit = True
             try:
-                for table in ("agenda_item", "vote", "roster", "roster_member", "vote_text"):
+                for table in ("agenda_item", "vote", "roster", "roster_member", "attachment_text"):
                     conn.execute(f"VACUUM (FULL, ANALYZE) {table}")
             finally:
                 conn.autocommit = False
@@ -470,6 +472,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("migrate", help="apply supabase/migrations to VAHTI_DATABASE_URL")
     sub.add_parser("size", help="show how storage is split across tables and text kinds")
+    sub.add_parser("schema", help="write docs/schema.md and site/data/schema.json (offline)")
     p_chk = sub.add_parser("check", help="read-only integrity checks: orphans, duplicates, counts")
     p_chk.add_argument("--examples", type=int, default=5, help="rows to show per finding")
     p_rep = sub.add_parser(
@@ -510,6 +513,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
+    if args.cmd == "schema":
+        from . import schema_doc
+
+        for path in schema_doc.write():
+            print(f"Wrote {path}")
+        return 0
     url = dbmod.database_url()
     if not url:
         print(

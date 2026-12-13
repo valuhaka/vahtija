@@ -79,7 +79,7 @@ from .llm_backends import Backend, BackendError, LLMReply, LLMRequest, ballot_li
 from .raw_store import SCHEMA as RAW_SCHEMA
 from .raw_store import migrate
 from .vote_schema import OutputError, check_vote, parse_output, schema_sha
-from .votes import Ballot, Vote, clean_ballot_name, save_vote
+from .votes import Ballot, Vote, clean_ballot_name, is_name, save_vote
 
 log = logging.getLogger(__name__)
 
@@ -472,6 +472,9 @@ def combine(
         if quote and quote in seen:
             continue
         seen.add(quote)
+        # A "-" or other placeholder is not a voter (a model copies one
+        # from an empty CloudNC group); left in, it became a person "-".
+        v["ballots"] = [b for b in v["ballots"] if is_name(b["name"])]
         # Names without a printed role ("puheenjohtaja Laiho"), before the
         # duplicate-name check sees them.
         complete_ballots(v, lists)

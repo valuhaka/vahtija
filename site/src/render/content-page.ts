@@ -9,6 +9,7 @@
  * right third.
  */
 import { getDictionary, type Locale } from '../i18n/index.ts';
+import { homepageText } from '../homepages.ts';
 import { reportHref } from '../report.ts';
 import { html, raw, type SafeHtml } from './html.ts';
 import { layout, type LayoutProps } from './layout.ts';
@@ -28,12 +29,31 @@ export const SOURCE_ICON = raw(
   '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 2.5H5.5a1.5 1.5 0 0 0-1.5 1.5v12a1.5 1.5 0 0 0 1.5 1.5h9a1.5 1.5 0 0 0 1.5-1.5V10M12.5 2.5h5v5M17.5 2.5 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 );
 
+/** A website: a globe. */
+export const GLOBE_ICON = raw(
+  '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="7.5"/><path d="M2.5 10h15M10 2.5c-2.2 2.2-3 4.8-3 7.5s.8 5.3 3 7.5c2.2-2.2 3-4.8 3-7.5s-.8-5.3-3-7.5z" stroke-linejoin="round"/></g></svg>',
+);
+
+/**
+ * The official website of the page's region or party, under its name: a
+ * globe and the address (hel.fi), opening in a new tab. Nothing when there
+ * is none (src/homepages.ts).
+ */
+export function homepageLink(locale: Locale, url: string | null): SafeHtml | false {
+  return (
+    url !== null &&
+    html`<p class="homepage"><a href="${url}" target="_blank" rel="external" title="${getDictionary(locale).person.website}">${GLOBE_ICON}<span>${homepageText(url)}</span></a></p>`
+  );
+}
+
 /** A link at the end of a page, shown as a button with an icon and its label. */
 export interface PageLink {
   href: string;
   label: string;
   icon: SafeHtml;
   external?: boolean;
+  /** Only the icon, the label on hover (a button whose label is a long name). */
+  iconOnly?: boolean;
 }
 
 /** The share and report buttons at the end of a content page, then its links. */
@@ -43,7 +63,9 @@ ${shareBox(locale, share)}
 <a class="page-end-button report-button" href="${reportHref(locale, path)}" rel="nofollow" title="${getDictionary(locale).report.link}">${FLAG_ICON}<span>${getDictionary(locale).report.link}</span></a>
 ${links.map(
   (l) =>
-    html`<a class="page-end-button" href="${l.href}"${l.external ? html` rel="external"` : ''}>${l.icon}<span>${l.label}</span></a>
+    html`<a class="page-end-button${l.iconOnly ? ' icon-only' : ''}" href="${l.href}"${l.external ? html` target="_blank" rel="external"` : ''}${
+      l.iconOnly ? html` title="${l.label}" aria-label="${l.label}"` : ''
+    }>${l.icon}${!l.iconOnly && html`<span>${l.label}</span>`}</a>
 `,
 )}</div>`;
 }
@@ -76,14 +98,29 @@ export interface ContentPageProps extends Omit<LayoutProps, 'content'> {
   /** Links shown as buttons after share and report. */
   links?: readonly PageLink[];
   wide?: boolean;
+  /**
+   * Beside the buttons, in the bottom right corner on a wide screen and
+   * between the page and the buttons on a phone (a meeting's seats).
+   */
+  aside?: SafeHtml | false;
 }
 
-export function contentPage({ share, links = [], wide = false, ...props }: ContentPageProps): string {
+export function contentPage({ share, links = [], wide = false, aside, ...props }: ContentPageProps): string {
   const path = (props.pathFor ?? (() => '/'))(props.locale);
+  const end = pageEnd(props.locale, share, path, links);
   return layout({
     ...props,
     content: wide ? 'wide' : 'narrow',
     body: html`${props.body}
-${pageEnd(props.locale, share, path, links)}`,
+${
+  aside
+    ? html`<div class="page-end with-aside">
+<div class="page-end-aside">
+${aside}
+</div>
+${end}
+</div>`
+    : end
+}`,
   });
 }

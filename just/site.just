@@ -38,14 +38,23 @@ preview: build
 images:
     cd site && node --disable-warning=ExperimentalWarning scripts/images.ts
 
+# Remake every committed figure: the database diagram (docs/schema.md, data/schema.json), then the seat figures' data (commit them)
+figures:
+    {{ DBCLI }} schema
+    cd site && node --disable-warning=ExperimentalWarning scripts/figures-data.ts
+
 # Refresh Eduskunta's seating and the county map for the Parties page into site/data/ (commit them)
 figures-data:
     cd site && node --disable-warning=ExperimentalWarning scripts/figures-data.ts
 
+# Remake the official websites linked at the top of region and party pages into site/data/homepages.json (commit it)
+homepages:
+    cd site && node --disable-warning=ExperimentalWarning scripts/homepages-data.ts
+
 # Remake the link preview image, site/static/og/levels.png, from the live level pages (commit it)
-og *origin:
+og origin="":
     cd site && npx playwright install chromium
-    cd site && node scripts/og-images.cjs "$@"
+    cd site && node scripts/og-images.cjs ${1:+"$1"}
 
 # Type-check and test the site, as CI does
 check:

@@ -198,12 +198,10 @@ def find_mp(db, c: Candidate, party_id: int | None, day: str = ELECTION_DAY) -> 
         "SELECT DISTINCT p.id FROM person p JOIN person_name n ON n.person_id = p.id"
         " WHERE p.id IN (SELECT person_id FROM person_identifier WHERE scheme = 'eduskunta')"
         f" AND n.name_key IN ({marks})"
-        " AND (EXISTS (SELECT 1 FROM party_membership pm WHERE pm.person_id = p.id"
+        " AND EXISTS (SELECT 1 FROM party_membership pm WHERE pm.person_id = p.id"
         "  AND pm.party_id = ? AND (pm.starts_on IS NULL OR pm.starts_on <= ?)"
-        "  AND (pm.ends_on IS NULL OR pm.ends_on >= ?))"
-        " OR (p.party_id = ? AND NOT EXISTS (SELECT 1 FROM party_membership pm"
-        "  WHERE pm.person_id = p.id)))",
-        (*sorted(keys), party_id, day, day, party_id),
+        "  AND (pm.ends_on IS NULL OR pm.ends_on >= ?))",
+        (*sorted(keys), party_id, day, day),
     ).fetchall()
     return rows[0][0] if len(rows) == 1 else None
 
@@ -231,7 +229,10 @@ def import_results(index: Index, data: bytes, election: Election = LATEST) -> di
     db = index.db
     parties = people.PartyBook(db)
     by_org: dict[str, list[Candidate]] = defaultdict(list)
+    stood: dict[str, list[Candidate]] = defaultdict(list)  # every candidate, elected or not
     for c in parse_results(data):
+        if c.org:
+            stood[c.org].append(c)
         if c.org and c.result in (ELECTED, SUBSTITUTE):
             by_org[c.org].append(c)
     if not by_org:
@@ -256,7 +257,9 @@ def import_results(index: Index, data: bytes, election: Election = LATEST) -> di
         # Elected first, so a substitute with the same name never takes their place.
         for c in sorted(candidates, key=lambda c: (c.result, c.number.zfill(4))):
             identity = (election.scheme, f"{c.county}:{c.number}")
-            party_id = parties.resolve(c.party)
+            # A list that is no registered party (an yhteislista of
+            # independents) is a local list of the county.
+            party_id = parties.list_or_party(org, c.party)
             pid = people.find_by_identifier(db, *identity)
             mp = find_mp(db, c, party_id, election.day)
             if pid is not None and mp is not None and pid != mp:
@@ -323,8 +326,61 @@ def import_results(index: Index, data: bytes, election: Election = LATEST) -> di
             )
             counts["elected" if role == "member" else "deputies"] += 1
     counts["party_spans"] = rebuild_election_parties(db)
+    counts["candidate_parties"] = candidate_parties(db, index, stood, election)
+    if not counts["candidate_parties"]:
+        del counts["candidate_parties"]
     db.commit()
     return dict(counts)
+
+
+def candidate_parties(
+    db, index: Index, stood: dict[str, list[Candidate]], election: Election
+) -> int:
+    """The party of people seen voting in a county who hold no seat from the
+    election (board members who were not elected, deputies the minutes name
+    differently) but stood as candidates there: the one candidate of that
+    full name in the county, with ``party_membership`` source
+    ``candidacy:<election>``. Replaces that election's earlier rows. Does
+    not commit; returns how many people got a party."""
+    source = f"candidacy:{election.scheme}"
+    before = {
+        r[0]
+        for r in db.execute(
+            "SELECT person_id FROM party_membership WHERE source = ?", (source,)
+        ).fetchall()
+    }
+    db.execute("DELETE FROM party_membership WHERE source = ?", (source,))
+    parties = people.PartyBook(db)
+    given: set[int] = set()
+    for org, candidates in sorted(stood.items()):
+        council = _council(index, org)
+        if council is None:
+            continue
+        by_name: dict[str, list[Candidate]] = defaultdict(list)
+        for c in candidates:
+            by_name[people.name_key(c.name)].append(c)
+        for pid, shown, party in db.execute(
+            "SELECT p.id, p.display_name, cp.party_id FROM person p"
+            " LEFT JOIN current_party cp ON cp.person_id = p.id"
+            " WHERE p.source = 'ballot'"
+            " AND p.id IN (SELECT person_id FROM person_identifier WHERE scheme = ?)"
+            " AND NOT EXISTS (SELECT 1 FROM membership m WHERE m.person_id = p.id"
+            "                 AND m.source = 'election')",
+            (f"ballot:{org}",),
+        ).fetchall():
+            if party is not None and pid not in before:
+                continue  # a party from the minutes or another election
+            fits = by_name.get(people.name_key(shown), [])
+            party_id = parties.list_or_party(org, fits[0].party) if len(fits) == 1 else None
+            if party_id is None:
+                continue
+            db.execute(
+                "INSERT INTO party_membership (person_id, party_id, starts_on, ends_on, source)"
+                " VALUES (?, ?, ?, NULL, ?)",
+                (pid, party_id, election.day, source),
+            )
+            given.add(pid)
+    return len(given)
 
 
 def rebuild_election_parties(db) -> int:
@@ -333,7 +389,7 @@ def rebuild_election_parties(db) -> int:
     row per person from election day, with the party of their county seat
     when they have one, else of a municipal one, a member's seat before a
     deputy's. MPs are left out: their party history comes from the Eduskunta
-    roster. Sets ``person.party_id`` too. Does not commit; returns the rows."""
+    roster. Does not commit; returns the rows."""
     db.execute("DELETE FROM party_membership WHERE source = 'election'")
     rows = db.execute(
         "SELECT ms.person_id, ms.party_id, ms.starts_on FROM membership ms"
@@ -355,7 +411,6 @@ def rebuild_election_parties(db) -> int:
             " VALUES (?, ?, ?, NULL, 'election')",
             (person_id, party_id, day_of.get(starts_on, ELECTION_DAY)),
         )
-        db.execute("UPDATE person SET party_id = ? WHERE id = ?", (party_id, person_id))
     return len(done)
 
 

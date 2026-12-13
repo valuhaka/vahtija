@@ -47,6 +47,7 @@ roster). ``vahti-people`` (pipeline/people_cli.py) runs them.
 from __future__ import annotations
 
 import datetime as dt
+import json
 import logging
 import re
 import unicodedata
@@ -62,7 +63,7 @@ import yaml
 
 from . import rosters
 from .db import Connection
-from .votes import clean_ballot_name
+from .votes import clean_ballot_name, is_name
 
 log = logging.getLogger(__name__)
 
@@ -182,7 +183,9 @@ class PartyBook:
     that is written in a way it does not know; ``resolve_group`` (Eduskunta
     parliamentary groups, in any language) never does."""
 
-    def __init__(self, db: Connection, path: Path = PARTIES_YAML) -> None:
+    def __init__(
+        self, db: Connection, path: Path = PARTIES_YAML, enrichment: Path | None = None
+    ) -> None:
         self.db = db
         self.by_alias: dict[str, int] = {}
         # (folded words, party id): names that identify a party inside a longer
@@ -221,8 +224,15 @@ class PartyBook:
                 if len(folded) >= 4:
                     self.keywords.append((folded, pid))
         self.keywords.sort(key=lambda kw: -len(kw[0]))
-        for row in db.execute("SELECT id, slug FROM party"):
+        for row in db.execute("SELECT id, slug FROM party WHERE kind <> 'local'"):
             self.by_alias.setdefault(party_alias(row[1]), row[0])
+        # Enrichment last, so its names and aliases win
+        # (pipeline/config/party_enrichment.yaml, just parties).
+        from . import party_enrichment
+
+        self.enrichment = party_enrichment.apply(
+            self, enrichment or party_enrichment.PARTY_ENRICHMENT_YAML
+        )
 
     def _upsert(self, slug, name_fi, name_sv, name_en, abbr_fi, abbr_sv) -> int:
         return self.db.execute(
@@ -264,7 +274,9 @@ class PartyBook:
         """Move people off parties that were added from text naming a known
         party (an older import added English group names as parties), and
         delete those rows. Returns how many were folded."""
-        rows = self.db.execute("SELECT id, slug, name_fi FROM party").fetchall()
+        rows = self.db.execute(
+            "SELECT id, slug, name_fi FROM party WHERE kind <> 'local'"
+        ).fetchall()
         folded = 0
         for pid, slug, name in rows:
             if slug in self.known_slugs:
@@ -272,7 +284,7 @@ class PartyBook:
             target = self._by_keyword(name)
             if target is None or target == pid:
                 continue
-            for table in ("person", "party_membership", "membership"):
+            for table in ("party_membership", "membership"):
                 self.db.execute(
                     f"UPDATE {table} SET party_id = ? WHERE party_id = ?", (target, pid)
                 )
@@ -280,6 +292,49 @@ class PartyBook:
             self.by_alias = {a: (target if p == pid else p) for a, p in self.by_alias.items()}
             folded += 1
         return folded
+
+    def local_list(self, org: str, abbreviation: str, name: str | None) -> int:
+        """A municipal local list (valitsijayhdistys, yhteislista: no party in
+        the election file) as a group of its own, slug '<municipality>-<list>'.
+        Never matched from text: two towns' lists can share an abbreviation."""
+        slug = f"{org}-{slugify(abbreviation)}"
+        return self.db.execute(
+            "INSERT INTO party (slug, name_fi, abbreviation_fi, kind) VALUES (?, ?, ?, 'local')"
+            " ON CONFLICT(slug) DO UPDATE SET name_fi=excluded.name_fi,"
+            " abbreviation_fi=excluded.abbreviation_fi, kind='local' RETURNING id",
+            (slug, (name or abbreviation).strip(), abbreviation.strip()),
+        ).fetchone()[0]
+
+    def drop_unused(self) -> dict[str, int]:
+        """Delete parties added from text or an election file that nobody
+        belongs to any more (a county list imported as a party before local
+        lists were, 'USKUY'). Parties in parties.yaml stay."""
+        unused = [
+            (pid, slug)
+            for pid, slug in self.db.execute(
+                "SELECT id, slug FROM party p WHERE"
+                " NOT EXISTS (SELECT 1 FROM party_membership x WHERE x.party_id = p.id)"
+                " AND NOT EXISTS (SELECT 1 FROM membership x WHERE x.party_id = p.id)"
+            ).fetchall()
+            if slug not in self.known_slugs
+        ]
+        for pid, _ in unused:
+            self.db.execute("DELETE FROM party WHERE id = ?", (pid,))
+        self.by_alias = {a: p for a, p in self.by_alias.items() if p not in {i for i, _ in unused}}
+        return {"parties_dropped": len(unused)} if unused else {}
+
+    def list_or_party(self, org: str, abbreviation: str, name: str | None = None) -> int | None:
+        """A registered party the election file's list abbreviation names,
+        else that list as a local list of ``org`` (an yhteislista such as
+        'USKUY', Uudenmaan sitoutumattomien Keski-Uudenmaan yhteislista)."""
+        if not (abbreviation or "").strip():
+            return None
+        pid = self.known(abbreviation)
+        if pid is not None:
+            row = self.db.execute("SELECT slug FROM party WHERE id = ?", (pid,)).fetchone()
+            if row and row[0] in self.known_slugs:
+                return pid
+        return self.local_list(org, abbreviation, name)
 
     def resolve(self, written: str | None) -> int | None:
         alias = party_alias(written)
@@ -350,7 +405,6 @@ def create_person(
     given_names: str | None = None,
     calling_name: str | None = None,
     source: str,
-    party_id: int | None = None,
 ) -> int:
     """A new person identified by ``identity`` (scheme, value). Does not commit."""
     scheme, value = identity
@@ -359,8 +413,8 @@ def create_person(
     now = _now()
     pid = db.execute(
         "INSERT INTO person (uuid, slug, given_names, calling_name, family_name, display_name,"
-        " sort_key, party_id, source, created_at, updated_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+        " sort_key, source, created_at, updated_at)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
         (
             uid,
             _free_slug(db, display, uid),
@@ -369,7 +423,6 @@ def create_person(
             family_name,
             display,
             fold(f"{family_name} {calling_name or given_names or ''}"),
-            party_id,
             source,
             now,
             now,
@@ -500,7 +553,8 @@ def reference_roster(db: Connection, body_id: int, held_on: str) -> list[RosterE
         " pa.abbreviation_fi, pa.slug, ms.role, b.id FROM membership ms"
         " JOIN body b ON b.organisation_id = ms.organisation_id AND b.name_fi = ms.body_fi"
         " JOIN person p ON p.id = ms.person_id"
-        " LEFT JOIN party pa ON pa.id = COALESCE(ms.party_id, p.party_id)"
+        " LEFT JOIN current_party cp ON cp.person_id = p.id"
+        " LEFT JOIN party pa ON pa.id = COALESCE(ms.party_id, cp.party_id)"
         f" WHERE b.id IN ({marks}) AND (ms.starts_on IS NULL OR ms.starts_on <= ?)"
         " AND (ms.ends_on IS NULL OR ms.ends_on >= ?)"
         " ORDER BY p.sort_key, p.id",
@@ -540,7 +594,7 @@ def link_eduskunta_ballots(db: Connection, parties: PartyBook) -> dict[str, int]
         "SELECT v.roster_id FROM vote v WHERE v.roster_id IS NOT NULL AND v.external_id LIKE ?"
     )
     rows = db.execute(
-        "SELECT rm.person_external_id, MAX(rm.name), MAX(rm.party),"
+        "SELECT rm.person_external_id, MAX(rm.name),"
         " (SELECT COUNT(*) FROM vote v JOIN roster_member x ON x.roster_id = v.roster_id"
         "  WHERE x.person_external_id = rm.person_external_id AND x.person_id IS NULL)"
         " FROM roster_member rm"
@@ -550,7 +604,7 @@ def link_eduskunta_ballots(db: Connection, parties: PartyBook) -> dict[str, int]
         ("eduskunta:%",),
     ).fetchall()
     created = linked = 0
-    for external_id, name, party, n in rows:
+    for external_id, name, n in rows:
         pid = find_by_identifier(db, "eduskunta", external_id)
         if pid is None:
             given, family = split_written_name(name)
@@ -561,7 +615,6 @@ def link_eduskunta_ballots(db: Connection, parties: PartyBook) -> dict[str, int]
                 given_names=given,
                 calling_name=given,
                 source="ballot",
-                party_id=parties.resolve(party),
             )
             created += 1
         add_names(db, pid, [(name, "written")])
@@ -638,6 +691,8 @@ def link_council_ballots(db: Connection, parties: PartyBook) -> dict[str, int]:
         lambda: defaultdict(lambda: defaultdict(list))
     )
     for roster_id, position, name, party, org_id, slug in rows:
+        if not name_key(name):  # "-": no person to find or make
+            continue
         by_org[(org_id, slug)][name_key(name)][name].append(((roster_id, position), party))
     givens = known_given_names(db) if by_org else set()
     counts: dict[str, int] = defaultdict(int)
@@ -663,7 +718,6 @@ def link_council_ballots(db: Connection, parties: PartyBook) -> dict[str, int]:
                     family_name=family,
                     given_names=given,
                     source="ballot",
-                    party_id=parties.resolve(party),
                 )
                 how = "new"
                 counts["people_created"] += 1
@@ -701,7 +755,16 @@ def derive_from_ballots(db: Connection, parties: PartyBook) -> dict[str, int]:
     """Rebuild the ``ballots`` rows of membership and party_membership.
 
     People with an Eduskunta roster entry keep its parliament seats and party
-    history; ballots only add bodies the roster does not cover."""
+    history; ballots only add bodies the roster does not cover.
+
+    A seat is current when the person voted in the body's latest named vote
+    and that vote falls in the sitting term. A board whose last named vote
+    was in the previous term has no current members from ballots: its
+    voters then were the old board, not the one sitting now."""
+    from .elections import TERM_STARTS as county_term
+    from .kuntavaalit_import import TERM_STARTS as municipal_term
+
+    term_starts = {"county": county_term, "municipality": municipal_term}
     db.execute("DELETE FROM membership WHERE source = 'ballots'")
     db.execute("DELETE FROM party_membership WHERE source = 'ballots'")
     roster_parliament = {
@@ -791,7 +854,9 @@ def derive_from_ballots(db: Connection, parties: PartyBook) -> dict[str, int]:
                 body_sv,
                 party_id,
                 first,
-                None if last >= last_vote.get(body_id, last) else last,
+                None
+                if last >= last_vote.get(body_id, last) and last >= term_starts.get(kind, last)
+                else last,
             ),
         )
         n_seats += 1
@@ -809,10 +874,6 @@ def derive_from_ballots(db: Connection, parties: PartyBook) -> dict[str, int]:
                 (person_id, party_id, first, None if current else last),
             )
             n_parties += 1
-        db.execute(
-            "UPDATE person SET party_id = ? WHERE id = ? AND source <> 'eduskunta'",
-            (ordered[-1][0], person_id),
-        )
     return {"seats": n_seats, "party_spans": n_parties}
 
 
@@ -840,11 +901,6 @@ def merge_people(db: Connection, keep: int, drop: int) -> None:
     )
     for table in ("membership", "party_membership"):
         db.execute(f"UPDATE {table} SET person_id = ? WHERE person_id = ?", (keep, drop))
-    db.execute(
-        "UPDATE person SET party_id = COALESCE(party_id,"
-        " (SELECT party_id FROM person WHERE id = ?)) WHERE id = ?",
-        (drop, keep),
-    )
     slugs = db.execute(
         "SELECT (SELECT slug FROM person WHERE id = ?), (SELECT slug FROM person WHERE id = ?)",
         (keep, drop),
@@ -1034,6 +1090,73 @@ def clean_role_names(db: Connection) -> dict[str, int]:
     return {"ballot_names_cleaned": fixed} if fixed else {}
 
 
+_TALLY_PROBLEM = ("count_mismatch:", "empty_name")
+
+
+def drop_nameless_ballots(db: Connection) -> dict[str, int]:
+    """Take out council ballots whose printed name has no letters ("-", which
+    CloudNC prints under an empty choice group) and recheck the counts of
+    their votes. Votes stored before extraction skipped such names need this
+    once; afterwards it finds nothing. The person made from "-" is then
+    unused and ``drop_unused`` deletes it. Does not commit."""
+    bad = sorted(
+        {
+            r[0]
+            for r in db.execute(
+                "SELECT roster_id, name FROM roster_member WHERE person_external_id IS NULL"
+            ).fetchall()
+            if not is_name(r[1])
+        }
+    )
+    if not bad:
+        return {}
+    marks = ",".join("?" * len(bad))
+    votes = db.execute(f"SELECT id FROM vote WHERE roster_id IN ({marks})", bad).fetchall()
+    fixed = 0
+    for (vote_id,) in votes:
+        ballots = db.execute(
+            "SELECT name, party, person_external_id, choice, person_id, match FROM ballot"
+            " WHERE vote_id = ? ORDER BY position",
+            (vote_id,),
+        ).fetchall()
+        # A person picked at extraction is part of the roster; one linked by
+        # name is linked again by link_council_ballots.
+        kept = [
+            (b[0], b[1], b[2], b[3], b[4] if b[5] == "roster" else None)
+            for b in ballots
+            if is_name(b[0])
+        ]
+        if len(kept) == len(ballots):
+            continue
+        rosters.save_ballots(db, vote_id, kept)
+        fixed += 1
+        status, raw, *stated = db.execute(
+            "SELECT status, problems, stated_yes, stated_no, stated_blank, stated_absent"
+            " FROM vote WHERE id = ?",
+            (vote_id,),
+        ).fetchone()
+        problems = [p for p in json.loads(raw or "[]") if not p.startswith(_TALLY_PROBLEM)]
+        if kept:
+            tally = dict.fromkeys(rosters.CHOICES, 0)
+            for b in kept:
+                tally[b[3]] += 1
+            problems += [
+                f"count_mismatch: {c} stated {n}, ballots tally {tally[c]}"
+                for c, n in zip(rosters.CHOICES, stated, strict=True)
+                if n is not None and n != tally[c]
+            ]
+        if status == "needs_review" and not problems:
+            status = "valid"
+        db.execute(
+            "UPDATE vote SET status = ?, problems = ? WHERE id = ?",
+            (status, json.dumps(problems, ensure_ascii=False), vote_id),
+        )
+    if not fixed:
+        return {}
+    pruned = rosters.prune(db)
+    return {"nameless_ballots_votes": fixed, "rosters_pruned": pruned}
+
+
 def drop_unused(db: Connection) -> dict[str, int]:
     """Delete people first seen in minutes (source 'ballot') that no ballot
     points to any more, e.g. "puheenjohtaja Laiho" after the role was taken
@@ -1068,6 +1191,7 @@ def update(db: Connection) -> dict[str, int]:
         stats["rosters_pruned"] = pruned
     for part in (
         clean_role_names(db),
+        drop_nameless_ballots(db),
         link_eduskunta_ballots(db, parties),
         learn_picked_names(db),
         link_council_ballots(db, parties),
@@ -1075,6 +1199,7 @@ def update(db: Connection) -> dict[str, int]:
         apply_overrides(db),
         drop_unused(db),
         derive_from_ballots(db, parties),
+        parties.drop_unused(),
     ):
         for k, v in part.items():
             stats[k] = stats.get(k, 0) + v
@@ -1336,14 +1461,13 @@ def save_member(db: Connection, m: Member, parties: PartyBook, today: str | None
             given_names=m.given_names,
             calling_name=m.calling_name,
             source="eduskunta",
-            party_id=current_party,
         )
     calling = m.calling_name or (m.given_names or "").split(" ")[0] or None
     display = " ".join(p for p in (calling, m.family_name) if p)
     db.execute(
         "UPDATE person SET given_names = ?, calling_name = ?, family_name = ?, display_name = ?,"
         " sort_key = ?, birth_date = ?, birth_place = ?, home_municipality = ?, profession = ?,"
-        " party_id = COALESCE(?, party_id), source = 'eduskunta', updated_at = ? WHERE id = ?",
+        " source = 'eduskunta', updated_at = ? WHERE id = ?",
         (
             m.given_names,
             calling,
@@ -1354,7 +1478,6 @@ def save_member(db: Connection, m: Member, parties: PartyBook, today: str | None
             m.birth_place,
             m.home_municipality,
             m.profession,
-            current_party,
             _now(),
             pid,
         ),

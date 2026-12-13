@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -8,6 +8,7 @@ import { openDatabase } from '../src/db/index.ts';
 import { listInventory } from '../src/db/inventory.ts';
 import { computeInventory, fileType } from '../src/inventory.ts';
 import { computeCoverage } from '../src/coverage.ts';
+import type { SchemaFile } from '../src/render/schema-figure.ts';
 import { renderAbout } from '../src/render/about.ts';
 import { bytesText } from '../src/render/inventory.ts';
 
@@ -100,6 +101,8 @@ test('sizes are written for people', () => {
   assert.equal(bytesText(3.25 * 1024 ** 3, 'fi'), '3,3 GB');
 });
 
+const schema = JSON.parse(readFileSync(new URL('../data/schema.json', import.meta.url), 'utf8')) as SchemaFile;
+
 test('the About page shows the inventory under the timeline, in every language', async () => {
   const inv = computeInventory(await inventory());
   const coverage = computeCoverage([], { asOf: '2026-12-03' });
@@ -108,13 +111,17 @@ test('the About page shows the inventory under the timeline, in every language',
     ['sv', 'Hur mycket det finns av varje'],
     ['en', 'How much of each'],
   ] as const) {
-    const page = renderAbout(locale, { counties: null, meetings: null, regions: new Set(), coverage, inventory: inv });
+    const page = renderAbout(locale, { counties: null, meetings: null, regions: new Set(), coverage, inventory: inv, schema });
     assert.ok(page.includes(heading), locale);
     assert.ok(page.includes('href="#coverage-sizes"'), locale);
-    assert.ok(page.includes('inv-structure inv-wide') && page.includes('inv-structure inv-narrow'), locale);
+    assert.ok(page.includes('class="schema-figure"'), locale);
   }
-  const en = renderAbout('en', { counties: null, meetings: null, regions: new Set(), coverage, inventory: inv });
-  assert.match(en, /Named votes<\/text>\s*<text class="inv-n"[^>]*>479</);
+  const en = renderAbout('en', { counties: null, meetings: null, regions: new Set(), coverage, inventory: inv, schema });
+  // Every table is drawn, the counted ones with their count.
+  for (const table of Object.keys(schema.tables)) assert.ok(en.includes(`id="schema-${table}"`), table);
+  assert.match(en, /<title>Named votes: [^<]*<\/title>[\s\S]*?class="schema-name"[^>]*>ballot<\/text>\s*<text class="schema-n"[^>]*>479</);
+  // A foreign key is a solid line, a join without one dashed.
+  assert.ok(en.includes('class="schema-link"') && en.includes('class="schema-link schema-loose"'));
   assert.ok(en.includes('Regional boards'));
   assert.ok(en.includes('The size of 1 files is not recorded yet'));
   // Without data there is no inventory.
