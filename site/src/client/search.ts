@@ -116,12 +116,11 @@ if (bar && card && strings) {
     window.clearTimeout(timer);
     timer = window.setTimeout(() => void run(), DEBOUNCE_MS);
   });
-  // Enter submits the box's form. On a phone, where the keyboard covers the
-  // card, that opens the search page (/haku/?q=…), as the header's search
-  // does; elsewhere the card runs the search at once and stays open.
+  // Enter submits the box's form, which opens the search page (/haku/?q=…),
+  // as the header's search does. With nothing typed it stays in the card.
   q<HTMLFormElement>('[data-search-form]').addEventListener('submit', (e) => {
     window.clearTimeout(timer);
-    if (input.value.trim() && matchMedia('(pointer: coarse)').matches) return;
+    if (input.value.trim()) return;
     e.preventDefault();
     void run();
   });
