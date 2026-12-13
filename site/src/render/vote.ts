@@ -291,8 +291,8 @@ ${CHOICES.map((c) =>
 
 /**
  * Every named ballot in a sortable table: member (linked to their page when
- * known), party (linked to its page), vote, and whether the vote went
- * against the party's majority. Built in choice order, then by name.
+ * known), vote, party (linked to its page) and, beside it, whether the vote
+ * went against the party's majority. Built in choice order, then by name.
  */
 function ballotTable(ballots: readonly PartyBallot[], locale: Locale, title: string, withSwitch = false): SafeHtml {
   const t = getDictionary(locale).votes;
@@ -308,16 +308,16 @@ ${
     ? html`<th scope="col" data-type="text" data-nosort>${viewSwitch('members', t.member, locale)}</th>`
     : html`<th scope="col" data-type="text">${t.member}</th>`
 }
-${withParty && html`<th scope="col" data-type="text">${t.party}</th>`}
 <th scope="col" data-type="number">${t.choice}</th>
+${withParty && html`<th scope="col" data-type="text">${t.party}</th>`}
 ${withParty && html`<th scope="col" data-type="number">${t.against}</th>`}
 </tr></thead>
 <tbody>
 ${rows.map(
   (b) => html`<tr${breaksRanks(b) ? html` class="dissent"` : ''}>
 <td>${memberName(b, locale)}</td>
-${withParty && html`<td>${ballotParty(b, locale)}</td>`}
 <td data-sort="${CHOICES.indexOf(b.choice)}">${t[b.choice]}</td>
+${withParty && html`<td>${ballotParty(b, locale)}</td>`}
 ${withParty && html`<td class="against" data-sort="${breaksRanks(b) ? 0 : 1}">${breaksRanks(b) && t.againstMark}</td>`}
 </tr>
 `,
