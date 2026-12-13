@@ -285,16 +285,15 @@ ${otherSeats(ballots, locale, rest)}
 ${ballots.length > 0 && seatLegend(ballots, locale)}
 </figure>`
 }
-${
-  vote.status === 'needs_review' &&
-  html`<p class="review">${dict.votes.needsReviewNote}${
-    vote.problems.length > 0 && html` ${dict.votes.problems}: ${vote.problems.map((p) => problemText(p, locale)).join('; ')}.`
-  }</p>`
-}
 ${ballots.length > 0 && ballotsSection(ballots, locale, `${dict.meeting.vote} ${vote.seq}: ${dict.votes.ballots}`)}
 ${ballots.length === 0 && html`<p class="muted">${dict.votes.ballotsMissing}</p>`}
 ${siblings}
-<p class="muted provenance">${vote.extracted_by === 'source' ? dict.votes.fromSource : dict.votes.extracted}.</p>
+<p class="muted provenance">${vote.extracted_by === 'source' ? dict.votes.fromSource : dict.votes.extracted}.${
+  vote.status === 'needs_review' &&
+  html` <span class="review">${dict.votes.needsReviewNote}${
+    vote.problems.length > 0 && html` ${dict.votes.problems}: ${vote.problems.map((p) => problemText(p, locale)).join('; ')}.`
+  }</span>`
+}</p>
 </article>`;
 
   return contentPage({
