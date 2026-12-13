@@ -2180,9 +2180,35 @@ main > .hero {
   margin: 0 auto;
 }
 
-.explorer-figure[hidden],
+/* The figures share one cell, as tall as the tallest, so switching never moves the page. */
+.explorer-figures {
+  display: grid;
+  align-items: center;
+}
+
+.explorer-figure {
+  grid-area: 1 / 1;
+}
+
+.explorer-figure[hidden] {
+  display: block;
+  visibility: hidden;
+}
+
+/* Likewise each level's link or drop-down, under the switch. */
+.explorer-side {
+  display: grid;
+  align-content: start;
+}
+
+.explorer-pick {
+  grid-row: 2;
+  grid-column: 1;
+}
+
 .explorer-pick[hidden] {
-  display: none;
+  display: block;
+  visibility: hidden;
 }
 
 .explorer-tabs {
