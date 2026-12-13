@@ -169,13 +169,19 @@ describe('pages rendered on request', () => {
     assert.equal(redirectOf('/en/party/kok/'), '/en/puolueet/kok/');
     assert.equal(redirectOf('/about/'), '/tietoa/');
     assert.equal(redirectOf('/parliament/'), '/eduskunta/');
-    assert.equal(redirectOf('/sv/wellbeing-counties/'), '/sv/hyvinvointialueet/');
+    assert.equal(redirectOf('/sv/wellbeing-counties/'), '/#hyvinvointialueet');
+    // The counties' and municipalities' pages are tabs of the front page.
+    assert.equal(redirectOf('/kunnat/'), '/#kunnat');
+    assert.equal(redirectOf('/hyvinvointialueet'), '/#hyvinvointialueet');
+    assert.equal(redirectOf('/en/kunnat/'), '/#kunnat');
     assert.equal(redirectOf('/meetings'), '/kokoukset/');
     for (const path of ['/kokoukset/12/', '/pirha/', '/eduskunta/', '/', '/sv/']) assert.equal(redirectOf(path), null, path);
     const rules = redirectRules();
     assert.ok(rules.includes('/meetings/* /kokoukset/:splat 301'));
     assert.ok(rules.includes('/sv/party/* /sv/puolueet/:splat 301'));
-    assert.ok(rules.includes('/en/parliament/* /en/eduskunta/ 301'));
+    assert.ok(rules.includes('/en/parliament/* /eduskunta/ 301'));
+    assert.ok(rules.includes('/kunnat/* /#kunnat 301'));
+    assert.ok(rules.includes('/sv/hyvinvointialueet /#hyvinvointialueet 301'));
     // Cloudflare takes at most 100 rules with a splat.
     assert.ok(rules.filter((r) => r.includes('*')).length <= 100);
   });

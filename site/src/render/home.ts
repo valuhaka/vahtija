@@ -534,13 +534,14 @@ const ICONS = {
 };
 
 /** The tab each level has on the front page, for its address (/#kunnat). */
-const TAB_ID: Record<Level, string> = { parliament: 'eduskunta', county: 'hyvinvointialueet', municipality: 'kunnat' };
+const TAB_ID = LEVEL_SEGMENT;
 
 /**
  * The front page's lower half (src/render/landing.ts): a figure of each
  * level (Eduskunta's hall, the counties' and the municipalities' maps) beside
  * a switch between them. Under the switch, Eduskunta has a link to its page
- * and the counties and municipalities a drop-down to theirs
+ * and the counties and municipalities a drop-down to theirs and the line on
+ * what data they have (coverageBanner)
  * (src/client/landing.ts switches). Below that, apart from the switch, the
  * links to the parties, the people and the open data. Null with no figures.
  */
@@ -562,7 +563,11 @@ export function landingExplorer(locale: Locale, data: HomeData): SafeHtml | null
   const pick = (level: Level): SafeHtml =>
     level === 'parliament'
       ? html`<a class="explorer-go" href="${levelPath(locale, 'parliament')}">${t.levels.parliament.name}${ICONS.arrow}</a>`
-      : regionSelect(data.regions, level, null, locale, t.levels[level].choose, `region-${TAB_ID[level]}`);
+      : html`${regionSelect(data.regions, level, null, locale, t.levels[level].choose, `region-${TAB_ID[level]}`)}${note(level)}`;
+  const note = (level: Level): SafeHtml | null => {
+    const text = coverageBanner(data, level, locale);
+    return text ? html`<p class="explorer-note">${text}</p>` : null;
+  };
   const hidden = (level: Level) => (level === start ? '' : raw(' hidden'));
   const balls = PARTY_ORDER.slice(0, 8).map((slug) => html`<i style="background:${partyColour({ slug })}"></i>`);
   return html`<section class="explorer" data-explorer>

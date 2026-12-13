@@ -11,7 +11,7 @@ import {
   hasData,
   type Locale,
 } from '../i18n/index.ts';
-import { LEVELS, LEVEL_SEGMENT, OLD_LEVEL_SEGMENT, type Level } from '../levels.ts';
+import { LEVELS, LANDING_LEVELS, LEVEL_SEGMENT, OLD_LEVEL_SEGMENT, type Level } from '../levels.ts';
 
 /**
  * URL segments of the pages other than the levels and regions, in Finnish and
@@ -128,7 +128,9 @@ export function regionFile(locale: Locale, slug: string): string {
 
 /** URL path of a level page, e.g. /hyvinvointialueet/ or /sv/kunnat/. */
 export function levelPath(locale: Locale, level: Level): string {
-  return `${localePath(dataLocale(locale))}${LEVEL_SEGMENT[level]}/`;
+  const home = localePath(dataLocale(locale));
+  // The counties and municipalities are tabs of the front page (/#kunnat).
+  return LANDING_LEVELS.includes(level) ? `${home}#${LEVEL_SEGMENT[level]}` : `${home}${LEVEL_SEGMENT[level]}/`;
 }
 
 /** Where a level page goes, relative to dist/. */
@@ -234,14 +236,19 @@ export function redirectRules(): string[] {
   return LOCALES.flatMap((locale) => {
     const p = localePath(locale);
     const levels = LEVELS.filter((l) => OLD_LEVEL_SEGMENT[l] !== LEVEL_SEGMENT[l]).flatMap((l) => [
-      `${p}${OLD_LEVEL_SEGMENT[l]} ${p}${LEVEL_SEGMENT[l]}/ 301`,
-      `${p}${OLD_LEVEL_SEGMENT[l]}/* ${p}${LEVEL_SEGMENT[l]}/ 301`,
+      `${p}${OLD_LEVEL_SEGMENT[l]} ${levelPath(locale, l)} 301`,
+      `${p}${OLD_LEVEL_SEGMENT[l]}/* ${levelPath(locale, l)} 301`,
+    ]);
+    // The counties' and municipalities' pages became tabs of the front page.
+    const tabs = LANDING_LEVELS.flatMap((l) => [
+      `${p}${LEVEL_SEGMENT[l]} ${levelPath(locale, l)} 301`,
+      `${p}${LEVEL_SEGMENT[l]}/* ${levelPath(locale, l)} 301`,
     ]);
     const pages = (Object.keys(SEGMENT) as (keyof typeof SEGMENT)[]).flatMap((k) => [
       `${p}${OLD_SEGMENT[k]} ${p}${SEGMENT[k]}/ 301`,
       `${p}${OLD_SEGMENT[k]}/* ${p}${SEGMENT[k]}/:splat 301`,
     ]);
-    return [...levels, ...pages];
+    return [...levels, ...tabs, ...pages];
   });
 }
 
@@ -256,7 +263,9 @@ export function redirectOf(pathname: string): string | null {
   const locale = (m[1] ?? 'fi') as Locale;
   const p = localePath(locale);
   const level = LEVELS.find((l) => OLD_LEVEL_SEGMENT[l] !== LEVEL_SEGMENT[l] && OLD_LEVEL_SEGMENT[l] === m[2]);
-  if (level) return `${p}${LEVEL_SEGMENT[level]}/`;
+  if (level) return levelPath(locale, level);
+  const tab = LANDING_LEVELS.find((l) => LEVEL_SEGMENT[l] === m[2]);
+  if (tab) return levelPath(locale, tab);
   const page = (Object.keys(SEGMENT) as (keyof typeof SEGMENT)[]).find((k) => OLD_SEGMENT[k] === m[2]);
   if (page) return `${p}${SEGMENT[page]}/${m[3] ?? ''}`;
   return null;

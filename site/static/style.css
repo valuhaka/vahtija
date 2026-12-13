@@ -2244,6 +2244,12 @@ main > .hero {
   font-size: 18px;
 }
 
+.explorer-note {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
 .explorer-go {
   display: flex;
   justify-content: center;

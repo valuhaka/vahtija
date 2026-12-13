@@ -34,6 +34,13 @@ export const LEVEL_SEGMENT: Record<Level, string> = {
 };
 
 /**
+ * Levels with no page of their own: their map and drop-down are a tab of the
+ * front page (/#kunnat, landingExplorer in src/render/home.ts), and their old
+ * page's address redirects there. Their regions keep their pages.
+ */
+export const LANDING_LEVELS: readonly Level[] = ['county', 'municipality'];
+
+/**
  * The segments the level pages had before; scripts/build.ts and the Worker
  * redirect them.
  */

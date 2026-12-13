@@ -100,7 +100,7 @@ describe('renderHome', () => {
   it('sets the language and marks the current locale', () => {
     const page = renderHome('sv', { overview, votes: [], meetings: [], regions: [pirha] }, county);
     assert.match(page, /<html lang="sv-FI">/);
-    assert.match(page, /<details class="lang-menu">[\s\S]*href="\/sv\/hyvinvointialueet\/"[^>]*aria-current="page"><span class="lang-code" aria-hidden="true">SV<\/span><span class="sr-only">Svenska<\/span>/);
+    assert.match(page, /<details class="lang-menu">[\s\S]*href="\/sv\/#hyvinvointialueet"[^>]*aria-current="page"><span class="lang-code" aria-hidden="true">SV<\/span><span class="sr-only">Svenska<\/span>/);
     assert.match(page, /Inga omröstningsresultat har publicerats ännu\./);
   });
 
@@ -426,15 +426,15 @@ describe('levels', () => {
     // The front page cards lead to the levels.
     const fi = renderLanding('fi');
     assert.match(fi, /href="\/eduskunta\/"/);
-    assert.match(fi, /href="\/hyvinvointialueet\/"/);
-    assert.match(fi, /href="\/kunnat\/"/);
+    assert.match(fi, /href="\/#hyvinvointialueet"/);
+    assert.match(fi, /href="\/#kunnat"/);
     assert.doesNotMatch(fi, /level-card/);
   });
 
   it('filters a level page and its drop-down to that level', () => {
     const page = renderHome('fi', data, { kind: 'level', level: 'county' });
     assert.match(page, /<title>Hyvinvointialueet · Vahti<\/title>/);
-    assert.match(page, /<option value="\/hyvinvointialueet\/" selected data-placeholder>Kaikki hyvinvointialueet<\/option>/);
+    assert.match(page, /<option value="\/#hyvinvointialueet" selected data-placeholder>Kaikki hyvinvointialueet<\/option>/);
     assert.match(page, /<option value="\/luvn\/" data-aliases="Västra Nylands välfärdsområde\|LUVN">Länsi-Uudenmaan hyvinvointialue<\/option>/);
     assert.doesNotMatch(page, /<option value="\/eduskunta\/"/);
     // Its drop-down can be typed into.
@@ -443,7 +443,7 @@ describe('levels', () => {
     assert.match(page, /<dt>Kokoukset<\/dt><dd>2<\/dd>/);
     assert.match(page, /href="\/kokoukset\/9\/"/);
     assert.doesNotMatch(page, /href="\/kokoukset\/10\/"/);
-    assert.match(page, /href="\/sv\/hyvinvointialueet\/" lang="sv"/);
+    assert.match(page, /href="\/sv\/#hyvinvointialueet" lang="sv"/);
   });
 
   it('presents parliament votes from open data, without keyword candidates', () => {
@@ -486,7 +486,7 @@ describe('levels', () => {
 
   it('lists only the level of a region page', () => {
     const page = renderHome('sv', data, { kind: 'region', region: luvn });
-    assert.match(page, /<option value="\/sv\/hyvinvointialueet\/" data-placeholder>Alla välfärdsområden<\/option>/);
+    assert.match(page, /<option value="\/sv\/#hyvinvointialueet" data-placeholder>Alla välfärdsområden<\/option>/);
     assert.match(page, /<option value="\/sv\/luvn\/" data-aliases="Länsi-Uudenmaan hyvinvointialue\|LUVN" selected>Västra Nylands välfärdsområde<\/option>/);
     assert.doesNotMatch(page, /<option value="\/sv\/eduskunta\/"/);
   });
@@ -1051,10 +1051,10 @@ describe('interest', () => {
   it('writes the votes past the page limit to a file the card fetches', () => {
     const many = Array.from({ length: MAX_VOTES + 3 }, (_, i) => ({ ...all[0]!, id: 1000 + i, agenda_item_id: 5000 + i }));
     const data = { overview, votes: many, meetings: [meeting], regions: [pirha], interest: new Map() };
-    const page = renderHome('fi', data, { kind: 'level', level: 'county' });
-    assert.match(page, /data-rest="\/hyvinvointialueet\/votes-rest\.html" data-total="203"/);
+    const page = renderHome('fi', data, { kind: 'region', region: pirha });
+    assert.match(page, /data-rest="\/pirha\/votes-rest\.html" data-total="203"/);
     assert.equal(page.match(/<td class="vote-name"/g)?.length, MAX_VOTES);
-    const rest = renderVoteRest('fi', data, { kind: 'level', level: 'county' });
+    const rest = renderVoteRest('fi', data, { kind: 'region', region: pirha });
     assert.equal(rest?.match(/<tr>/g)?.length, 3);
     assert.equal(renderVoteRest('fi', { ...data, votes: all }, { kind: 'level', level: 'county' }), null);
   });

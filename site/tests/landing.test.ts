@@ -18,7 +18,7 @@ describe('front page', () => {
     const page = renderLanding('fi');
     const links = page.match(/<p class="home-links">([^]*?)<\/p>/)?.[1] ?? '';
     const hrefs = [...links.matchAll(/<a href="([^"]+)">/g)].map((m) => m[1]);
-    assert.deepEqual(hrefs, ['/eduskunta/', '/hyvinvointialueet/', '/kunnat/', '/puolueet/', '/edustajat/', '/tietoa/#open-data']);
+    assert.deepEqual(hrefs, ['/eduskunta/', '/#hyvinvointialueet', '/#kunnat', '/puolueet/', '/edustajat/', '/tietoa/#open-data']);
     assert.ok(page.indexOf('data-search-bar') < page.indexOf('class="home-links"'));
     assert.match(renderLanding('sv'), /href="\/sv\/tietoa\/#open-data">Ladda ner data</);
     assert.match(renderLanding('en'), /href="\/en\/tietoa\/#open-data">Get the data</);

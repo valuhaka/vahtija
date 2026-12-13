@@ -63,7 +63,7 @@ import { computeCoverage } from '../src/coverage.ts';
 import { listInventory, type InventoryRows } from '../src/db/inventory.ts';
 import { computeInventory } from '../src/inventory.ts';
 import type { SchemaFile } from '../src/render/schema-figure.ts';
-import { LEVELS, LEVEL_SEGMENT, levelOf, regionHasOwnPage } from '../src/levels.ts';
+import { LANDING_LEVELS, LEVELS, LEVEL_SEGMENT, levelOf, regionHasOwnPage } from '../src/levels.ts';
 import { interestScores } from '../src/interest.ts';
 import { PartyBook, memberCount, partyPages, personBallots, type PartyBallot } from '../src/parties.ts';
 import {
@@ -556,7 +556,8 @@ export async function build(): Promise<void> {
     await write(localeFile(locale), renderLanding(locale, { ...landing, home }));
     await write(notFoundFile(locale), renderNotFound(locale));
     pages += 1;
-    for (const level of LEVELS) {
+    // The counties and municipalities are tabs of the front page (/#kunnat).
+    for (const level of LEVELS.filter((l) => !LANDING_LEVELS.includes(l))) {
       await write(levelFile(locale, level), renderHome(locale, home, { kind: 'level', level }));
       await writeRest(levelFile(locale, level), renderVoteRest(locale, home, { kind: 'level', level }));
       pages += 1;
@@ -614,7 +615,7 @@ export async function build(): Promise<void> {
     localePath,
     aboutPath,
     (l) => searchPath(l),
-    ...LEVELS.map((level): PagePath => (l) => levelPath(l, level)),
+    ...LEVELS.filter((l) => !LANDING_LEVELS.includes(l)).map((level): PagePath => (l) => levelPath(l, level)),
     ...data.regions.filter(regionHasOwnPage).map((r): PagePath => (l) => regionPath(l, r.slug)),
     peoplePath,
     ...data.people.filter(hasFullName).map((p): PagePath => (l) => personPath(l, p.slug)),
