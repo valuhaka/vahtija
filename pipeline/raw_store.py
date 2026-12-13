@@ -93,7 +93,9 @@ class LocalRawStore:
 
 
 # Cloudflare R2, through its S3 API. The token needs Object Read & Write on
-# the bucket (docs/archive.md).
+# the bucket (docs/archive.md). Any other S3-compatible store works the same
+# way with VAHTI_R2_ENDPOINT set to its address, Backblaze B2 for example
+# (https://s3.eu-central-003.backblazeb2.com); the account id is then unused.
 R2_ENV = (
     "VAHTI_R2_ACCOUNT_ID",
     "VAHTI_R2_ACCESS_KEY_ID",
@@ -102,21 +104,46 @@ R2_ENV = (
 )
 
 
+def s3_endpoint() -> tuple[str, str]:
+    """The bucket store's address and signing region: VAHTI_R2_ENDPOINT, else R2's."""
+    endpoint = os.environ.get("VAHTI_R2_ENDPOINT", "").strip().rstrip("/")
+    if not endpoint:
+        return f"https://{os.environ['VAHTI_R2_ACCOUNT_ID']}.r2.cloudflarestorage.com", "auto"
+    if "://" not in endpoint:
+        endpoint = "https://" + endpoint
+    region = os.environ.get("VAHTI_R2_REGION", "").strip()
+    if not region:
+        # B2 and most others name the region in the host: s3.<region>.example.com
+        host = endpoint.split("://", 1)[1].split("/", 1)[0]
+        parts = host.split(".")
+        region = parts[1] if parts[0] == "s3" and len(parts) > 3 else "auto"
+    return endpoint, region
+
+
 def r2_client():
-    """An S3 client for the R2 account in the VAHTI_R2_* variables, and the bucket."""
-    missing = [name for name in R2_ENV if not os.environ.get(name)]
+    """An S3 client for the bucket in the VAHTI_R2_* variables, and the bucket."""
+    needed = R2_ENV[1:] if os.environ.get("VAHTI_R2_ENDPOINT", "").strip() else R2_ENV
+    missing = [name for name in needed if not os.environ.get(name)]
     if missing:
         raise RuntimeError(f"set {', '.join(missing)} (docs/archive.md)")
     import boto3  # only the archive needs it
     from botocore.config import Config
 
+    endpoint, region = s3_endpoint()
     client = boto3.client(
         "s3",
-        endpoint_url=f"https://{os.environ['VAHTI_R2_ACCOUNT_ID']}.r2.cloudflarestorage.com",
+        endpoint_url=endpoint,
         aws_access_key_id=os.environ["VAHTI_R2_ACCESS_KEY_ID"],
         aws_secret_access_key=os.environ["VAHTI_R2_SECRET_ACCESS_KEY"],
-        region_name="auto",
-        config=Config(retries={"max_attempts": 8, "mode": "standard"}, max_pool_connections=32),
+        region_name=region,
+        config=Config(
+            retries={"max_attempts": 8, "mode": "standard"},
+            max_pool_connections=32,
+            # Checksums only where S3 requires them: not every S3-compatible
+            # store accepts the newer default ones.
+            request_checksum_calculation="when_required",
+            response_checksum_validation="when_required",
+        ),
     )
     return client, os.environ["VAHTI_R2_BUCKET"]
 
