@@ -3292,11 +3292,43 @@ body:has(.data-banner:not([hidden])) .county-map-head { --map-top: 157px; }
 .board-also { margin: 8px 0 0; }
 .seat-figure.council-seats a:hover .seat,
 .seat-figure.council-seats a:focus-visible .seat { stroke: var(--text); stroke-width: 2; }
-@media (max-width: 640px) {
+/* Phones: every seat figure as wide as the column, as on the front page. */
+@media (max-width: 720px) {
   .county-overview { grid-template-columns: minmax(0, 1fr); }
   .county-overview .county-map { max-width: none; }
   .county-overview .county-map svg { width: 100%; height: auto; }
   .page-head .region-select { flex: 1 1 100%; min-width: 0; }
+  .parliament-head .hall-figure { flex: 1 1 100%; min-width: 0; }
+  .seat-figure.council-seats svg { max-width: none !important; }
+}
+/*
+ * Phones: a region's or municipality's page leads with its name and council;
+ * the drop-down and the map move to the end, just above the share buttons.
+ * The heading and the overview give up their boxes so their parts can be
+ * ordered in the page's column.
+ */
+@media (max-width: 720px) {
+  main:has(> .county-overview) {
+    display: flex;
+    flex-direction: column;
+  }
+  main:has(> .county-overview) > :is(.page-head, .county-overview) {
+    display: contents;
+  }
+  main:has(> .county-overview) :is(.page-head-text, .region-select, .county-map, .county-council) {
+    flex: none;
+    width: 100%;
+    max-width: calc(var(--container) + 2 * var(--gutter));
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: var(--gutter);
+    padding-right: var(--gutter);
+  }
+  main:has(> .county-overview) .page-head-text { margin-top: 52px; }
+  main:has(> .county-overview) .county-council { margin-top: 36px; }
+  main:has(> .county-overview) .region-select { order: 2; margin-top: 52px; }
+  main:has(> .county-overview) .county-map { order: 2; margin-top: 16px; }
+  main:has(> .county-overview) > .container { order: 3; margin-top: 32px; }
 }
 .seat-legend {
   list-style: none;
