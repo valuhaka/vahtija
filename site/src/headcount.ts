@@ -2,8 +2,13 @@
  * A council vote whose counts do not add up to the council's seats is marked
  * to be checked ("Tarkistettava"), like a vote that failed the pipeline's own
  * checks. Substitutes vote in an absent member's place, so a full council's
- * yes, no, blank and absent always come to its seats. Eduskunta has 200 seats
- * and its Speaker does not vote, so 199 or 200. Only councils with a known
+ * yes, no, blank and absent always come to its seats. Where the minutes leave
+ * a count out (no blank or absent total, or a named list of only those
+ * present), the known counts can only be checked to lie between the quorum,
+ * two thirds of the seats (kuntalaki 103 §, hyvinvointialuelaki 102 §), and
+ * the seats: that still catches a board's vote quoted in a council item.
+ * Eduskunta has 200 seats and its Speaker does not vote, so 199 or 200, or
+ * 198 while a seat stands empty (Ilkka Kanerva's in April 2022). Only councils with a known
  * size are checked, and only in the current term, since the sizes are those
  * of the people tables now: municipal councils from 1 June 2025, county
  * councils from 1 October 2025 (the old county councils sat until then).
@@ -12,7 +17,7 @@ import type { VoteSummary } from './db/index.ts';
 
 export const MUNICIPAL_TERM_START = '2025-06-01';
 export const COUNTY_TERM_START = '2025-10-01';
-const PARLIAMENT = [199, 200];
+const PARLIAMENT = [198, 199, 200];
 
 /** A council's size and the day its current term began. */
 export interface CouncilSize {
@@ -23,6 +28,11 @@ export interface CouncilSize {
 /** The problem code a mismatch adds (src/render/problems.ts). */
 export function headcountProblem(sum: number, seats: number): string {
   return `headcount: sum ${sum}, seats ${seats}`;
+}
+
+/** Whether the minutes leave a count out: none stated and, for absent, none named either. */
+function partial(v: VoteSummary): boolean {
+  return v.counts.yes === null || v.counts.no === null || v.counts.blank === null || v.counts.absent === null || (v.stated_absent === null && !v.tally?.absent);
 }
 
 /** Marks the votes in place and returns the ones it marked. `sizes` is keyed by organisation_slug. */
@@ -37,8 +47,11 @@ export function checkHeadcounts(votes: readonly VoteSummary[], sizes: ReadonlyMa
     }
     if (!allowed) continue;
     const sum = (['yes', 'no', 'blank', 'absent'] as const).reduce((s, c) => s + (v.counts[c] ?? 0), 0);
-    if (allowed.includes(sum)) continue;
-    v.problems = [...v.problems, headcountProblem(sum, allowed[allowed.length - 1]!)];
+    const seats = allowed[allowed.length - 1]!;
+    if (partial(v) && v.body_kind === 'council') {
+      if (sum <= seats && sum >= Math.ceil((2 * seats) / 3)) continue;
+    } else if (allowed.includes(sum)) continue;
+    v.problems = [...v.problems, headcountProblem(sum, seats)];
     v.status = 'needs_review';
     marked.push(v);
   }
