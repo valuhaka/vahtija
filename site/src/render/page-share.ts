@@ -8,6 +8,7 @@ import { getDictionary, type Locale } from '../i18n/index.ts';
 import { apiPartyFile, apiPersonFile, apiRegionFile } from '../api.ts';
 import { SITE_ORIGIN, aboutPath, absolute, embedPathOf, partyPath, personPath, regionPath } from './layout.ts';
 import type { Download, EmbedViewOption, ShareBox } from './share.ts';
+import type { Party } from '../db/types.ts';
 
 /** The views each kind of embed offers, the first the default, with each one's iframe height at 600px wide. */
 export const EMBED_KINDS = {
@@ -55,9 +56,11 @@ export function personShare(locale: Locale, slug: string, name: string, ballots:
   return box(locale, 'person', personPath(locale, slug), name, slug, t.headingPerson, downloads(locale, (ext) => apiPersonFile(slug, ext), ballots > 0));
 }
 
-export function partyShare(locale: Locale, slug: string, name: string, votes: number): ShareBox {
+export function partyShare(locale: Locale, party: string | Pick<Party, 'slug' | 'kind'>, name: string, votes: number): ShareBox {
   const t = getDictionary(locale).share;
-  return box(locale, 'party', partyPath(locale, slug), name, slug, t.headingParty, downloads(locale, (ext) => apiPartyFile(slug, ext), votes > 0));
+  const slug = typeof party === 'string' ? party : party.slug;
+  // A local list's page is the independents' (partyPath).
+  return box(locale, 'party', partyPath(locale, party), name, slug, t.headingParty, downloads(locale, (ext) => apiPartyFile(slug, ext), votes > 0));
 }
 
 /** A council's page: a region's, or Eduskunta's (its level page, /eduskunta/, is its region page). */

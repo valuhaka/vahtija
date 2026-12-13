@@ -105,6 +105,13 @@ parties:
     abbreviation_sv: SIN
     aliases: [sin, sininen tulevaisuus, siniset, sininen eduskuntaryhmä]
     group_words: [sinisten, sininen tulevaisuus, blue reform, bla framtid]
+  - slug: libe
+    name_fi: Liberaalipuolue – Vapaus valita
+    name_sv: Liberalpartiet – Valfrihet
+    name_en: Liberal Party – Freedom to Choose
+    abbreviation_fi: LIBE
+    abbreviation_sv: LIBE
+    aliases: [libe, liberaalipuolue, liberaalipuolue - vapaus valita, liberalpartiet]
   # One-person parliamentary groups. Eduskunta's ballots give their codes
   # ('tv', 'erk'); without these entries the codes became parties of their
   # own, and the roster's English group name a third one.

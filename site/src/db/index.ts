@@ -1,5 +1,6 @@
 export { openDatabase, parseTarget, type SqlClient } from './client.ts';
 export {
+  currentParty,
   getMeeting,
   getOverview,
   listAgendaItems,

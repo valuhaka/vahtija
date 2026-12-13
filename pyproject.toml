@@ -35,6 +35,7 @@ vahti-votes = "pipeline.votes_cli:main"
 vahti-db = "pipeline.db_cli:main"
 vahti-smoke = "pipeline.smoke:main"
 vahti-people = "pipeline.people_cli:main"
+vahti-parties = "pipeline.parties_cli:main"
 vahti-gym = "pipeline.gym_cli:main"
 vahti-archive = "pipeline.archive:main"
 

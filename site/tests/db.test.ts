@@ -19,6 +19,9 @@ import {
   listVotes,
   openDatabase,
   parseTarget,
+  currentParty,
+  type Party,
+  type PartySpan,
 } from '../src/db/index.ts';
 import { withSchemaCache, type SqlClient } from '../src/db/client.ts';
 import { PartyBook, personBallots } from '../src/parties.ts';
@@ -79,7 +82,7 @@ CREATE TABLE party (id INTEGER PRIMARY KEY, slug TEXT, name_fi TEXT, name_sv TEX
   abbreviation_fi TEXT, abbreviation_sv TEXT);
 CREATE TABLE person (id INTEGER PRIMARY KEY, uuid TEXT, slug TEXT, given_names TEXT, calling_name TEXT,
   family_name TEXT, display_name TEXT, sort_key TEXT, birth_date TEXT, birth_place TEXT,
-  home_municipality TEXT, profession TEXT, party_id INTEGER, source TEXT, created_at TEXT, updated_at TEXT);
+  home_municipality TEXT, profession TEXT, source TEXT, created_at TEXT, updated_at TEXT);
 CREATE TABLE person_name (person_id INTEGER, name_key TEXT, name TEXT, kind TEXT);
 CREATE TABLE person_identifier (person_id INTEGER, scheme TEXT, value TEXT);
 CREATE TABLE party_membership (id INTEGER PRIMARY KEY, person_id INTEGER, party_id INTEGER,
@@ -94,9 +97,9 @@ INSERT INTO party VALUES (1, 'kok', 'Kansallinen Kokoomus', 'Samlingspartiet', N
   (2, 'sd', 'SDP', NULL, NULL, 'SDP', NULL);
 INSERT INTO person VALUES
   (1, 'u-1', 'matti-virtanen', 'Matti', NULL, 'Virtanen', 'Matti Virtanen', 'virtanen matti', NULL, NULL,
-   NULL, NULL, 2, 'ballot', '', ''),
+   NULL, NULL, 'ballot', '', ''),
   (2, 'u-2', 'liisa-korhonen', 'Liisa', NULL, 'Korhonen', 'Liisa Korhonen', 'korhonen liisa', NULL, NULL,
-   NULL, NULL, NULL, 'ballot', '', '');
+   NULL, NULL, 'ballot', '', '');
 INSERT INTO person_name VALUES (1, 'matti virtanen', 'Matti Virtanen', 'given'),
   (1, 'virtanen', 'Virtanen', 'written'), (2, 'korhonen liisa', 'Korhonen Liisa', 'written');
 INSERT INTO person_identifier VALUES (1, 'ballot:pirha', 'virtanen'), (1, 'wikidata', 'Q1');
@@ -433,5 +436,30 @@ INSERT INTO ballot (vote_id, name, party, choice) VALUES (4, 'Virtanen', NULL, '
     assert.equal(await db.hasColumn('vote', 'problems'), true);
     assert.equal(await db.hasColumn('vote', 'problems'), true);
     assert.deepEqual(asked, ['vote', 'ballot', 'vote.problems']);
+  });
+});
+
+describe('currentParty', () => {
+  const p = (slug: string) => ({ slug, name_fi: slug, name_sv: null, name_en: null, abbreviation_fi: null, abbreviation_sv: null }) as unknown as Party;
+  const span = (slug: string, source: string, starts_on: string | null, ends_on: string | null): PartySpan => ({
+    party: p(slug),
+    group_name: null,
+    group_name_sv: null,
+    group_name_en: null,
+    starts_on,
+    ends_on,
+    source,
+  });
+
+  it('takes an open span, by source, before one that ended', () => {
+    assert.equal(currentParty([span('kok', 'ballots', '2024-01-01', '2025-01-01'), span('sd', 'ballots', '2025-01-01', null)])?.slug, 'sd');
+    assert.equal(currentParty([span('pirha-uskuy', 'election', '2025-04-13', null), span('kok', 'ballots', '2025-06-01', null)])?.slug, 'kok');
+    assert.equal(currentParty([span('kok', 'candidacy:av2025', '2025-04-13', null), span('sd', 'election', '2022-01-23', null)])?.slug, 'sd');
+    assert.equal(currentParty([span('kesk', 'eduskunta', '2019-04-17', null), span('kok', 'ballots', '2025-01-01', null)])?.slug, 'kesk');
+  });
+
+  it('falls back to the span that ended last, and to nothing', () => {
+    assert.equal(currentParty([span('kok', 'eduskunta', '2015-01-01', '2019-04-16'), span('sd', 'eduskunta', '2011-01-01', '2015-01-01')])?.slug, 'kok');
+    assert.equal(currentParty([]), null);
   });
 });
