@@ -2130,10 +2130,10 @@ main > .hero {
 
 .explorer {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: 24px 48px;
   align-items: center;
-  margin: 24px 0 56px;
+  margin: 24px auto 56px;
 }
 
 .explorer-figure .seat-figure svg {
