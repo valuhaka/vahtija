@@ -36,3 +36,18 @@ check *args:
 # Everything stored for one item: just votes explain "<page URL or content id>"
 explain item:
     @{{ VOTES }} explain "$1"
+
+# Debugging queries, read-only: just votes debug lists them; just prod votes debug headcount
+[group('debug')]
+debug *args:
+    @{{ VOTES }} diagnose "$@"
+
+# Council votes in this term by total, against each council's seats
+[group('debug')]
+headcount:
+    @{{ VOTES }} diagnose headcount
+
+# Members who vote most often against their party's plurality
+[group('debug')]
+dissent:
+    @{{ VOTES }} diagnose dissent

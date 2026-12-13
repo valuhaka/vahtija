@@ -46,7 +46,7 @@ build-backend = "setuptools.build_meta"
 include = ["pipeline*"]
 
 [tool.setuptools.package-data]
-pipeline = ["config/*.yaml", "config/*.json", "config/*.txt", "gym_label.html"]
+pipeline = ["config/*.yaml", "config/*.json", "config/*.txt", "gym_label.html", "sql/*.sql"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
