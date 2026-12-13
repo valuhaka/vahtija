@@ -71,7 +71,10 @@ ${select(
 ${select('side', p.anySide, html`${SIDES.map(([value, key]) => html`<option value="${value}" data-aliases="${s.fields[key]}">${sideLabel[value]}</option>\n`)}`)}
 </div>
 </div>
+<div class="search-level">
 ${select('level', p.allLevels, html`${LEVELS.map((l) => html`<option value="${l}">${t.levels[l].name}</option>\n`)}`)}
+</div>
+<div class="search-place">
 ${select(
   'place',
   p.allPlaces,
@@ -89,6 +92,7 @@ ${inLevel.map((r) => {
     );
   })}`,
 )}
+</div>
 <div class="search-years">
 ${select('from', p.from, html`${years.map((y) => html`<option>${y}</option>\n`)}`)}
 <span aria-hidden="true">–</span>
