@@ -266,24 +266,23 @@ function partiesTable(
 ): SafeHtml {
   const t = getDictionary(locale);
   const q = t.party;
-  // Logos line up in a column of their own; a party without one keeps the space.
-  const hasLogos = parties.some((p) => logo(p.party.slug) !== null);
   const rows = parties.map((p) => ({ p, seats: LEVELS.map((l) => seatCount(p, l)) }));
+  // The logo in a column of its own, in every table, so the three tables' columns line up.
   return html`<div class="scroll">
 <table class="sortable fit parties-table" aria-labelledby="${id}">
 <thead>
 <tr>
+<td class="party-logo-cell" data-nosort></td>
 <th scope="col" data-type="text">${q.name}</th>
 ${LEVELS.map((l) => html`<th scope="col" class="num" data-type="number">${breakable(t.levels[l].name)}</th>\n`)}</tr>
 </thead>
 <tbody>
 ${rows.map(({ p, seats }) => {
-  const abbr = partyAbbreviationShown(p.party, locale);
+  const src = logo(p.party.slug);
   // A party with no seats now at any level: hidden until the box above the tables is ticked.
   return html`<tr${seats.every((n) => n === 0) ? html` class="past"` : ''}>
-<td class="party-name" data-sort="${partyName(p.party, locale)}">${
-    hasLogos && partyMark(logo(p.party.slug))
-  }<a href="${partyPath(locale, p.party)}">${partyName(p.party, locale)}</a>${abbr && html` <span class="muted">${abbr}</span>`}</td>
+<td class="party-logo-cell">${src && html`<a href="${partyPath(locale, p.party)}" tabindex="-1" aria-hidden="true">${partyMark(src)}</a>`}</td>
+<td class="party-name" data-sort="${partyName(p.party, locale)}"><a href="${partyPath(locale, p.party)}">${partyName(p.party, locale)}</a></td>
 ${seats.map((n) => html`<td class="num" data-sort="${n}">${formatNumber(n, locale)}</td>\n`)}</tr>
 `;
 })}</tbody>

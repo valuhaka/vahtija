@@ -3051,12 +3051,23 @@ h2 .count {
 
 /* A party's small logo before its name in the parties table. */
 .party-mark {
-  display: inline-block;
+  display: block;
   width: 28px;
   height: 28px;
-  margin: -4px 12px -4px 0;
-  vertical-align: middle;
+  margin: -4px auto;
   object-fit: contain;
+}
+/* The logos' column: as wide as a logo, the name right after it. */
+.parties-table .party-logo-cell { width: 44px; padding-right: 0; }
+.parties-table .party-logo-cell a { display: block; }
+.parties-table td.party-name { padding-left: 12px; hyphens: auto; overflow-wrap: normal; }
+.parties-table thead th:nth-child(2) { padding-left: 12px; }
+.parties-table thead .party-logo-cell { border-bottom: 1px solid var(--rule-strong); }
+@media (max-width: 720px) {
+  .parties-table .party-logo-cell { width: 32px; }
+  .parties-table .party-mark { width: 24px; height: 24px; }
+  .parties-table td.party-name,
+  .parties-table thead th:nth-child(2) { padding-left: 8px; }
 }
 
 /* Parties page: the three tables in one column. */
@@ -3066,7 +3077,7 @@ h2 .count {
 /* The three tables one width, their columns lined up. */
 .parties-tables table.parties-table { width: 100%; table-layout: fixed; }
 .parties-table th.num { width: 7.5em; }
-@media (max-width: 720px) { .parties-table th.num { width: 4.9em; } }
+@media (max-width: 720px) { .parties-table th.num { width: 4.6em; } }
 .parties-table thead th { white-space: normal; }
 /* Parties with no seats now, and a section of only those: hidden until the box above the tables is ticked. */
 .parties-tables .parties-table tr.past,

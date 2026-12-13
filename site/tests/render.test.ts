@@ -958,7 +958,7 @@ describe('representative page', () => {
       assert.match(page, /<a href="\/en\/puolueet\/kok\/">National Coalition Party<\/a>/);
       // Representatives at each level, not vote tallies: Eduskunta 3, county councils 1, municipalities none.
       assert.match(page, /<th scope="col" class="num" data-type="number">Parliament<\/th>/);
-      assert.match(page, /puolueet\/kok\/">National Coalition Party<\/a> <span class="muted">KOK<\/span><\/td>\n<td class="num" data-sort="3">3<\/td>\n<td class="num" data-sort="1">1<\/td>\n<td class="num" data-sort="0">0<\/td>/);
+      assert.match(page, /puolueet\/kok\/">National Coalition Party<\/a><\/td>\n<td class="num" data-sort="3">3<\/td>\n<td class="num" data-sort="1">1<\/td>\n<td class="num" data-sort="0">0<\/td>/);
       assert.doesNotMatch(page, /Cohesion|>Votes<|seat-figure/);
       assert.match(page, /table-sort\.js/);
       assert.match(renderParties('fi', []), /Puolueita ei ole vielä tuotu\./);
@@ -987,7 +987,10 @@ describe('representative page', () => {
       assert.match(page, /<h2 id="parties-parliament">Eduskuntapuolueet<\/h2>[\s\S]*<h2 id="parties-minor">Pienpuolueet<\/h2>[\s\S]*<h2 id="parties-independent">Sitoutumattomat ja paikallislistat<\/h2>/);
       assert.equal(page.match(/<table/g)?.length, 3);
       const independent = page.slice(page.indexOf('id="parties-independent"'));
-      assert.match(independent, /Eduskuntaryhmä Timo Vornanen<\/a> <span class="muted">TV<\/span>/);
+      assert.match(independent, /Eduskuntaryhmä Timo Vornanen<\/a><\/td>/);
+      // Logo and name in columns of their own; no abbreviations.
+      assert.match(page, /<td class="party-logo-cell" data-nosort><\/td>\n<th scope="col" data-type="text">Puolue<\/th>/);
+      assert.doesNotMatch(page, /<span class="muted">(KOK|TV)<\/span>/);
       assert.doesNotMatch(independent, /Kokoomus/);
       assert.match(page, /puolueet\/liike\/">liike<\/a><\/td>/);
       const one = renderParty('fi', tvPage, '/assets/party-logos/tv.svg');
