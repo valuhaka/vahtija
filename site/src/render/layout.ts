@@ -562,7 +562,9 @@ export function layout({
   const t = getDictionary(locale);
   const summary = description ?? t.site.tagline;
   const self = pathFor(locale);
-  const reportable = reportSubjectOf(self) !== null;
+  // A region's page has "Report an error" at its end, beside its share box (src/render/home.ts).
+  const subject = reportSubjectOf(self);
+  const reportable = subject !== null && subject.kind !== 'region';
   const data = [...structuredData, ...(breadcrumbs.length > 0 ? [breadcrumbData(locale, breadcrumbs, self)] : [])];
   // Every drop-down can be typed into (src/client/combo-select.ts); last, after the scripts that set them.
   const languages = LOCALES.map((l) => ({ locale: l, path: pathFor(l), available: l === locale || pathFor(l) !== self }));

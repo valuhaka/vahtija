@@ -616,7 +616,7 @@ export const en: Dictionary = {
     thanks: 'The report has been received. It will be checked, and the error fixed if the information is wrong.',
     back: 'Back to the page',
     notices: {
-      page: 'Errors on this page cannot be reported. Open the form from a vote, meeting, representative or party page.',
+      page: 'Errors on this page cannot be reported. Open the form from a vote, meeting, representative, party or council page.',
       message: 'Describe the problem.',
       long: 'The message is too long: 2,000 characters at most.',
       email: 'Check the email address, or leave the field empty.',

@@ -4,7 +4,8 @@ import type { ElectionResult, MeetingSummary, Overview, Party, Region, VoteSumma
 import { seatHistory } from './seat-history.ts';
 import { html, raw, type SafeHtml } from './html.ts';
 import { LEVEL_SEGMENT, levelOf, type Level } from '../levels.ts';
-import { shareBox } from './share.ts';
+import { homepageLink, pageEnd } from './content-page.ts';
+import { homepageOf } from '../homepages.ts';
 import { councilShare } from './page-share.ts';
 import { aboutPath, layout, levelPath, meetingPath, partiesPath, peoplePath, regionPath } from './layout.ts';
 import { PARTY_ORDER, partyColour } from '../party-colours.ts';
@@ -458,9 +459,13 @@ ${seatLegend(data.parliament, locale, undefined, { label: getDictionary(locale).
   const history =
     historyRows && data.elections && seatHistory({ results: historyRows, parties: data.elections.parties }, locale);
 
+  // A council's page: a region's, or Eduskunta's level page, which is its region page too.
+  const council = scope.kind === 'region' ? scope.region.slug : level === 'parliament' ? LEVEL_SEGMENT.parliament : null;
+  const pathFor = scope.kind === 'region' ? (l: Locale) => regionPath(l, scope.region.slug) : (l: Locale) => levelPath(l, scope.level);
   const body = html`<section class="page-head${hall ? ' parliament-head' : ''}" aria-labelledby="hero-heading">
 <div class="page-head-text">
 <h1 id="hero-heading">${title}</h1>
+${council !== null && homepageLink(locale, homepageOf('region', council))}
 ${emptyLevel && html`<p class="notice">${t.levels.empty}</p>\n`}${
     data.overview && !emptyLevel && !councilOnly && figures(meetingRows.length, voteRows.length, locale)
   }
@@ -486,11 +491,8 @@ ${peek(meetings, locale, { title: `${title}: ${t.meetings.heading}` })}
 </section>`
 }`;
 
-  // A council's page (a region's, or Eduskunta's level page) ends with its share box; "Report an error" is on top.
-  const council = scope.kind === 'region' ? scope.region.slug : level === 'parliament' ? LEVEL_SEGMENT.parliament : null;
-  const end = council !== null && html`<div class="page-end-tools">
-${shareBox(locale, councilShare(locale, council, title, voteRows.length))}
-</div>`;
+  // A council's page ends with its share box and "Report an error", as a person's or party's does.
+  const end = council !== null && pageEnd(locale, councilShare(locale, council, title, voteRows.length), pathFor(locale));
   const scripts = [
     ...(end ? ['share'] : []),
     ...(hasPicker ? ['region-select'] : []),
@@ -506,7 +508,7 @@ ${shareBox(locale, councilShare(locale, council, title, voteRows.length))}
     description: (scope.kind === 'region' ? t.seo.region : t.seo.level).replace('{name}', title),
     section: level ?? undefined,
     banner: scope.kind === 'level' ? coverageBanner(data, scope.level, locale) : councilOnly ? t.seats.notCollected : null,
-    pathFor: scope.kind === 'region' ? (l) => regionPath(l, scope.region.slug) : (l) => levelPath(l, scope.level),
+    pathFor,
   });
 }
 

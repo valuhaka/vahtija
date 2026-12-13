@@ -619,7 +619,7 @@ export const fi = {
     thanks: 'Ilmoitus on vastaanotettu. Se tarkistetaan, ja virhe korjataan, jos tieto on väärin.',
     back: 'Takaisin sivulle',
     notices: {
-      page: 'Tältä sivulta ei voi ilmoittaa virheestä. Avaa lomake äänestyksen, kokouksen, edustajan tai puolueen sivulta.',
+      page: 'Tältä sivulta ei voi ilmoittaa virheestä. Avaa lomake äänestyksen, kokouksen, edustajan, puolueen tai valtuuston sivulta.',
       message: 'Kuvaile ongelma.',
       long: 'Viesti on liian pitkä: enintään 2 000 merkkiä.',
       email: 'Tarkista sähköpostiosoite, tai jätä kenttä tyhjäksi.',

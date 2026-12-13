@@ -1895,6 +1895,28 @@ main > .hero {
   color: var(--muted);
 }
 
+/* The official website of a region or party, under its name (src/render/content-page.ts, homepageLink). */
+.homepage {
+  margin: 0 0 4px;
+}
+.homepage a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--link);
+  text-decoration: none;
+}
+.homepage a:hover,
+.homepage a:focus-visible {
+  color: var(--link-hover);
+  text-decoration: underline;
+}
+.homepage svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
 .hero-figures {
   flex-basis: 100%;
   display: flex;

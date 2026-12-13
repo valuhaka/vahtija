@@ -375,6 +375,16 @@ describe('hero and regions', () => {
     assert.match(page, /\/assets\/share\.js/);
     // The language switcher stays on the region.
     assert.match(page, /href="\/sv\/tampere\/" lang="sv"/);
+    // "Report an error" at the end beside the share box, not on top; the city's website under its name.
+    assert.match(page, /class="page-end-button report-button" href="\/virheilmoitus\/\?sivu=%2Ftampere%2F"/);
+    assert.doesNotMatch(page, /class="report-flag"/);
+    assert.match(page, /<h1 id="hero-heading">Tampere<\/h1>\n<p class="homepage"><a href="https:\/\/www\.tampere\.fi\/" target="_blank" rel="external" title="Kotisivu">.*<span>tampere\.fi<\/span><\/a><\/p>/);
+  });
+
+  it('links Eduskunta’s website and report form on its level page', () => {
+    const page = renderHome('en', { overview, votes: [], meetings: [], regions: [] }, { kind: 'level', level: 'parliament' });
+    assert.match(page, /<span>eduskunta\.fi<\/span>/);
+    assert.match(page, /href="\/en\/virheilmoitus\/\?sivu=%2Fen%2Feduskunta%2F"/);
   });
 });
 

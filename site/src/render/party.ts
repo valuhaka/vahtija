@@ -8,7 +8,8 @@ import { authorityName, formatDate, formatNumber, getDictionary, localisedName, 
 import { cohesion, familyFirst, isParliamentaryGroup, seatCount, type PartyData, type PartyGroup } from '../parties.ts';
 import { LEVELS, levelOf } from '../levels.ts';
 import { recordedTip } from './recorded.ts';
-import { columns, contentPage, tablePanel } from './content-page.ts';
+import { columns, contentPage, homepageLink, tablePanel } from './content-page.ts';
+import { homepageOf } from '../homepages.ts';
 import { html, type SafeHtml } from './html.ts';
 import { peek } from './card-table.ts';
 import { layout, levelPath, meetingPath, partiesPath, partyPath, personPath, regionPath, voteHref } from './layout.ts';
@@ -209,6 +210,7 @@ export function renderParty(locale: Locale, data: PartyData, logo: string | null
 <div class="hero-text">
 <h1 id="party-heading">${name}</h1>
 ${abbr && html`<p>${abbr}</p>`}
+${homepageLink(locale, homepageOf('party', data.party.slug))}
 ${isParliamentaryGroup(data.party) && html`<p class="muted">${q.groupNote}</p>`}
 </div>
 ${logo && html`<img class="party-logo" src="${logo}" alt="${q.logo}: ${name}">`}

@@ -4,7 +4,7 @@ import { LOCALES } from '../src/i18n/index.ts';
 import { html } from '../src/render/html.ts';
 import { RESERVED_SEGMENTS, SEGMENT, VOTE_SEGMENT, layout, partyPath, personPath, votePath } from '../src/render/layout.ts';
 import { renderReportForm } from '../src/render/report.ts';
-import { REPORT_SEGMENT, checkReport, reportHref, reportSubjectOf, storeReport, type ReportForm } from '../src/report.ts';
+import { NOT_REGION, REPORT_SEGMENT, checkReport, reportHref, reportSubjectOf, storeReport, type ReportForm } from '../src/report.ts';
 import { handle, type Env } from '../src/worker.ts';
 
 const UUID = '7fb0bca1-ebfd-57c4-ab26-57e57a57c18e';
@@ -23,6 +23,19 @@ describe('reportSubjectOf', () => {
     for (const page of ['/', '/puolueet/', '/kokoukset/abc/', '/edustajat/x/#v1', 'https://evil.example/puolueet/kok/', '//evil.example/puolueet/kok/', '/puolueet/kok', '/tietoa/']) {
       assert.equal(reportSubjectOf(page), null, page);
     }
+  });
+
+  it('knows region pages, Eduskunta included, but not the level pages', () => {
+    assert.deepEqual(reportSubjectOf('/pirha/'), { kind: 'region', item: 'pirha', page: '/pirha/' });
+    assert.equal(reportSubjectOf('/sv/helsinki/')?.item, 'helsinki');
+    assert.equal(reportSubjectOf('/eduskunta/')?.kind, 'region');
+    for (const page of ['/kunnat/', '/hyvinvointialueet/', '/en/haku/', '/pirha', '/pirha/x/']) {
+      assert.notEqual(reportSubjectOf(page)?.kind, 'region', page);
+    }
+  });
+
+  it('keeps NOT_REGION the reserved segments less Eduskunta', () => {
+    assert.deepEqual([...NOT_REGION].sort(), RESERVED_SEGMENTS.filter((s) => s !== 'eduskunta').sort());
   });
 
   it('matches the segments the site uses', () => {

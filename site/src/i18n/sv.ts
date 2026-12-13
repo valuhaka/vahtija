@@ -615,7 +615,7 @@ export const sv: Dictionary = {
     thanks: 'Rapporten har tagits emot. Den granskas, och felet rättas om uppgiften är fel.',
     back: 'Tillbaka till sidan',
     notices: {
-      page: 'Fel på den här sidan kan inte rapporteras. Öppna formuläret från en omröstnings, ett mötes, en ledamots eller ett partis sida.',
+      page: 'Fel på den här sidan kan inte rapporteras. Öppna formuläret från en omröstnings, ett mötes, en ledamots, ett partis eller en fullmäktiges sida.',
       message: 'Beskriv problemet.',
       long: 'Meddelandet är för långt: högst 2 000 tecken.',
       email: 'Kontrollera e-postadressen, eller lämna fältet tomt.',

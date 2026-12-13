@@ -47,6 +47,10 @@ figures:
 figures-data:
     cd site && node --disable-warning=ExperimentalWarning scripts/figures-data.ts
 
+# Remake the official websites linked at the top of region and party pages into site/data/homepages.json (commit it)
+homepages:
+    cd site && node --disable-warning=ExperimentalWarning scripts/homepages-data.ts
+
 # Remake the link preview image, site/static/og/levels.png, from the live level pages (commit it)
 og origin="":
     cd site && npx playwright install chromium

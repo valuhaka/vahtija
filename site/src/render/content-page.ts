@@ -9,6 +9,7 @@
  * right third.
  */
 import { getDictionary, type Locale } from '../i18n/index.ts';
+import { homepageText } from '../homepages.ts';
 import { reportHref } from '../report.ts';
 import { html, raw, type SafeHtml } from './html.ts';
 import { layout, type LayoutProps } from './layout.ts';
@@ -27,6 +28,23 @@ export const MEETING_ICON = raw(
 export const SOURCE_ICON = raw(
   '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 2.5H5.5a1.5 1.5 0 0 0-1.5 1.5v12a1.5 1.5 0 0 0 1.5 1.5h9a1.5 1.5 0 0 0 1.5-1.5V10M12.5 2.5h5v5M17.5 2.5 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 );
+
+/** A website: a globe. */
+export const GLOBE_ICON = raw(
+  '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="7.5"/><path d="M2.5 10h15M10 2.5c-2.2 2.2-3 4.8-3 7.5s.8 5.3 3 7.5c2.2-2.2 3-4.8 3-7.5s-.8-5.3-3-7.5z" stroke-linejoin="round"/></g></svg>',
+);
+
+/**
+ * The official website of the page's region or party, under its name: a
+ * globe and the address (hel.fi), opening in a new tab. Nothing when there
+ * is none (src/homepages.ts).
+ */
+export function homepageLink(locale: Locale, url: string | null): SafeHtml | false {
+  return (
+    url !== null &&
+    html`<p class="homepage"><a href="${url}" target="_blank" rel="external" title="${getDictionary(locale).person.website}">${GLOBE_ICON}<span>${homepageText(url)}</span></a></p>`
+  );
+}
 
 /** A link at the end of a page, shown as a button with an icon and its label. */
 export interface PageLink {
