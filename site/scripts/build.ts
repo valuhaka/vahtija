@@ -548,8 +548,9 @@ export async function build(): Promise<void> {
     );
     pages += 1;
     // A language without data pages (DATA_LOCALES) has the front page, About and the 404 page only.
+    // Its front page is the Finnish one in its language: the level figures link to the Finnish data pages.
     if (!hasData(locale)) {
-      await write(localeFile(locale), renderLanding(locale, landing));
+      await write(localeFile(locale), renderLanding(locale, { ...landing, home }));
       await write(aboutFile(locale), renderAbout(locale, about));
       await write(notFoundFile(locale), renderNotFound(locale));
       pages += 2;
