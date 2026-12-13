@@ -10,6 +10,7 @@ import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handle, type Env } from '../src/worker.ts';
+import { searchPageLocale } from '../src/search-preview.ts';
 
 const DIST = fileURLToPath(new URL('../dist', import.meta.url));
 const PORT = Number(process.env.PORT ?? 4321);
@@ -72,7 +73,9 @@ export function serve(port: number = PORT): void {
     const request = new Request(url, { method: req.method, headers, body });
     // REPORTS_URL and REPORTS_KEY in the environment store reports, as the Worker's secrets do.
     const env = { ASSETS: assets, REPORTS_URL: process.env.REPORTS_URL, REPORTS_KEY: process.env.REPORTS_KEY };
-    const response = (!post && (await fileResponse(url.pathname))) || (await handle(request, env));
+    // As on Cloudflare (wrangler.jsonc run_worker_first), the search page goes to the Worker before its file.
+    const first = post || searchPageLocale(url.pathname) !== null;
+    const response = (!first && (await fileResponse(url.pathname))) || (await handle(request, env));
     res.writeHead(response.status, Object.fromEntries(response.headers));
     res.end(Buffer.from(await response.arrayBuffer()));
   }).listen(port, () => console.log(`[vahti] serving ${DIST} at http://localhost:${port}/`));

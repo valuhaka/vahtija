@@ -36,6 +36,7 @@ export const PLACE: Record<string, [number, number]> = {
   organisation: [0, 0],
   party: [3, 0],
   body: [0, 1],
+  election_result: [1, 1],
   person: [3, 1],
   meeting: [0, 2],
   roster: [2, 2],

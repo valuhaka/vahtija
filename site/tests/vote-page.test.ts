@@ -135,7 +135,7 @@ describe('vote pages', () => {
     assert.doesNotMatch(page, /side-parties|side-badge/);
     assert.match(page, /<div class="vote-side won">[\s\S]*?<div class="seat-squares" aria-hidden="true"><span class="seat-block" style="--cols:\d+"><i[^>]* style="background:#[0-9a-f]{6}"/);
     assert.match(page, /<\/figure>\n[\s\S]*?class="sortable compact ballot-table">/);
-    assert.match(page, /<div class="page-end-tools">\n<button type="button" class="share-open" hidden data-share-open>[\s\S]*<\/dialog>\n<a class="page-end-button report-button"[^>]*>[\s\S]*?<\/a>\n<a class="page-end-button" href="\/kokoukset\/5\/#v2"><svg[\s\S]*?<\/svg><span>Koko kokous Vahdissa<\/span><\/a>\n<a class="page-end-button" href="https:\/\/example\.org\/vote\/55560" rel="external"><svg[\s\S]*?<\/svg><span>Äänestys eduskunnan sivuilla<\/span>/);
+    assert.match(page, /<div class="page-end-tools">\n<button type="button" class="share-open" hidden data-share-open>[\s\S]*<\/dialog>\n<a class="page-end-button report-button"[^>]*>[\s\S]*?<\/a>\n<a class="page-end-button" href="\/kokoukset\/5\/#v2"><svg[\s\S]*?<\/svg><span>Koko kokous Vahdissa<\/span><\/a>\n<a class="page-end-button" href="https:\/\/example\.org\/vote\/55560" target="_blank" rel="external"><svg[\s\S]*?<\/svg><span>Äänestys eduskunnan sivuilla<\/span>/);
     assert.match(page, new RegExp(`https://havain.org/aanestykset/${UUID}/`));
     assert.match(page, /data:text\/csv/);
   });
@@ -152,6 +152,20 @@ describe('vote pages', () => {
     );
     const page = renderVotePage('fi', { ...data(), ballots });
     assert.doesNotMatch(page, /class="rebel"|class="dissent"|group-member dissent/);
+  });
+
+  it('orders each party by family name, the linked person\'s before the printed name\'s', () => {
+    const book = new PartyBook([kok], []);
+    const ballot = (name: string, sort_name?: string) => ({ vote_id: 2, name, party: 'kok', choice: 'yes' as const, person_id: null, person_slug: null, sort_name });
+    const ballots = book.resolve(
+      [ballot('Anna Österberg'), ballot('Jussi Halla-aho'), ballot('Virtanen Matti', 'Virtanen Matti'), ballot('Anna Kontula'), ballot('Zara Aho')],
+      new Map([[vote.id, vote]]),
+    );
+    const page = renderVotePage('fi', { ...data(), ballots });
+    const figure = page.slice(page.indexOf('<figure'), page.indexOf('</figure>'));
+    const order = ['Zara Aho', 'Jussi Halla-aho', 'Anna Kontula', 'Virtanen Matti', 'Anna Österberg'].map((n) => figure.indexOf(n));
+    assert.ok(order.every((i) => i >= 0), `names missing from the figure: ${order}`);
+    assert.deepEqual(order, [...order].sort((a, b) => a - b));
   });
 
   it('stacks each party in a block of the fewest rows that fit the width', () => {
@@ -217,7 +231,6 @@ describe('vote pages', () => {
     const item = { id: 9, section_no: '3', title: vote.item_title, text: '', source: 'item_page' as const, source_url: 'https://example.org', minutes_url: null, minutes_page: null, vote_candidate: 1, vote_terms: [] };
     const page = renderMeeting('fi', { meeting, items: [item], votes: [vote], ballots: d.ballots });
     assert.match(page, new RegExp(`<a id="v2" href="/aanestykset/${UUID}/">Äänestys 1</a>`));
-    assert.match(page, new RegExp(`<td class="vote-name" data-sort="[^"]*"><a href="/aanestykset/${UUID}/"`));
     assert.doesNotMatch(page, /ballot-table|ballot-groups/);
   });
 

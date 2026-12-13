@@ -1,9 +1,14 @@
 import { otherNames } from '../aliases.ts';
 import { authorityName, formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
-import type { MeetingSummary, Overview, Region, VoteSummary } from '../db/index.ts';
+import type { ElectionResult, MeetingSummary, Overview, Party, Region, VoteSummary } from '../db/index.ts';
+import { seatHistory } from './seat-history.ts';
 import { html, raw, type SafeHtml } from './html.ts';
-import { levelOf, type Level } from '../levels.ts';
-import { layout, levelPath, meetingPath, regionPath } from './layout.ts';
+import { LEVEL_SEGMENT, levelOf, type Level } from '../levels.ts';
+import { homepageLink, pageEnd } from './content-page.ts';
+import { homepageOf } from '../homepages.ts';
+import { councilShare } from './page-share.ts';
+import { aboutPath, layout, levelPath, meetingPath, partiesPath, peoplePath, regionPath } from './layout.ts';
+import { PARTY_ORDER, partyColour } from '../party-colours.ts';
 import { voteRows as voteRows_, voteTable } from './vote.ts';
 import { peek } from './card-table.ts';
 import { recordedTip } from './recorded.ts';
@@ -49,6 +54,8 @@ export interface HomeData {
   parliament?: readonly FigureSeat[] | null;
   /** Which years and regions have data (src/coverage.ts), for the banner on each level page. */
   dataCoverage?: Coverage | null;
+  /** Seats per party in every election, by council (organisation slug), for the seat history plot. */
+  elections?: { results: ReadonlyMap<string, readonly ElectionResult[]>; parties: ReadonlyMap<string, Party> };
 }
 
 /**
@@ -142,6 +149,7 @@ function regionSelect(
   current: string | null,
   locale: Locale,
   allLabel: string = getDictionary(locale).levels[level].all,
+  id = 'region',
 ): SafeHtml {
   const t = getDictionary(locale);
   const inLevel = regions.filter((r) => levelOf(r.kind) === level);
@@ -159,7 +167,7 @@ function regionSelect(
   }
   // No visible label: the first option says what to choose (e.g. "Valitse hyvinvointialue").
   return html`<div class="region-select">
-<select id="region" data-region-select aria-label="${t.region.label}" title="${t.region.label}">
+<select id="${id}" data-region-select aria-label="${t.region.label}" title="${t.region.label}">
 ${choices.map((c) => html`<option value="${c.href}"${c.aliases?.length ? html` data-aliases="${c.aliases.join('|')}"` : ''}${c.selected ? raw(' selected') : ''}${c.placeholder ? raw(' data-placeholder') : ''}>${c.label}</option>\n`)}</select>
 <noscript><ul class="region-links">${choices.map((c) => html`<li><a href="${c.href}">${c.label}</a></li>`)}</ul></noscript>
 </div>`;
@@ -360,7 +368,7 @@ ${sorted.map((r) => html`<li><a class="region-button" href="${regionPath(locale,
 </nav>`;
 }
 
-/** The Hyvinvointialueet page with the map: its heading, the drop-down, and the map of the councils. */
+/** The Hyvinvointialueet page with the map: its heading, the county buttons, the colour key, and the map coloured by party. */
 function renderCountyMapPage(locale: Locale, data: HomeData): string {
   const t = getDictionary(locale);
   const { map, councils } = data.counties!;
@@ -370,10 +378,15 @@ function renderCountyMapPage(locale: Locale, data: HomeData): string {
   const body = html`<section class="county-map-head" aria-labelledby="hero-heading">
 <div class="page-head-text">
 <h1 id="hero-heading">${title}</h1>
-${regions.length > 0 ? regionButtons(regions, locale, t.levels.county.choose) : html`<p class="notice">${t.levels.empty}</p>`}
+${
+  regions.length > 0
+    ? html`${regionButtons(regions, locale, t.levels.county.choose)}
+${largestLegend(councils, locale, t.seats.largestCountyKey)}`
+    : html`<p class="notice">${t.levels.empty}</p>`
+}
 </div>
 <div class="county-map-page">
-${countyFigure(map, councils, locale, { pages })}
+${countyFigure(map, councils, locale, { blocks: false, pages })}
 </div>
 </section>`;
   return layout({
@@ -445,17 +458,28 @@ ${parliamentFigure(data.parliament, locale)}
 ${seatLegend(data.parliament, locale, undefined, { label: getDictionary(locale).seats.ministers, note: getDictionary(locale).seats.ministersNote })}
 </div>`;
 
+  // Seats per party in every election the council has results for.
+  const historyOf = scope.kind === 'region' ? scope.region.slug : level === 'parliament' ? 'eduskunta' : null;
+  const historyRows = historyOf ? data.elections?.results.get(historyOf) : undefined;
+  const history =
+    historyRows && data.elections && seatHistory({ results: historyRows, parties: data.elections.parties }, locale);
+
+  // A council's page: a region's, or Eduskunta's level page, which is its region page too.
+  const council = scope.kind === 'region' ? scope.region.slug : level === 'parliament' ? LEVEL_SEGMENT.parliament : null;
+  const pathFor = scope.kind === 'region' ? (l: Locale) => regionPath(l, scope.region.slug) : (l: Locale) => levelPath(l, scope.level);
   const body = html`<section class="page-head${hall ? ' parliament-head' : ''}" aria-labelledby="hero-heading">
 <div class="page-head-text">
 <h1 id="hero-heading">${title}</h1>
+${council !== null && homepageLink(locale, homepageOf('region', council))}
 ${emptyLevel && html`<p class="notice">${t.levels.empty}</p>\n`}${
     data.overview && !emptyLevel && !councilOnly && figures(meetingRows.length, voteRows.length, locale)
-  }${councilOnly && html`<p class="muted">${t.seats.notCollected}</p>\n`}
+  }
 </div>
 ${picker}
 ${hall}
 </section>
 ${overview}
+${history}
 ${
   !emptyLevel &&
   !councilOnly &&
@@ -472,7 +496,10 @@ ${peek(meetings, locale, { title: `${title}: ${t.meetings.heading}` })}
 </section>`
 }`;
 
+  // A council's page ends with its share box and "Report an error", as a person's or party's does.
+  const end = council !== null && pageEnd(locale, councilShare(locale, council, title, voteRows.length), pathFor(locale));
   const scripts = [
+    ...(end ? ['share'] : []),
     ...(hasPicker ? ['region-select'] : []),
     ...(meetingRows.length > 0 || shownVotes.length > 0 ? ['table-sort', 'peek'] : []),
     ...(overview && level === 'municipality' ? ['county-map'] : []),
@@ -480,11 +507,83 @@ ${peek(meetings, locale, { title: `${title}: ${t.meetings.heading}` })}
   return layout({
     locale,
     title,
-    body,
+    body: end ? html`${body}
+<div class="container">${end}</div>` : body,
     scripts,
     description: (scope.kind === 'region' ? t.seo.region : t.seo.level).replace('{name}', title),
     section: level ?? undefined,
-    banner: scope.kind === 'level' ? coverageBanner(data, scope.level, locale) : null,
-    pathFor: scope.kind === 'region' ? (l) => regionPath(l, scope.region.slug) : (l) => levelPath(l, scope.level),
+    banner: scope.kind === 'level' ? coverageBanner(data, scope.level, locale) : councilOnly ? t.seats.notCollected : null,
+    pathFor,
   });
+}
+
+const icon = (d: string) =>
+  raw(
+    `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</g></svg>`,
+  );
+const ICONS = {
+  parliament: icon('<path d="M3 9.5 12 4l9 5.5z"/><path d="M5.5 10v7.5M9.8 10v7.5M14.2 10v7.5M18.5 10v7.5M3 20h18"/>'),
+  county: icon('<path d="M9 3.5h6v5.5h5.5v6H15v5.5H9V15H3.5V9H9z"/>'),
+  municipality: icon('<path d="M4 20V10l5-4 5 4v10M14 20v-7h6v7M3 20h18"/><path d="M8 20v-4h2v4"/>'),
+  parties: icon('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'),
+  people: icon(
+    '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.4 2.8-5.2 5.5-5.2s4.9 1.8 5.5 5.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M15.5 14c2.6-.3 4.4 1.3 5 4.3"/>',
+  ),
+  data: icon('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15"/>'),
+  arrow: icon('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+};
+
+/** The tab each level has on the front page, for its address (/#kunnat). */
+const TAB_ID = LEVEL_SEGMENT;
+
+/**
+ * The front page's lower half (src/render/landing.ts): a figure of each
+ * level (Eduskunta's hall, the counties' and the municipalities' maps) beside
+ * a switch between them. Under the switch, Eduskunta has a link to its page
+ * and the counties and municipalities a drop-down to theirs and the line on
+ * what data they have (coverageBanner)
+ * (src/client/landing.ts switches). Below that, apart from the switch, the
+ * links to the parties, the people and the open data. Null with no figures.
+ */
+export function landingExplorer(locale: Locale, data: HomeData): SafeHtml | null {
+  const t = getDictionary(locale);
+  const levels: Level[] = [];
+  if (data.parliament && data.parliament.length > 0) levels.push('parliament');
+  if (data.counties) levels.push('county');
+  if (data.municipalities) levels.push('municipality');
+  if (levels.length === 0) return null;
+  const start = levels.includes('municipality') ? 'municipality' : levels[0]!;
+  const pagesOf = (level: Level) => new Set(data.regions.filter((r) => levelOf(r.kind) === level).map((r) => r.slug));
+  const figure = (level: Level): SafeHtml =>
+    level === 'parliament'
+      ? parliamentFigure(data.parliament!, locale)
+      : level === 'county'
+        ? countyFigure(data.counties!.map, data.counties!.councils, locale, { blocks: false, pages: pagesOf('county') })
+        : municipalityFigure(data.municipalities!.map, data.municipalities!.councils, locale, { pages: pagesOf('municipality') });
+  const pick = (level: Level): SafeHtml =>
+    level === 'parliament'
+      ? html`<a class="explorer-go" href="${levelPath(locale, 'parliament')}">${t.levels.parliament.name}${ICONS.arrow}</a>`
+      : html`${regionSelect(data.regions, level, null, locale, t.levels[level].choose, `region-${TAB_ID[level]}`)}${note(level)}`;
+  const note = (level: Level): SafeHtml | null => {
+    const text = coverageBanner(data, level, locale);
+    return text ? html`<p class="explorer-note">${text}</p>` : null;
+  };
+  const hidden = (level: Level) => (level === start ? '' : raw(' hidden'));
+  const balls = PARTY_ORDER.slice(0, 8).map((slug) => html`<i style="background:${partyColour({ slug })}"></i>`);
+  return html`<section class="explorer" data-explorer>
+<div class="explorer-figures">
+${levels.map((l) => html`<div class="explorer-figure explorer-${l}" data-panel="${TAB_ID[l]}"${hidden(l)}>${figure(l)}</div>
+`)}</div>
+<div class="explorer-side">
+<div class="explorer-tabs" role="tablist" aria-label="${t.landing.levels}">
+${levels.map((l) => html`<button type="button" role="tab" id="tab-${TAB_ID[l]}" aria-selected="${l === start ? 'true' : 'false'}" data-tab="${TAB_ID[l]}">${ICONS[l]}<span>${t.levels[l].name}</span></button>
+`)}</div>
+${levels.map((l) => html`<div class="explorer-pick" role="tabpanel" aria-labelledby="tab-${TAB_ID[l]}" data-panel="${TAB_ID[l]}"${hidden(l)}>${pick(l)}</div>
+`)}</div>
+</section>
+<nav class="explorer-links">
+<a href="${partiesPath(locale)}">${ICONS.parties}<span>${t.nav.parties}</span><span class="party-balls" aria-hidden="true">${balls}</span></a>
+<a href="${peoplePath(locale)}">${ICONS.people}<span>${t.nav.people}</span></a>
+<a href="${aboutPath(locale)}#open-data">${ICONS.data}<span>${t.landing.getData}</span></a>
+</nav>`;
 }

@@ -75,6 +75,7 @@ TABLES = (
     "party_membership",
     "membership",
     "person_link",
+    "election_result",
 )
 # Tables with an identity id whose sequence must move past the copied ids.
 IDENTITY = (
@@ -117,6 +118,7 @@ NATURAL_KEYS = {
     "membership": "SELECT p.uuid, m.body_fi, m.role, m.starts_on FROM membership m"
     " JOIN person p ON p.id = m.person_id",
     "person_link": "SELECT p.uuid, l.url FROM person_link l JOIN person p ON p.id = l.person_id",
+    "election_result": "SELECT organisation, held_on, party FROM election_result",
     "llm_cache": "SELECT key FROM llm_cache",
 }
 # Rows of these the source lacks are added back after a `--replace` instead

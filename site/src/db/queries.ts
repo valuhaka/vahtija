@@ -10,6 +10,7 @@ import type {
   AgendaItem,
   Choice,
   CoverageSpan,
+  ElectionResult,
   MeetingSummary,
   Overview,
   Party,
@@ -171,6 +172,17 @@ export async function listCoverage(db: SqlClient): Promise<CoverageSpan[]> {
       ORDER BY o.slug, b.kind`,
   );
   return rows.map((r) => ({ ...r, first: String(r.first).slice(0, 10), last: String(r.last).slice(0, 10), meetings: Number(r.meetings) }));
+}
+
+/** Seats per party in every election of every council, by council and date. */
+export async function listElectionResults(db: SqlClient): Promise<ElectionResult[]> {
+  if (!(await db.hasTable('election_result'))) return [];
+  const rows = await db.all<ElectionResult & { seats: number | string; votes: number | string | null }>(
+    `SELECT organisation, held_on, party, party_slug, name_fi, name_sv, name_en, seats, votes, source
+       FROM election_result
+      ORDER BY organisation, held_on, seats DESC, party`,
+  );
+  return rows.map((r) => ({ ...r, seats: Number(r.seats), votes: r.votes === null ? null : Number(r.votes) }));
 }
 
 /** One meeting by id, or null. */
@@ -407,7 +419,11 @@ async function queryBallots(db: SqlClient, meetingId: number | null): Promise<(V
   const order = (await db.hasColumn('ballot', 'position')) ? 'x.position' : 'x.id';
   const rows = await db.all<VoteBallot & { meeting_id: number | string }>(
     `SELECT ai.meeting_id, x.vote_id, x.name, x.party, x.choice,
-            ${linked ? 'x.person_id, p.slug AS person_slug' : 'NULL AS person_id, NULL AS person_slug'}
+            ${
+              linked
+                ? "x.person_id, p.slug AS person_slug, p.family_name || ' ' || COALESCE(p.calling_name, p.given_names, '') AS sort_name"
+                : 'NULL AS person_id, NULL AS person_slug, NULL AS sort_name'
+            }
        FROM ballot x
        JOIN vote v ON v.id = x.vote_id
        JOIN agenda_item ai ON ai.id = v.agenda_item_id

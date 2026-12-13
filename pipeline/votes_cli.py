@@ -1,8 +1,9 @@
-"""Command line for build step 3: vahti-votes {extract,list,check}.
+"""Command line for build step 3: vahti-votes {extract,list,check,diagnose}.
 
     vahti-votes extract [--backend codex|claude|command|rules] [--dry-run] ...
     vahti-votes list [--status needs_review]
     vahti-votes check [--backend codex]
+    vahti-votes diagnose [headcount|dissent|...]
 
 Reads and writes DATA_DIR/vahti.sqlite only; the backend is the one thing
 that may reach the network (through the agent CLI's own login).
@@ -15,7 +16,7 @@ import sys
 from pathlib import Path
 
 from . import db as dbmod
-from . import extract_votes, filter_votes
+from . import diagnostics, extract_votes, filter_votes
 from .console import setup_logging
 from .explain import explain
 from .llm_backends import BACKENDS, make_backend
@@ -151,6 +152,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_why = sub.add_parser("explain", help="show what is stored for one item, to debug a miss")
     p_why.add_argument("ref", help="item page URL, CloudNC content id, or agenda_item id")
+    p_dx = sub.add_parser("diagnose", help="run a read-only debugging query (pipeline/sql)")
+    p_dx.add_argument("name", nargs="?", choices=diagnostics.names())
     p_ls = sub.add_parser("list", help="list extracted votes, newest first")
     p_ls.add_argument("--status", choices=("valid", "needs_review"))
     p_ls.add_argument("--limit", type=int)
@@ -159,6 +162,10 @@ def main(argv: list[str] | None = None) -> int:
     setup_logging(args.verbose)
     if args.cmd == "check":
         return _check(args)
+    if args.cmd == "diagnose" and not args.name:
+        for name in diagnostics.names():
+            print(f"{name:<12} {diagnostics.summary(name)}")
+        return 0
     if not dbmod.exists(args.data_dir):
         print(f"No index at {dbmod.describe(args.data_dir)}. Run `just pipeline` first.",
               file=sys.stderr)  # fmt: skip
@@ -168,6 +175,9 @@ def main(argv: list[str] | None = None) -> int:
         extract_votes.ensure_schema(index.db)
         if args.cmd == "extract":
             return _extract(index, args)
+        if args.cmd == "diagnose":
+            print(diagnostics.run(index.db, args.name))
+            return 0
         if args.cmd == "explain":
             print(explain(index.db, args.data_dir, args.ref))
             return 0

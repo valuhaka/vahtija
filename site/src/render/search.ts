@@ -9,17 +9,19 @@
  * the query.
  *
  * The bar is a plain form, so /?q=… links work; the card opens on such a
- * link. The card and its script need JavaScript; without it the bar submits
+ * link. The card's query box is a form too, to the search page (/haku/):
+ * on a phone Enter goes there, elsewhere the card keeps the search. The card and its script need JavaScript; without it the bar submits
  * to the front page and nothing more happens.
  */
 import { fold } from '../client/fold.ts';
+import { regionNames } from '../aliases.ts';
 import type { Party, Region } from '../db/index.ts';
-import { LOCALE_TAGS, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
+import { LOCALE_TAGS, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import { levelOf } from '../levels.ts';
 import { PARTY_ORDER, partyColour } from '../party-colours.ts';
 import { SEARCH_DIR } from '../search.ts';
 import { html, raw, type SafeHtml } from './html.ts';
-import { localePath } from './layout.ts';
+import { localePath, searchPath } from './layout.ts';
 import { partyAbbreviation, partyName } from './person.ts';
 
 /** JSON for a <script type="application/json">: "<" escaped so no string can close the element. */
@@ -56,7 +58,6 @@ export interface SearchData {
 const FIELDS = [
   ['', 'all'],
   ['asia', 'title'],
-  ['puolue', 'party'],
   ['puolue=jaa', 'partyYes'],
   ['puolue=ei', 'partyNo'],
   ['puolue=hajaantui', 'partySplit'],
@@ -68,6 +69,20 @@ const FIELDS = [
 ] as const;
 
 /** The search bar and the card it opens, with the strings and lists src/client/search.ts needs. */
+/**
+ * Searches the front page offers when the reader can't think of one: its bar
+ * types them out as a placeholder, and its dice button runs one at random.
+ * The votes are in Finnish, so the examples are too, in every language.
+ * Each is checked to find votes.
+ */
+export const SEARCH_EXAMPLES = [
+  'Pohjois-Atlantin liitto',
+  'päivystys',
+  'ilmasto-ohjelma',
+  'talousarvio',
+  'veroprosentti',
+];
+
 export function searchBox(locale: Locale, data: SearchData = {}): SafeHtml {
   const t = getDictionary(locale);
   const s = t.search;
@@ -78,15 +93,20 @@ export function searchBox(locale: Locale, data: SearchData = {}): SafeHtml {
     `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></svg>`,
   );
 
-  return html`<form class="search-bar" role="search" action="${localePath(locale)}" method="get" data-search-bar>
+  const dice = raw(
+    `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><g fill="currentColor"><circle cx="8.5" cy="8.5" r="1.4"/><circle cx="15.5" cy="8.5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="8.5" cy="15.5" r="1.4"/><circle cx="15.5" cy="15.5" r="1.4"/></g></svg>`,
+  );
+
+  return html`<form class="search-bar" role="search" action="${localePath(locale)}" method="get" data-search-bar data-examples="${JSON.stringify(SEARCH_EXAMPLES)}">
 ${magnifier}<input type="search" name="q" placeholder="${s.placeholder}" aria-label="${s.label}" autocomplete="off" enterkeyhint="search" aria-haspopup="dialog">
+<button type="button" class="search-dice" aria-label="${t.landing.example}" title="${t.landing.example}" data-search-dice>${dice}</button>
 </form>
 <dialog class="search-card" aria-label="${s.label}" data-search-card>
 <div class="search-card-head">
-<div class="search-row">
+<form class="search-row" role="search" action="${searchPath(locale)}" method="get" data-search-form>
 <input class="search-query" type="search" name="q" placeholder="${s.placeholder}" aria-label="${s.label}" autocomplete="off" enterkeyhint="search" data-search-query>
 <button type="button" class="icon-btn" aria-label="${s.close}" title="${s.close}" data-search-close>${close}</button>
-</div>
+</form>
 <form class="search-row search-builder" data-search-builder>
 <select name="field" aria-label="${s.field}">
 ${FIELDS.map(([value, key]) => html`<option value="${value}">${s.fields[key]}</option>\n`)}</select>
@@ -150,7 +170,7 @@ export function searchStrings(locale: Locale, data: SearchData = {}): SafeHtml {
       slug: r.slug,
       name: localisedName(r, locale),
       level: levelOf(r.kind),
-      aliases: [...new Set([r.slug, r.name_fi, r.name_sv].filter((n): n is string => Boolean(n)).map(fold))],
+      aliases: [...new Set([r.slug, ...regionNames(r)].map(fold))],
     })),
     years: data.years ?? [],
   };
@@ -163,7 +183,32 @@ export function searchStrings(locale: Locale, data: SearchData = {}): SafeHtml {
  * searches: filled by src/client/vote-search.ts. On the search card and
  * the search page.
  */
-export function voteResults(locale: Locale): SafeHtml {
+/** Lucide's chevron-first, chevron-left, chevron-right and chevron-last (ISC), as in src/client/peek.ts. */
+const PAGER_ICONS = {
+  first: 'm17 18-6-6 6-6M7 6v12',
+  prev: 'm15 18-6-6 6-6',
+  next: 'm9 18 6-6-6-6',
+  last: 'm7 18 6-6-6-6M17 6v12',
+} as const;
+const PAGE_SIZES = [50, 100, 500] as const;
+
+/** The search page's pager under the results: |< < 1–50 / 812 > >| and 50 / 100 / 500 a page. */
+function resultsPager(locale: Locale): SafeHtml {
+  const t = getDictionary(locale).votes;
+  const label = { first: t.pagerFirst, prev: t.pagerPrev, next: t.pagerNext, last: t.pagerLast };
+  const step = (name: keyof typeof PAGER_ICONS) =>
+    html`<button type="button" class="pager-btn" data-page="${name}" aria-label="${label[name]}" title="${label[name]}">${raw(
+      `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="${PAGER_ICONS[name]}"/></svg>`,
+    )}</button>`;
+  return html`<div class="pager search-pager" hidden data-search-pager data-range="${t.pagerRange}">
+<div class="pager-nav">${step('first')}${step('prev')}<span class="pager-range" aria-live="polite"></span>${step('next')}${step('last')}</div>
+<div class="pager-sizes" role="group" aria-label="${t.pagerSize}">${PAGE_SIZES.map(
+    (n, i) => html`<button type="button" class="pager-size" data-size="${n}" aria-pressed="${i === 0 ? 'true' : 'false'}">${formatNumber(n, locale)}</button>`,
+  )}</div>
+</div>`;
+}
+
+export function voteResults(locale: Locale, { pager = false }: { pager?: boolean } = {}): SafeHtml {
   const t = getDictionary(locale);
   const s = t.search;
   return html`<div hidden data-search-history>
@@ -195,5 +240,6 @@ export function voteResults(locale: Locale): SafeHtml {
 </table>
 </div>
 <button type="button" class="peek-toggle" hidden data-search-more>${s.more}</button>
+${pager && resultsPager(locale)}
 </div>`;
 }

@@ -3,7 +3,7 @@
  *
  * Read-only, and made of the same data the pages are: no database on the
  * request path, and no cost beyond the site's own. Every address ends in
- * .json:
+ * .json, or .csv for the tables behind a page's share box (src/render/share.ts):
  *
  *   /api/v1/index.json            what is here, and when it was built
  *   /api/v1/regions.json          municipalities, wellbeing counties, Eduskunta
@@ -14,6 +14,11 @@
  *   /api/v1/meetings/{id}.json    a meeting: items, votes, named ballots
  *                                 (a very big one: ballots in parts, see meetingFiles)
  *   /api/v1/people/{slug}.json    a person: seats, parties, links, ballots
+ *   /api/v1/people/{slug}.csv     the same person's ballots as a table
+ *   /api/v1/parties/{slug}.json   a party: its members and how they voted, vote by vote
+ *   /api/v1/parties/{slug}.csv    the same votes as a table
+ *   /api/v1/regions/{slug}.json   a council: its seats, meetings and votes
+ *   /api/v1/regions/{slug}.csv    the same votes as a table
  *   /api/v1/votes/{uuid}.json     a vote: its meeting, sides and named ballots
  *
  * The lists are files the build writes. A meeting or a person is the input
@@ -28,14 +33,22 @@
  */
 import type { MeetingSummary, Party, Person, Region, VoteSummary } from './db/index.ts';
 import type { MeetingData } from './render/meeting.ts';
-import type { PartyBallot } from './parties.ts';
+import type { PartyBallot, PartyData } from './parties.ts';
+import type { FigureSeat } from './seat-figures.ts';
 import type { PersonData } from './render/person.ts';
 import type { VoteData } from './render/vote-page.ts';
-import { meetingPath, personPath, votePath } from './render/layout.ts';
+import { meetingPath, partyPath, personPath, regionPath, voteHref, votePath } from './render/layout.ts';
 
 export const API_VERSION = 'v1';
 export const API_DIR = `api/${API_VERSION}`;
 export const API_PREFIX = `/${API_DIR}`;
+
+/** The CSV tables: UTF-8 with a byte order mark, so a spreadsheet reads ä and ö right. */
+export const CSV_HEADERS: Record<string, string> = {
+  'content-type': 'text/csv; charset=utf-8',
+  'access-control-allow-origin': '*',
+  'cache-control': 'public, max-age=300',
+};
 
 /** Browsers may call the API from any site; it holds only public data. */
 export const API_HEADERS: Record<string, string> = {
@@ -52,10 +65,10 @@ export function apiHeadersRule(): string {
 export type ApiRoute =
   | { kind: 'index' }
   | { kind: 'meeting'; id: number }
-  | { kind: 'person'; slug: string }
+  | { kind: 'person'; slug: string; csv: boolean }
   | { kind: 'vote'; uuid: string };
 
-const ITEM_ROUTE = new RegExp(`^${API_PREFIX}/(meetings|people)/([a-z0-9-]+)\\.json$`);
+const ITEM_ROUTE = new RegExp(`^${API_PREFIX}/(meetings|people)/([a-z0-9-]+)\\.(json|csv)$`);
 /** A vote by its uuid; votes/{year}.json beside it are list files. */
 const VOTE_ROUTE = new RegExp(`^${API_PREFIX}/votes/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\.json$`);
 
@@ -66,8 +79,8 @@ export function apiRouteOf(pathname: string): ApiRoute | null {
   if (v) return { kind: 'vote', uuid: v[1]! };
   const m = ITEM_ROUTE.exec(pathname);
   if (!m) return null;
-  if (m[1] === 'meetings') return /^[0-9]{1,9}$/.test(m[2]!) ? { kind: 'meeting', id: Number(m[2]) } : null;
-  return { kind: 'person', slug: m[2]! };
+  if (m[1] === 'meetings') return m[3] === 'json' && /^[0-9]{1,9}$/.test(m[2]!) ? { kind: 'meeting', id: Number(m[2]) } : null;
+  return { kind: 'person', slug: m[2]!, csv: m[3] === 'csv' };
 }
 
 export function apiMeetingFile(id: number): string {
@@ -78,8 +91,16 @@ export function apiVoteUrl(origin: string, uuid: string): string {
   return `${origin}${API_PREFIX}/votes/${uuid}.json`;
 }
 
-export function apiPersonFile(slug: string): string {
-  return `${API_DIR}/people/${slug}.json`;
+export function apiPersonFile(slug: string, ext: 'json' | 'csv' = 'json'): string {
+  return `${API_DIR}/people/${slug}.${ext}`;
+}
+
+export function apiPartyFile(slug: string, ext: 'json' | 'csv' = 'json'): string {
+  return `${API_DIR}/parties/${slug}.${ext}`;
+}
+
+export function apiRegionFile(slug: string, ext: 'json' | 'csv' = 'json'): string {
+  return `${API_DIR}/regions/${slug}.${ext}`;
 }
 
 /** Cloudflare Workers static assets: the largest file it serves (as src/pages.ts MAX_ASSET_BYTES). */
@@ -225,6 +246,106 @@ export function personJson(data: PersonData, origin: string): string {
   });
 }
 
+/** A table as CSV: a header row, then the rows; quoted where a cell needs it. */
+export function csvText(header: readonly string[], rows: readonly (readonly (string | number | null | undefined)[])[]): string {
+  const cell = (v: string | number | null | undefined) => {
+    const text = v === null || v === undefined ? '' : String(v);
+    return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  };
+  return `\ufeff${[header, ...rows].map((r) => r.map(cell).join(',')).join('\r\n')}\r\n`;
+}
+
+/** A person's ballots as CSV, newest first: one row per vote, in English column names and codes. */
+export function personCsv(data: PersonData, origin: string): string {
+  return csvText(
+    ['date', 'organisation', 'body', 'section', 'question', 'choice', 'party_majority', 'outcome', 'status', 'vote_url', 'source_url'],
+    data.ballots.map((b) => [
+      b.held_on,
+      b.organisation_slug,
+      b.body_fi,
+      b.section_no,
+      b.question,
+      b.choice,
+      b.party_majority,
+      b.outcome,
+      b.status,
+      `${origin}${meetingPath('fi', b.meeting_id)}#v${b.vote_id}`,
+      b.source_url,
+    ]),
+  );
+}
+
+const voteColumns = ['date', 'organisation', 'body', 'section', 'question', 'seq', 'yes', 'no', 'blank', 'absent', 'outcome', 'status', 'vote_url'];
+function voteCells(v: VoteSummary, origin: string): (string | number | null)[] {
+  return [
+    v.held_on,
+    v.organisation_slug,
+    v.body_fi,
+    v.section_no,
+    v.item_title ?? v.question,
+    v.seq,
+    v.counts.yes,
+    v.counts.no,
+    v.counts.blank,
+    v.counts.absent,
+    v.outcome,
+    v.status,
+    `${origin}${voteHref('fi', v)}`,
+  ];
+}
+
+/** A party as the API gives it: its groups of members, and each vote with how its members voted. */
+export function partyJson(data: PartyData, origin: string): string {
+  return JSON.stringify({
+    api: API_VERSION,
+    page: `${origin}${partyPath('fi', data.party.slug)}`,
+    party: data.party,
+    groups: data.groups,
+    former: data.former,
+    votes: data.votes.map((v) => ({
+      vote: v.vote,
+      vote_url: `${origin}${voteHref('fi', v.vote)}`,
+      party_counts: v.counts,
+      party_majority: v.majority,
+      present: v.present,
+      dissent: v.dissent,
+    })),
+  });
+}
+
+/** A party's votes as CSV: the whole vote's counts, then its members' counts and their majority. */
+export function partyCsv(data: PartyData, origin: string): string {
+  return csvText(
+    [...voteColumns, 'party_yes', 'party_no', 'party_blank', 'party_absent', 'party_majority', 'party_dissent'],
+    data.votes.map((v) => [...voteCells(v.vote, origin), v.counts.yes, v.counts.no, v.counts.blank, v.counts.absent, v.majority, v.dissent]),
+  );
+}
+
+export interface RegionRecord {
+  region: Region;
+  /** Its council's members now, when the site knows them. */
+  seats: readonly FigureSeat[];
+  meetings: readonly MeetingSummary[];
+  votes: readonly VoteSummary[];
+}
+
+/** A council as the API gives it: its seats, and its meetings and votes without ballots. */
+export function regionJson(data: RegionRecord, origin: string): string {
+  return JSON.stringify({
+    api: API_VERSION,
+    page: `${origin}${regionPath('fi', data.region.slug)}`,
+    region: data.region,
+    seats: data.seats.map((s) => ({ name: s.name, person: s.slug, party: s.party?.slug ?? null, board: s.board ?? false })),
+    meetings: data.meetings.map((m) => ({ ...m, url: `${origin}${API_PREFIX}/meetings/${m.id}.json` })),
+    votes: data.votes.map((v) => ({ ...v, url: v.uuid ? `${origin}${API_PREFIX}/votes/${v.uuid}.json` : null })),
+  });
+}
+
+/** A council's votes as CSV, newest first. */
+export function regionCsv(votes: readonly VoteSummary[], origin: string): string {
+  return csvText(voteColumns, votes.map((v) => voteCells(v, origin)));
+}
+
 export interface ApiLists {
   regions: readonly Region[];
   parties: readonly Party[];
@@ -287,6 +408,11 @@ export function* apiListFiles(lists: ApiLists, origin: string, meta: { version: 
           meeting: at('meetings/{id}.json'),
           vote: at('votes/{uuid}.json'),
           person: at('people/{slug}.json'),
+          person_ballots_csv: at('people/{slug}.csv'),
+          party: at('parties/{slug}.json'),
+          party_votes_csv: at('parties/{slug}.csv'),
+          region: at('regions/{slug}.json'),
+          region_votes_csv: at('regions/{slug}.csv'),
         },
       },
       null,
