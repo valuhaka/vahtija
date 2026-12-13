@@ -65,7 +65,7 @@ import { computeInventory } from '../src/inventory.ts';
 import type { SchemaFile } from '../src/render/schema-figure.ts';
 import { LANDING_LEVELS, LEVELS, LEVEL_SEGMENT, levelOf, regionHasOwnPage } from '../src/levels.ts';
 import { interestScores } from '../src/interest.ts';
-import { PartyBook, isNationalParty, memberCount, partyPages, personBallots, type PartyBallot } from '../src/parties.ts';
+import { PartyBook, isNationalParty, memberCount, partyPages, personBallots, seatCount, type PartyBallot } from '../src/parties.ts';
 import {
   HSTS,
   RESERVED_SEGMENTS,
@@ -332,6 +332,7 @@ export async function build(): Promise<void> {
   const votedSlugs = new Set(data.votes.map((v) => v.organisation_slug));
   const landing = {
     parties: [...book.bySlug.values()].filter(isNationalParty),
+    mps: new Map(parties.map((p) => [p.party.slug, seatCount(p, 'parliament')])),
     regions: data.regions.filter((r) => votedSlugs.has(r.slug)),
     years: [...new Set(data.votes.map((v) => v.held_on.slice(0, 4)))].sort(),
   };
@@ -547,8 +548,9 @@ export async function build(): Promise<void> {
     );
     pages += 1;
     // A language without data pages (DATA_LOCALES) has the front page, About and the 404 page only.
+    // Its front page is the Finnish one in its language: the level figures link to the Finnish data pages.
     if (!hasData(locale)) {
-      await write(localeFile(locale), renderLanding(locale, landing));
+      await write(localeFile(locale), renderLanding(locale, { ...landing, home }));
       await write(aboutFile(locale), renderAbout(locale, about));
       await write(notFoundFile(locale), renderNotFound(locale));
       pages += 2;

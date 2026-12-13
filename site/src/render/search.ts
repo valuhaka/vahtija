@@ -18,7 +18,7 @@ import { regionNames } from '../aliases.ts';
 import type { Party, Region } from '../db/index.ts';
 import { LOCALE_TAGS, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import { levelOf } from '../levels.ts';
-import { PARTY_ORDER, partyColour } from '../party-colours.ts';
+import { byMps, partyColour } from '../party-colours.ts';
 import { SEARCH_DIR } from '../search.ts';
 import { html, raw, type SafeHtml } from './html.ts';
 import { localePath, searchPath } from './layout.ts';
@@ -48,6 +48,8 @@ export function isLight(colour: string): boolean {
 /** What the search needs beyond the dictionary; all optional, so the page renders on its own. */
 export interface SearchData {
   parties?: readonly Party[];
+  /** Current kansanedustajat by party slug, for the parties' order. */
+  mps?: ReadonlyMap<string, number>;
   /** Regions that have votes, for paikka: and its suggestions. */
   regions?: readonly Region[];
   /** Years that have votes, oldest first. */
@@ -128,20 +130,16 @@ ${searchStrings(locale, data)}
 `;
 }
 
-/** The parties in the site's usual order (src/party-colours.ts PARTY_ORDER), then by name. */
-export function orderedParties(parties: readonly Party[]): Party[] {
-  const order = (slug: string) => {
-    const i = PARTY_ORDER.indexOf(slug);
-    return i < 0 ? PARTY_ORDER.length : i;
-  };
-  return [...parties].sort((a, b) => order(a.slug) - order(b.slug) || a.name_fi.localeCompare(b.name_fi, 'fi'));
+/** The parties as lists and menus order them: most kansanedustajat first (src/party-colours.ts byMps). */
+export function orderedParties(parties: readonly Party[], mps?: ReadonlyMap<string, number>): Party[] {
+  return [...parties].sort(byMps(mps));
 }
 
 /** What src/client/vote-search.ts needs to search and draw results in this language, as JSON in the page. */
 export function searchStrings(locale: Locale, data: SearchData = {}): SafeHtml {
   const t = getDictionary(locale);
   const s = t.search;
-  const parties = orderedParties(data.parties ?? []);
+  const parties = orderedParties(data.parties ?? [], data.mps);
   const strings = {
     locale,
     tag: LOCALE_TAGS[locale],

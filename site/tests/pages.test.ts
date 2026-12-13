@@ -137,9 +137,12 @@ describe('pages rendered on request', () => {
     assert.equal(res.headers.get('location'), 'https://havain.org/kokoukset/17/?lang=sv&x=1');
     const region = await handle(new Request('https://havain.org/en/pirha/'), env);
     assert.equal(region.headers.get('location'), 'https://havain.org/pirha/?lang=en');
-    for (const path of ['/sv/', '/en/tietoa/', '/sv/404.html']) {
+    for (const path of ['/sv/', '/en/tietoa/', '/sv/404.html', '/sv/kunnat/']) {
       assert.equal(pausedRedirectOf(path), null, path);
     }
+    // The counties and municipalities are tabs of the language's own front page.
+    const tab = await handle(new Request('https://havain.org/en/kunnat/'), env);
+    assert.equal(tab.headers.get('location'), 'https://havain.org/en/#kunnat');
   });
 
   it('adds the trailing slash like the static pages', async () => {
@@ -169,11 +172,11 @@ describe('pages rendered on request', () => {
     assert.equal(redirectOf('/en/party/kok/'), '/en/puolueet/kok/');
     assert.equal(redirectOf('/about/'), '/tietoa/');
     assert.equal(redirectOf('/parliament/'), '/eduskunta/');
-    assert.equal(redirectOf('/sv/wellbeing-counties/'), '/#hyvinvointialueet');
+    assert.equal(redirectOf('/sv/wellbeing-counties/'), '/sv/#hyvinvointialueet');
     // The counties' and municipalities' pages are tabs of the front page.
     assert.equal(redirectOf('/kunnat/'), '/#kunnat');
     assert.equal(redirectOf('/hyvinvointialueet'), '/#hyvinvointialueet');
-    assert.equal(redirectOf('/en/kunnat/'), '/#kunnat');
+    assert.equal(redirectOf('/en/kunnat/'), '/en/#kunnat');
     assert.equal(redirectOf('/meetings'), '/kokoukset/');
     for (const path of ['/kokoukset/12/', '/pirha/', '/eduskunta/', '/', '/sv/']) assert.equal(redirectOf(path), null, path);
     const rules = redirectRules();
@@ -181,7 +184,7 @@ describe('pages rendered on request', () => {
     assert.ok(rules.includes('/sv/party/* /sv/puolueet/:splat 301'));
     assert.ok(rules.includes('/en/parliament/* /eduskunta/ 301'));
     assert.ok(rules.includes('/kunnat/* /#kunnat 301'));
-    assert.ok(rules.includes('/sv/hyvinvointialueet /#hyvinvointialueet 301'));
+    assert.ok(rules.includes('/sv/hyvinvointialueet /sv/#hyvinvointialueet 301'));
     // Cloudflare takes at most 100 rules with a splat.
     assert.ok(rules.filter((r) => r.includes('*')).length <= 100);
   });

@@ -4,7 +4,10 @@
 -- results where there are any, else from the ballots' rosters, as the site
 -- counts them (site/src/seat-figures.ts); Eduskunta 199 or 200. Counts: the
 -- stated count, else the named ballots' tally. src says where each of yes /
--- no / blank / absent came from: s stated, b ballots, - neither.
+-- no / blank / absent came from: s stated, b ballots, - neither. A vote with
+-- a count left out (a -, or b absent with no one named absent) is only checked
+-- to lie between the quorum, two thirds of the seats, and the seats; Eduskunta
+-- takes 198 to 200. The same rule as site/src/headcount.ts.
 WITH t AS (
   SELECT vote_id,
          COUNT(*) AS ballots,
@@ -35,6 +38,11 @@ WITH t AS (
            || CASE WHEN v.stated_no IS NOT NULL THEN 's' WHEN t.ballots > 0 THEN 'b' ELSE '-' END
            || CASE WHEN v.stated_blank IS NOT NULL THEN 's' WHEN t.ballots > 0 THEN 'b' ELSE '-' END
            || CASE WHEN v.stated_absent IS NOT NULL THEN 's' WHEN t.ballots > 0 THEN 'b' ELSE '-' END AS src,
+         CASE WHEN v.stated_yes IS NULL AND COALESCE(t.ballots, 0) = 0 THEN 1
+              WHEN v.stated_no IS NULL AND COALESCE(t.ballots, 0) = 0 THEN 1
+              WHEN v.stated_blank IS NULL AND COALESCE(t.ballots, 0) = 0 THEN 1
+              WHEN v.stated_absent IS NULL AND COALESCE(t.ab, 0) = 0 THEN 1
+              ELSE 0 END AS part,
          CASE WHEN o.slug = 'eduskunta' THEN 200 ELSE s.seats END AS seats,
          CASE WHEN o.slug = 'eduskunta' THEN 'fixed' ELSE s.seats_from END AS seats_from,
          COALESCE(v.source_url, d.source_url, m.source_url) AS url
@@ -49,13 +57,15 @@ WITH t AS (
    WHERE ((b.kind = 'council' AND m.held_on >= '2025-06-01'
            AND (o.kind <> 'county' OR m.held_on >= '2025-10-01'))
           OR (b.kind = 'plenary' AND o.slug = 'eduskunta'))
+), w AS (
+  SELECT v.*, COALESCE(yes, 0) + COALESCE(no, 0) + COALESCE(blank, 0) + COALESCE(absent, 0) AS total
+    FROM v
 )
 SELECT slug, held_on, section_no AS item, seq, yes, no, blank, absent, src, ballots,
-       COALESCE(yes, 0) + COALESCE(no, 0) + COALESCE(blank, 0) + COALESCE(absent, 0) - seats AS gap,
-       seats, seats_from, url
-  FROM v
+       total - seats AS gap, seats, seats_from, url
+  FROM w
  WHERE seats IS NOT NULL
-   AND COALESCE(yes, 0) + COALESCE(no, 0) + COALESCE(blank, 0) + COALESCE(absent, 0) <> seats
-   AND NOT (slug = 'eduskunta'
-            AND COALESCE(yes, 0) + COALESCE(no, 0) + COALESCE(blank, 0) + COALESCE(absent, 0) = 199)
+   AND CASE WHEN slug = 'eduskunta' THEN total NOT BETWEEN 198 AND 200
+            WHEN part = 1 THEN total > seats OR 3 * total < 2 * seats
+            ELSE total <> seats END
  ORDER BY slug, held_on, item, seq;

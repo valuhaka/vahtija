@@ -130,9 +130,9 @@ export function regionFile(locale: Locale, slug: string): string {
 
 /** URL path of a level page, e.g. /hyvinvointialueet/ or /sv/kunnat/. */
 export function levelPath(locale: Locale, level: Level): string {
-  const home = localePath(dataLocale(locale));
-  // The counties and municipalities are tabs of the front page (/#kunnat).
-  return LANDING_LEVELS.includes(level) ? `${home}#${LEVEL_SEGMENT[level]}` : `${home}${LEVEL_SEGMENT[level]}/`;
+  // The counties and municipalities are tabs of the front page (/#kunnat), which every language has.
+  if (LANDING_LEVELS.includes(level)) return `${localePath(locale)}#${LEVEL_SEGMENT[level]}`;
+  return `${localePath(dataLocale(locale))}${LEVEL_SEGMENT[level]}/`;
 }
 
 /** Where a level page goes, relative to dist/. */
@@ -290,6 +290,8 @@ export function pausedRedirectOf(pathname: string): string | null {
   const rest = m[2] ?? '/';
   const segment = rest.split('/')[1] ?? '';
   if (segment === '' || segment === SEGMENT.about || segment === OLD_SEGMENT.about || segment === SEGMENT.search || segment.endsWith('.html')) return null;
+  // The counties and municipalities are tabs of the language's own front page (redirectOf).
+  if (LANDING_LEVELS.some((l) => LEVEL_SEGMENT[l] === segment)) return null;
   return `${rest}?lang=${m[1]}`;
 }
 

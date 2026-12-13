@@ -15,7 +15,7 @@ import { peek } from './card-table.ts';
 import { layout, meetingPath, partiesPath, partyPath, personPath, regionPath, voteHref } from './layout.ts';
 import { partyAbbreviationShown, partyName } from './person.ts';
 import { partyShare } from './page-share.ts';
-import { INDEPENDENTS, PARTY_ORDER } from '../party-colours.ts';
+import { INDEPENDENTS } from '../party-colours.ts';
 import { CHOICES, outcomeText, voteLabel } from './vote.ts';
 
 function percentText(share: number | null, locale: Locale): string {
@@ -266,24 +266,23 @@ function partiesTable(
 ): SafeHtml {
   const t = getDictionary(locale);
   const q = t.party;
-  // Logos line up in a column of their own; a party without one keeps the space.
-  const hasLogos = parties.some((p) => logo(p.party.slug) !== null);
   const rows = parties.map((p) => ({ p, seats: LEVELS.map((l) => seatCount(p, l)) }));
+  // The logo in a column of its own, in every table, so the three tables' columns line up.
   return html`<div class="scroll">
 <table class="sortable fit parties-table" aria-labelledby="${id}">
 <thead>
 <tr>
+<td class="party-logo-cell" data-nosort></td>
 <th scope="col" data-type="text">${q.name}</th>
 ${LEVELS.map((l) => html`<th scope="col" class="num" data-type="number">${breakable(t.levels[l].name)}</th>\n`)}</tr>
 </thead>
 <tbody>
 ${rows.map(({ p, seats }) => {
-  const abbr = partyAbbreviationShown(p.party, locale);
+  const src = logo(p.party.slug);
   // A party with no seats now at any level: hidden until the box above the tables is ticked.
   return html`<tr${seats.every((n) => n === 0) ? html` class="past"` : ''}>
-<td class="party-name" data-sort="${partyName(p.party, locale)}">${
-    hasLogos && partyMark(logo(p.party.slug))
-  }<a href="${partyPath(locale, p.party)}">${partyName(p.party, locale)}</a>${abbr && html` <span class="muted">${abbr}</span>`}</td>
+<td class="party-logo-cell">${src && html`<a href="${partyPath(locale, p.party)}" tabindex="-1" aria-hidden="true">${partyMark(src)}</a>`}</td>
+<td class="party-name" data-sort="${partyName(p.party, locale)}"><a href="${partyPath(locale, p.party)}">${partyName(p.party, locale)}</a></td>
 ${seats.map((n) => html`<td class="num" data-sort="${n}">${formatNumber(n, locale)}</td>\n`)}</tr>
 `;
 })}</tbody>
@@ -305,31 +304,20 @@ export function partySection(p: PartyData): PartySection {
 
 const SECTIONS: readonly PartySection[] = ['parliament', 'minor', 'independent'];
 
-/** Left to right as they sit in Eduskunta (party-colours.ts PARTY_ORDER), the rest by seats, then name. */
-function bySeating(a: PartyData, b: PartyData): number {
-  const rank = (p: PartyData) => {
-    const i = PARTY_ORDER.indexOf(p.party.slug);
-    return i < 0 ? PARTY_ORDER.length : i;
-  };
-  const seats = (p: PartyData) => LEVELS.map((l) => seatCount(p, l));
-  const [sa, sb] = [seats(a), seats(b)];
-  return (
-    rank(a) - rank(b) ||
-    sb[0]! - sa[0]! ||
-    sb[1]! - sa[1]! ||
-    sb[2]! - sa[2]! ||
-    partyName(a.party, 'fi').localeCompare(partyName(b.party, 'fi'), 'fi')
-  );
+/** Most kansanedustajat first, then most seats on the county and municipal councils, then by name. */
+function bySeats(a: PartyData, b: PartyData): number {
+  const [sa, sb] = [a, b].map((p) => LEVELS.map((l) => seatCount(p, l))) as [number[], number[]];
+  return sb[0]! - sa[0]! || sb[1]! - sa[1]! || sb[2]! - sa[2]! || partyName(a.party, 'fi').localeCompare(partyName(b.party, 'fi'), 'fi');
 }
 
 export function renderParties(locale: Locale, all: readonly PartyData[], logo: (slug: string) => string | null = () => null): string {
   const t = getDictionary(locale);
   const q = t.party;
-  const sections = SECTIONS.map((key) => ({ key, parties: all.filter((p) => partySection(p) === key).sort(bySeating) })).filter(
+  const sections = SECTIONS.map((key) => ({ key, parties: all.filter((p) => partySection(p) === key).sort(bySeats) })).filter(
     (s) => s.parties.length > 0,
   );
   const past = all.some((p) => LEVELS.every((l) => seatCount(p, l) === 0));
-  const body = html`<h1>${q.indexTitle}</h1>
+  const body = html`<h1 class="sr-only">${q.indexTitle}</h1>
 <div class="parties-tables">
 ${
   sections.length === 0
@@ -348,7 +336,6 @@ ${partiesTable(parties, locale, logo, `parties-${key}`)}
     title: q.indexTitle,
     body,
     description: t.seo.parties,
-    content: 'wide',
     scripts: all.length > 0 ? ['table-sort'] : [],
     pathFor: partiesPath,
   });

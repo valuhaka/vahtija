@@ -33,7 +33,8 @@ def fill(db):
         )
     for vid, item, counts in [
         (1, 1, (40, 30, 2, 7)),
-        (2, 2, (40, 30, 2, None)),
+        (2, 2, (12, 5, 0, None)),
+        (5, 2, (40, 30, 2, None)),
         (3, 2, (40, 30, 2, 7)),
         (4, 3, (None, None, None, None)),
     ]:
@@ -74,6 +75,7 @@ def check(db):
     head = diagnostics.run(db, "headcount").splitlines()
     assert head[0].split() == ["slug", "kind", "total", "votes", "no_absent"]
     assert [r.split() for r in head[2:]] == [
+        ["pirha", "county", "17", "1", "1"],
         ["pirha", "county", "72", "1", "1"],
         ["pirha", "county", "79", "1", "0"],
         ["tre", "municipality", "4", "1", "0"],
@@ -85,12 +87,12 @@ def check(db):
             "2025-11-03",
             "1",
             "2",
-            "40",
-            "30",
-            "2",
+            "12",
+            "5",
+            "0",
             "sss-",
             "0",
-            "-7",
+            "-62",
             "79",
             "election",
             "u2",

@@ -446,6 +446,7 @@ main > * {
 
 main > section,
 main > details,
+main > .seat-history,
 main > h1 {
   margin-top: 48px;
 }
@@ -810,6 +811,63 @@ main > .about-layout {
  */
 .inv-figure {
   margin: 12px 0 8px;
+}
+
+/* With scripts, the diagram is shown small and opens whole in a card (src/client/figure-card.ts). */
+.inv-figure.figure-zoom {
+  max-width: min(60%, 520px);
+  margin: 16px auto 8px;
+  border-radius: 8px;
+  cursor: zoom-in;
+}
+
+.inv-figure.figure-zoom:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 4px;
+}
+
+.inv-figure.figure-zoom .schema-scroll {
+  overflow: visible;
+}
+
+.inv-figure.figure-zoom .schema-figure {
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.figure-card[open] {
+  display: block;
+  position: relative;
+}
+
+.figure-card-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  background: var(--page);
+}
+
+.figure-card-body {
+  height: 100%;
+  padding: 24px;
+}
+
+.figure-card-body .schema-scroll {
+  width: max-content;
+  min-width: 100%;
+  overflow: visible;
+}
+
+.figure-card-body .schema-figure {
+  margin: 0 auto;
+}
+
+@media (max-width: 720px) {
+  .inv-figure.figure-zoom {
+    max-width: 80%;
+  }
 }
 
 #coverage-structure,
@@ -2793,6 +2851,7 @@ details.more section {
 
   main > section,
   main > details,
+  main > .seat-history,
   main > h1 {
     margin-top: 36px;
   }
@@ -3051,22 +3110,33 @@ h2 .count {
 
 /* A party's small logo before its name in the parties table. */
 .party-mark {
-  display: inline-block;
+  display: block;
   width: 28px;
   height: 28px;
-  margin: -4px 12px -4px 0;
-  vertical-align: middle;
+  margin: -4px auto;
   object-fit: contain;
+}
+/* The logos' column: as wide as a logo, the name right after it. */
+.parties-table .party-logo-cell { width: 44px; padding-right: 0; }
+.parties-table .party-logo-cell a { display: block; }
+.parties-table td.party-name { padding-left: 12px; hyphens: auto; overflow-wrap: normal; }
+.parties-table thead th:nth-child(2) { padding-left: 12px; }
+.parties-table thead .party-logo-cell { border-bottom: 1px solid var(--rule-strong); }
+@media (max-width: 720px) {
+  .parties-table .party-logo-cell { width: 32px; }
+  .parties-table .party-mark { width: 24px; height: 24px; }
+  .parties-table td.party-name,
+  .parties-table thead th:nth-child(2) { padding-left: 8px; }
 }
 
 /* Parties page: the three tables in one column. */
-.parties-tables { max-width: 640px; }
+.parties-tables { max-width: 640px; margin-top: 32px; }
 .parties-section h2 { margin: 32px 0 8px; }
 .parties-section:first-of-type h2 { margin-top: 8px; }
 /* The three tables one width, their columns lined up. */
 .parties-tables table.parties-table { width: 100%; table-layout: fixed; }
 .parties-table th.num { width: 7.5em; }
-@media (max-width: 720px) { .parties-table th.num { width: 4.9em; } }
+@media (max-width: 720px) { .parties-table th.num { width: 4.6em; } }
 .parties-table thead th { white-space: normal; }
 /* Parties with no seats now, and a section of only those: hidden until the box above the tables is ticked. */
 .parties-tables .parties-table tr.past,
@@ -3077,7 +3147,7 @@ h2 .count {
 /* The party name wraps, so the three seat counts stay in view on a phone. */
 .parties-table td.party-name { white-space: normal; }
 .seat-figures { margin-bottom: 32px; }
-.seat-history { margin: 0 0 32px; }
+.seat-history { margin-bottom: 32px; }
 .seat-history-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
 .seat-history-head h2 { margin: 0 0 8px; }
 .seat-history-head label { font-size: 0.9rem; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); cursor: pointer; }
@@ -3222,9 +3292,43 @@ body:has(.data-banner:not([hidden])) .county-map-head { --map-top: 157px; }
 .board-also { margin: 8px 0 0; }
 .seat-figure.council-seats a:hover .seat,
 .seat-figure.council-seats a:focus-visible .seat { stroke: var(--text); stroke-width: 2; }
-@media (max-width: 640px) {
+/* Phones: every seat figure as wide as the column, as on the front page. */
+@media (max-width: 720px) {
   .county-overview { grid-template-columns: minmax(0, 1fr); }
-  .county-overview .county-map { max-width: 220px; }
+  .county-overview .county-map { max-width: none; }
+  .county-overview .county-map svg { width: 100%; height: auto; }
+  .page-head .region-select { flex: 1 1 100%; min-width: 0; }
+  .parliament-head .hall-figure { flex: 1 1 100%; min-width: 0; }
+  .seat-figure.council-seats svg { max-width: none !important; }
+}
+/*
+ * Phones: a region's or municipality's page leads with its name and council;
+ * the drop-down and the map move to the end, just above the share buttons.
+ * The heading and the overview give up their boxes so their parts can be
+ * ordered in the page's column.
+ */
+@media (max-width: 720px) {
+  main:has(> .county-overview) {
+    display: flex;
+    flex-direction: column;
+  }
+  main:has(> .county-overview) > :is(.page-head, .county-overview) {
+    display: contents;
+  }
+  main:has(> .county-overview) :is(.page-head-text, .region-select, .county-map, .county-council) {
+    flex: none;
+    width: 100%;
+    max-width: calc(var(--container) + 2 * var(--gutter));
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: var(--gutter);
+    padding-right: var(--gutter);
+  }
+  main:has(> .county-overview) .page-head-text { margin-top: 52px; }
+  main:has(> .county-overview) .county-council { margin-top: 36px; }
+  main:has(> .county-overview) .region-select { order: 2; margin-top: 52px; }
+  main:has(> .county-overview) .county-map { order: 2; margin-top: 16px; }
+  main:has(> .county-overview) > .container { order: 3; margin-top: 32px; }
 }
 .seat-legend {
   list-style: none;
@@ -4523,7 +4627,7 @@ main.content-page > .search-page-top:nth-child(2) { margin-top: 32px; }
 
 .search-page-layout {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: 280px minmax(0, 1fr);
   gap: 40px;
   margin-top: 28px;
 }
@@ -4539,12 +4643,12 @@ main.content-page > .search-page-top:nth-child(2) { margin-top: 32px; }
 .search-filters select { width: 100%; }
 .search-filters .combo .combo-input { width: 100%; }
 .search-side[hidden] { display: none; }
-/* A party and, beside it, how its majority voted. */
+/* A party, wide, and beside it how its majority voted, narrow. */
 .search-party { display: flex; gap: 6px; }
 .search-party > .combo,
 .search-party > select,
 .search-party > .search-side { flex: 1 1 0; min-width: 0; }
-.search-party > .search-side:not([hidden]) { flex-grow: 1.5; }
+.search-party > .search-side { flex: 0 0 112px; }
 .search-party .combo-input { padding-left: 10px; padding-right: 28px; }
 .search-years {
   display: flex;
@@ -4600,6 +4704,9 @@ main.content-page > .search-page-top:nth-child(2) { margin-top: 32px; }
   }
   body.filters-open .search-filters-toggle { color: var(--text); }
   .search-filters-toggle { flex: none; width: 44px; height: 44px; margin: 0; }
+  .search-party,
+  .search-level,
+  .search-place { grid-column: 1 / -1; }
 }
 @media (min-width: 901px) {
   .search-filters-toggle { display: none !important; }
@@ -4689,6 +4796,8 @@ main > .person-hero {
   }
   .person-party-logo img { width: 44px; height: 44px; }
   .person-hero:has(.person-party-logo) .hero-text { padding-right: 52px; }
+  /* The ids and contact details on their own line under the name, not squeezing it. */
+  .hero-side > :not(.person-party-logo) { flex: 1 1 100%; }
 }
 
 /* A person's ids, folded under their contact details. */
@@ -4933,3 +5042,33 @@ main > .person-hero {
 .embed-votes .choice-yes { color: var(--vote-yes); }
 .embed-votes .choice-no { color: var(--vote-no); }
 .embed-votes .muted { font-weight: 400; }
+
+/*
+ * Narrow screens: more air above the subpages' headings and tables. The
+ * front page and the search page keep their own spacing.
+ */
+@media (max-width: 720px) {
+  main:not(:has(> .home-head, > .search-page-top)) > :is(section, details, .seat-history) {
+    margin-top: 52px;
+  }
+
+  main:not(:has(> .home-head, > .search-page-top)) .content-columns {
+    gap: 52px;
+  }
+
+  main:not(:has(> .home-head, > .search-page-top)) .content-side > section + section {
+    margin-top: 52px;
+  }
+
+  main:not(:has(> .home-head, > .search-page-top)) :is(h2, h3) {
+    margin-bottom: 20px;
+  }
+
+  main:not(:has(> .home-head, > .search-page-top)) :is(h3, h4):not(:first-child) {
+    margin-top: 32px;
+  }
+
+  main:not(:has(> .home-head, > .search-page-top)) :is(.scroll, .peek):not(:first-child) {
+    margin-top: 16px;
+  }
+}
