@@ -267,13 +267,13 @@ describe('meetings', () => {
 
   it('shows the ballots by party and as a list, on the vote page', () => {
     const item = ballotsSection(ballots, 'fi', 'Äänestys 1: Nimetyt äänet').__html;
-    // Named ballots: a sortable table, open, with member and party links; the vote before the party, so the party sits beside the against column.
+    // Named ballots: a sortable table, open, with member and party links.
     assert.doesNotMatch(item, /<summary>Nimetyt äänet/);
     assert.match(item, /<table class="sortable compact ballot-table">\n<caption>Nimettyjä ääniä 4<\/caption>/);
-    assert.match(item, /<td><a href="\/edustajat\/matti-virtanen\/">Virtanen Matti<\/a><\/td>\n<td data-sort="\d">[^<]+<\/td>\n<td><a href="\/puolueet\/kok\/"><abbr title="Kansallinen Kokoomus">KOK<\/abbr><\/a><\/td>/);
-    assert.match(item, /<td>Korhonen &lt;Liisa&gt;<\/td>\n<td data-sort="\d">[^<]+<\/td>\n<td><\/td>/);
+    assert.match(item, /<td><a href="\/edustajat\/matti-virtanen\/">Virtanen Matti<\/a><\/td>\n<td><a href="\/puolueet\/kok\/"><abbr title="Kansallinen Kokoomus">KOK<\/abbr><\/a><\/td>/);
+    assert.match(item, /<td>Korhonen &lt;Liisa&gt;<\/td>\n<td><\/td>/);
     // Kokoomus split 1–1, so no majority and no dissent; an unknown party is shown as printed.
-    assert.match(item, /<td>Salo Aino<\/td>\n<td data-sort="\d">[^<]+<\/td>\n<td>sd<\/td>/);
+    assert.match(item, /<td>Salo Aino<\/td>\n<td>sd<\/td>/);
     assert.doesNotMatch(item, /class="dissent"/);
     // Built in choice order: yes before no.
     assert.ok(item.indexOf('Virtanen Matti</a>') < item.indexOf('Nieminen Pekka'));
