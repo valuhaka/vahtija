@@ -11,8 +11,14 @@
 
 const links = [...document.querySelectorAll<HTMLElement | SVGElement>('[data-region]')];
 
+/** Picks out one region everywhere it is shown, and paints its shapes last so no neighbour covers their border. */
 function mark(slug: string | null): void {
-  for (const el of links) el.classList.toggle('hover', slug !== null && el.dataset.region === slug);
+  for (const el of links) {
+    const on = slug !== null && el.dataset.region === slug;
+    el.classList.toggle('hover', on);
+    if (on) raise(el);
+  }
+  if (slug === null) raiseSelected();
 }
 
 function raise(el: Element): void {
@@ -26,14 +32,8 @@ raiseSelected();
 
 for (const el of links) {
   const slug = el.dataset.region ?? null;
-  el.addEventListener('mouseenter', () => {
-    raise(el);
-    mark(slug);
-  });
-  el.addEventListener('mouseleave', () => {
-    mark(null);
-    raiseSelected();
-  });
+  el.addEventListener('mouseenter', () => mark(slug));
+  el.addEventListener('mouseleave', () => mark(null));
   el.addEventListener('focus', () => mark(slug));
   el.addEventListener('blur', () => mark(null));
 }
@@ -42,7 +42,6 @@ for (const el of links) {
 addEventListener('pageshow', (e) => {
   if (!e.persisted) return;
   mark(null);
-  raiseSelected();
 });
 
 /*

@@ -503,7 +503,7 @@ ${level === 'parliament' && history}`;
     ...(end ? ['share'] : []),
     ...(hasPicker ? ['region-select'] : []),
     ...(meetingRows.length > 0 || shownVotes.length > 0 ? ['table-sort', 'peek'] : []),
-    ...(overview && level === 'municipality' ? ['county-map'] : []),
+    ...(overview ? ['county-map'] : []),
   ];
   return layout({
     locale,
