@@ -154,6 +154,20 @@ describe('vote pages', () => {
     assert.doesNotMatch(page, /class="rebel"|class="dissent"|group-member dissent/);
   });
 
+  it('orders each party by family name, the linked person\'s before the printed name\'s', () => {
+    const book = new PartyBook([kok], []);
+    const ballot = (name: string, sort_name?: string) => ({ vote_id: 2, name, party: 'kok', choice: 'yes' as const, person_id: null, person_slug: null, sort_name });
+    const ballots = book.resolve(
+      [ballot('Anna Österberg'), ballot('Jussi Halla-aho'), ballot('Virtanen Matti', 'Virtanen Matti'), ballot('Anna Kontula'), ballot('Zara Aho')],
+      new Map([[vote.id, vote]]),
+    );
+    const page = renderVotePage('fi', { ...data(), ballots });
+    const figure = page.slice(page.indexOf('<figure'), page.indexOf('</figure>'));
+    const order = ['Zara Aho', 'Jussi Halla-aho', 'Anna Kontula', 'Virtanen Matti', 'Anna Österberg'].map((n) => figure.indexOf(n));
+    assert.ok(order.every((i) => i >= 0), `names missing from the figure: ${order}`);
+    assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  });
+
   it('stacks each party in a block of the fewest rows that fit the width', () => {
     // 43 + 33 + 8 + 4 squares at 14px a column, 8px between blocks.
     assert.equal(blockRows([43, 33, 8, 4], 472), 3);

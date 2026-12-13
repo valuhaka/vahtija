@@ -5,7 +5,7 @@
  */
 import type { Choice } from '../db/index.ts';
 import { authorityName, formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
-import { cohesion, isParliamentaryGroup, seatCount, type PartyData, type PartyGroup } from '../parties.ts';
+import { cohesion, familyFirst, isParliamentaryGroup, seatCount, type PartyData, type PartyGroup } from '../parties.ts';
 import { LEVELS, levelOf } from '../levels.ts';
 import { recordedTip } from './recorded.ts';
 import { columns, contentPage, tablePanel } from './content-page.ts';
@@ -28,12 +28,6 @@ function bodyName(row: { body_fi: string; body_sv: string | null }, locale: Loca
 
 function choiceText(choice: Choice | null, locale: Locale): string {
   return choice === null ? '' : getDictionary(locale).votes[choice];
-}
-
-/** 'Anna Maria Virtanen' as 'Virtanen Anna Maria', for sorting by family name. */
-function familyFirst(name: string): string {
-  const words = name.trim().split(/\s+/);
-  return `${words.at(-1) ?? ''} ${words.slice(0, -1).join(' ')}`;
 }
 
 /** a / b as a whole percentage, or empty with nothing to divide. */

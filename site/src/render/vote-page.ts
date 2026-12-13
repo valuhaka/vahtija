@@ -14,7 +14,7 @@
  */
 import { LOCALE_TAGS, authorityName, formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import type { Choice, MeetingSummary, Region, VoteSummary } from '../db/index.ts';
-import { breaksRanks, type PartyBallot } from '../parties.ts';
+import { breaksRanks, byVoterName, type PartyBallot } from '../parties.ts';
 import { PARTY_ORDER, partyColour } from '../party-colours.ts';
 import { withTerms } from '../glossary.ts';
 import { levelOf } from '../levels.ts';
@@ -116,7 +116,7 @@ function shortParty(b: PartyBallot, locale: Locale): string {
   return b.party_row ? partyAbbreviation(b.party_row, locale).toLocaleLowerCase('fi') : (b.party ?? '');
 }
 
-/** The ballots of one choice, grouped by party in seating order. */
+/** The ballots of one choice, grouped by party in seating order, each party by family name. */
 function byParty(ballots: readonly PartyBallot[]): PartyBallot[][] {
   const groups = new Map<string, PartyBallot[]>();
   for (const b of ballots) {
@@ -127,7 +127,7 @@ function byParty(ballots: readonly PartyBallot[]): PartyBallot[][] {
   }
   return [...groups.entries()]
     .sort(([ka, a], [kb, b]) => partyRank(ka) - partyRank(kb) || b.length - a.length || ka.localeCompare(kb))
-    .map(([, list]) => list.sort((x, y) => Number(breaksRanks(x)) - Number(breaksRanks(y))));
+    .map(([, list]) => list.sort(byVoterName));
 }
 
 /** Every voter as a square, a row per choice, parties apart, rebels outlined. */
