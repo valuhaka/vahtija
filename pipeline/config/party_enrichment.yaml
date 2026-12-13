@@ -23,4 +23,12 @@
 #     name_fi: Pienten kuntien puolesta yhteislista
 #     kind: local
 
-parties: []
+parties:
+  - party: uskuy
+    name_fi: Uudenmaan sitoutumattomien Keski-Uudenmaan yhteislista
+    kind: local
+  - party: uskuy
+    name_fi: Uudenmaan sitoutumattomien Keski-Uudenmaan yhteislista
+    name_sv: Nylands obundnas gemensamma lista för Mellersta Nyland
+    name_en: Uusimaa Independents' Joint List for Central Uusimaa
+    kind: local
