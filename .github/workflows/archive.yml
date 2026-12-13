@@ -9,7 +9,8 @@
 #
 # Secrets: VAHTI_CONTACT (the address in the User-Agent) and the R2 ones,
 # VAHTI_R2_ACCOUNT_ID, VAHTI_R2_ACCESS_KEY_ID, VAHTI_R2_SECRET_ACCESS_KEY;
-# variable VAHTI_R2_BUCKET.
+# variable VAHTI_R2_BUCKET. For Backblaze B2 instead of R2, also the variable
+# VAHTI_R2_ENDPOINT (its S3 address); the account id secret is then unused.
 #
 # The first catch-up (about a day and a half, docs/archive.md) runs here too:
 # a run that stops at its five hours starts the next one itself, up to
@@ -50,11 +51,14 @@ jobs:
       VAHTI_R2_ACCESS_KEY_ID: ${{ secrets.VAHTI_R2_ACCESS_KEY_ID }}
       VAHTI_R2_SECRET_ACCESS_KEY: ${{ secrets.VAHTI_R2_SECRET_ACCESS_KEY }}
       VAHTI_R2_BUCKET: ${{ vars.VAHTI_R2_BUCKET }}
+      VAHTI_R2_ENDPOINT: ${{ vars.VAHTI_R2_ENDPOINT }}
       VAHTI_ARCHIVE_HOST: github-actions-${{ github.run_id }}
     steps:
       - name: Check the secrets are set
         run: |
-          for name in VAHTI_CONTACT VAHTI_R2_ACCOUNT_ID VAHTI_R2_ACCESS_KEY_ID VAHTI_R2_SECRET_ACCESS_KEY VAHTI_R2_BUCKET; do
+          names="VAHTI_CONTACT VAHTI_R2_ACCESS_KEY_ID VAHTI_R2_SECRET_ACCESS_KEY VAHTI_R2_BUCKET"
+          [ -n "$VAHTI_R2_ENDPOINT" ] || names="$names VAHTI_R2_ACCOUNT_ID"
+          for name in $names; do
             if [ -z "${!name}" ]; then
               echo "::error::Set $name (docs/archive.md)."
               exit 1

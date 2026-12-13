@@ -59,6 +59,35 @@ thousand requests, a few minutes.
    `VAHTI_R2_SECRET_ACCESS_KEY` (`VAHTI_CONTACT` is there already), and the
    variable `VAHTI_R2_BUCKET`.
 
+### Or Backblaze B2
+
+The same code works with any S3-compatible store; B2 is about half R2's
+price for storage ($6.95 a TB-month, first 10 GB free, downloads free up to
+three times what is stored) and has spending caps and alerts in its account
+settings.
+
+1. **Bucket.** B2 Cloud Storage > Buckets > Create a Bucket, private, for
+   example `vahti-archive`. Note its **Endpoint**, such as
+   `s3.eu-central-003.backblazeb2.com` (choose the EU region when you make
+   the account).
+2. **Key.** Application Keys > Add a New Application Key: access to that
+   bucket only, Read and Write. Note the keyID and the applicationKey.
+3. **On your machine**, in `.env`:
+
+   ```
+   VAHTI_R2_ENDPOINT=https://s3.eu-central-003.backblazeb2.com
+   VAHTI_R2_ACCESS_KEY_ID=<keyID>
+   VAHTI_R2_SECRET_ACCESS_KEY=<applicationKey>
+   VAHTI_R2_BUCKET=vahti-archive
+   ```
+
+   The region is read from the endpoint; `VAHTI_R2_REGION` overrides it.
+4. **In GitHub**: the two key secrets as above, and the variables
+   `VAHTI_R2_BUCKET` and `VAHTI_R2_ENDPOINT`. `VAHTI_R2_ACCOUNT_ID` is not
+   needed.
+
+The variables keep their R2 names so nothing else changes.
+
 ## The first run, on your machine
 
 ```

@@ -192,3 +192,37 @@ def test_run_collects_without_the_production_database(tmp_path, monkeypatch):
     assert seen["kinds"] == "county,municipality"
     assert {"--all-years", "--oldest-first", "r2"} <= set(seen["argv"])
     assert archive.INDEX_KEY in s3.objects and archive.LOCK_KEY not in s3.objects
+
+
+def test_s3_endpoint_r2_by_default(monkeypatch):
+    from pipeline.raw_store import s3_endpoint
+
+    monkeypatch.delenv("VAHTI_R2_ENDPOINT", raising=False)
+    monkeypatch.delenv("VAHTI_R2_REGION", raising=False)
+    monkeypatch.setenv("VAHTI_R2_ACCOUNT_ID", "abc")
+    assert s3_endpoint() == ("https://abc.r2.cloudflarestorage.com", "auto")
+
+
+def test_s3_endpoint_b2_region_from_host(monkeypatch):
+    from pipeline.raw_store import s3_endpoint
+
+    monkeypatch.delenv("VAHTI_R2_ACCOUNT_ID", raising=False)
+    monkeypatch.delenv("VAHTI_R2_REGION", raising=False)
+    monkeypatch.setenv("VAHTI_R2_ENDPOINT", "s3.eu-central-003.backblazeb2.com/")
+    assert s3_endpoint() == ("https://s3.eu-central-003.backblazeb2.com", "eu-central-003")
+    monkeypatch.setenv("VAHTI_R2_REGION", "custom")
+    assert s3_endpoint()[1] == "custom"
+
+
+def test_r2_client_b2_needs_no_account_id(monkeypatch):
+    from pipeline.raw_store import r2_client
+
+    monkeypatch.delenv("VAHTI_R2_ACCOUNT_ID", raising=False)
+    monkeypatch.setenv("VAHTI_R2_ENDPOINT", "https://s3.eu-central-003.backblazeb2.com")
+    monkeypatch.setenv("VAHTI_R2_ACCESS_KEY_ID", "k")
+    monkeypatch.setenv("VAHTI_R2_SECRET_ACCESS_KEY", "s")
+    monkeypatch.setenv("VAHTI_R2_BUCKET", "vahti-archive")
+    client, bucket = r2_client()
+    assert bucket == "vahti-archive"
+    assert client.meta.endpoint_url == "https://s3.eu-central-003.backblazeb2.com"
+    assert client.meta.region_name == "eu-central-003"
