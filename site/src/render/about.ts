@@ -253,7 +253,7 @@ ${a.images.rows.map(([what, source]) => html`<tr><td>${what}</td><td>${source}</
     title: a.title,
     body,
     description: getDictionary(locale).seo.about,
-    scripts: data.counties ? ['table-sort'] : [],
+    scripts: [...(data.counties ? ['table-sort'] : []), ...(data.inventory && data.schema ? ['figure-card'] : [])],
     pathFor: aboutPath,
   });
 }

@@ -230,7 +230,7 @@ export function inventorySection(inv: Inventory, dumps: Manifest | null | undefi
 <h4 id="coverage-structure">${words.structureHeading}</h4>
 <p>${words.structureIntro}</p>
 </div>
-${schema && html`<figure class="inv-figure">${schemaFigure(schema, tableFacts(inv, words), locale, words.structureHeading)}</figure>`}
+${schema && html`<figure class="inv-figure" data-figure-card data-close="${getDictionary(locale).votes.close}">${schemaFigure(schema, tableFacts(inv, words), locale, words.structureHeading)}</figure>`}
 <div class="prose">
 <h4 id="coverage-amounts">${words.amountsHeading}</h4>
 <p>${words.amountsIntro}</p>

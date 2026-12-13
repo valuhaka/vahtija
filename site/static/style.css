@@ -446,6 +446,7 @@ main > * {
 
 main > section,
 main > details,
+main > .seat-history,
 main > h1 {
   margin-top: 48px;
 }
@@ -810,6 +811,63 @@ main > .about-layout {
  */
 .inv-figure {
   margin: 12px 0 8px;
+}
+
+/* With scripts, the diagram is shown small and opens whole in a card (src/client/figure-card.ts). */
+.inv-figure.figure-zoom {
+  max-width: min(60%, 520px);
+  margin: 16px auto 8px;
+  border-radius: 8px;
+  cursor: zoom-in;
+}
+
+.inv-figure.figure-zoom:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 4px;
+}
+
+.inv-figure.figure-zoom .schema-scroll {
+  overflow: visible;
+}
+
+.inv-figure.figure-zoom .schema-figure {
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.figure-card[open] {
+  display: block;
+  position: relative;
+}
+
+.figure-card-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  background: var(--page);
+}
+
+.figure-card-body {
+  height: 100%;
+  padding: 24px;
+}
+
+.figure-card-body .schema-scroll {
+  width: max-content;
+  min-width: 100%;
+  overflow: visible;
+}
+
+.figure-card-body .schema-figure {
+  margin: 0 auto;
+}
+
+@media (max-width: 720px) {
+  .inv-figure.figure-zoom {
+    max-width: 80%;
+  }
 }
 
 #coverage-structure,
@@ -2793,6 +2851,7 @@ details.more section {
 
   main > section,
   main > details,
+  main > .seat-history,
   main > h1 {
     margin-top: 36px;
   }
@@ -3088,7 +3147,7 @@ h2 .count {
 /* The party name wraps, so the three seat counts stay in view on a phone. */
 .parties-table td.party-name { white-space: normal; }
 .seat-figures { margin-bottom: 32px; }
-.seat-history { margin: 0 0 32px; }
+.seat-history { margin-bottom: 32px; }
 .seat-history-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
 .seat-history-head h2 { margin: 0 0 8px; }
 .seat-history-head label { font-size: 0.9rem; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); cursor: pointer; }
@@ -3235,7 +3294,9 @@ body:has(.data-banner:not([hidden])) .county-map-head { --map-top: 157px; }
 .seat-figure.council-seats a:focus-visible .seat { stroke: var(--text); stroke-width: 2; }
 @media (max-width: 640px) {
   .county-overview { grid-template-columns: minmax(0, 1fr); }
-  .county-overview .county-map { max-width: 220px; }
+  .county-overview .county-map { max-width: none; }
+  .county-overview .county-map svg { width: 100%; height: auto; }
+  .page-head .region-select { flex: 1 1 100%; min-width: 0; }
 }
 .seat-legend {
   list-style: none;
@@ -4947,3 +5008,33 @@ main > .person-hero {
 .embed-votes .choice-yes { color: var(--vote-yes); }
 .embed-votes .choice-no { color: var(--vote-no); }
 .embed-votes .muted { font-weight: 400; }
+
+/*
+ * Narrow screens: more air above the subpages' headings and tables. The
+ * front page and the search page keep their own spacing.
+ */
+@media (max-width: 720px) {
+  main:not(:has(> .home-head, > .search-page-top)) > :is(section, details, .seat-history) {
+    margin-top: 52px;
+  }
+
+  main:not(:has(> .home-head, > .search-page-top)) .content-columns {
+    gap: 52px;
+  }
+
+  main:not(:has(> .home-head, > .search-page-top)) .content-side > section + section {
+    margin-top: 52px;
+  }
+
+  main:not(:has(> .home-head, > .search-page-top)) :is(h2, h3) {
+    margin-bottom: 20px;
+  }
+
+  main:not(:has(> .home-head, > .search-page-top)) :is(h3, h4):not(:first-child) {
+    margin-top: 32px;
+  }
+
+  main:not(:has(> .home-head, > .search-page-top)) :is(.scroll, .peek):not(:first-child) {
+    margin-top: 16px;
+  }
+}

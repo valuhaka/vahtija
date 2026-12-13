@@ -479,7 +479,7 @@ ${picker}
 ${hall}
 </section>
 ${overview}
-${history}
+${level !== 'parliament' && history}
 ${
   !emptyLevel &&
   !councilOnly &&
@@ -494,7 +494,8 @@ ${peek(votes, locale, {
 <h2 id="meetings-heading">${t.meetings.heading} <span class="muted count">${formatNumber(meetingRows.length, locale)}</span></h2>
 ${peek(meetings, locale, { title: `${title}: ${t.meetings.heading}` })}
 </section>`
-}`;
+}
+${level === 'parliament' && history}`;
 
   // A council's page ends with its share box and "Report an error", as a person's or party's does.
   const end = council !== null && pageEnd(locale, councilShare(locale, council, title, voteRows.length), pathFor(locale));
