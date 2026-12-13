@@ -73,6 +73,7 @@ export const sv: Dictionary = {
     title: 'Hur röstar dina representanter?',
   },
   landing: {
+    levels: 'Nivåer',
     example: 'Slumpa en exempelsökning',
     peopleImage: 'Riksdagens platser efter parti',
     getData: 'Ladda ner data',

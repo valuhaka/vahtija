@@ -27,6 +27,21 @@ describe('front page', () => {
     assert.doesNotMatch(page, /landing-card|<td/);
   });
 
+  it('with the level data, has a switch between the levels under the fold, and the other links apart', () => {
+    const kok = { id: 1, slug: 'kok', name_fi: 'Kokoomus', name_sv: null, name_en: null, abbreviation_fi: 'KOK', abbreviation_sv: null } as never;
+    const seats = [{ name: 'Matti Meikäläinen', slug: 'matti-meikalainen', party: kok, seat: 1 }];
+    const page = renderLanding('fi', { home: { overview: null, votes: [], meetings: [], regions: [], parliament: seats } });
+    assert.match(page, /<section class="explorer" data-explorer>/);
+    assert.match(page, /<div class="explorer-tabs" role="tablist" aria-label="Tasot">\n<button type="button" role="tab" id="tab-eduskunta" aria-selected="true" data-tab="eduskunta">/);
+    assert.match(page, /<a class="explorer-go" href="\/eduskunta\/">Eduskunta<svg/);
+    const links = page.match(/<nav class="explorer-links">([^]*?)<\/nav>/)?.[1] ?? '';
+    assert.deepEqual([...links.matchAll(/<a href="([^"]+)">/g)].map((m) => m[1]), ['/puolueet/', '/edustajat/', '/tietoa/#open-data']);
+    // The parties' balls in the site's left-to-right order (src/party-colours.ts PARTY_ORDER).
+    assert.match(links, /<span class="party-balls" aria-hidden="true"><i style="background:#f00a64"><\/i><i style="background:#e11931"><\/i>/);
+    assert.doesNotMatch(page, /class="home-links"/);
+    assert.match(page, /<script type="module" src="\/assets\/landing.js">/);
+  });
+
   it('links within its language, or to the Finnish data pages while it has none', () => {
     const page = renderLanding('sv');
     assert.match(page, hasData('sv') ? /href="\/sv\/puolueet\/"/ : /href="\/puolueet\/"/);

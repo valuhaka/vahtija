@@ -549,7 +549,7 @@ export async function build(): Promise<void> {
       pages += 2;
       continue;
     }
-    await write(localeFile(locale), renderLanding(locale, landing));
+    await write(localeFile(locale), renderLanding(locale, { ...landing, home }));
     await write(notFoundFile(locale), renderNotFound(locale));
     pages += 1;
     for (const level of LEVELS) {

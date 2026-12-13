@@ -2,9 +2,14 @@ import { LOCALE_TAGS, getDictionary, type Locale } from '../i18n/index.ts';
 import { html, raw } from './html.ts';
 import { aboutPath, absolute, layout, levelPath, localePath, partiesPath, peoplePath, searchPath } from './layout.ts';
 import { searchBox, type SearchData } from './search.ts';
+import { landingExplorer, type HomeData } from './home.ts';
 
-/** What the front page needs beyond the dictionary: the search card's lists. Optional, so the page renders on its own. */
-export type LandingData = SearchData;
+/**
+ * What the front page needs beyond the dictionary: the search card's lists,
+ * and the level pages' data for the figures under the fold. Optional, so the
+ * page renders on its own.
+ */
+export type LandingData = SearchData & { home?: HomeData };
 
 // Lucide's arrow-right (ISC).
 const ARROW_ICON = raw(
@@ -13,8 +18,9 @@ const ARROW_ICON = raw(
 
 /**
  * The front page: one big search bar (src/render/search.ts) in the middle
- * of the window, and under it a row of text links to the levels, parties,
- * people and the open data. Above the bar the mascot asks the page's
+ * of the window. Under the fold, with the level pages' data, a figure of
+ * each level and a switch between them (landingExplorer in src/render/home.ts);
+ * without it, a row of text links to the levels, parties, people and the open data. Above the bar the mascot asks the page's
  * question in a speech bubble.
  */
 export function renderLanding(locale: Locale, data: LandingData = {}): string {
@@ -27,6 +33,7 @@ export function renderLanding(locale: Locale, data: LandingData = {}): string {
     { href: peoplePath(locale), title: t.nav.people },
     { href: `${aboutPath(locale)}#open-data`, title: t.landing.getData },
   ];
+  const explorer = data.home ? landingExplorer(locale, data.home) : null;
   const body = html`<section class="page-head home-head" aria-labelledby="hero-heading">
 <div class="home-cta">
 <img class="home-mascot" src="/assets/logo.svg" alt="" width="96" height="96">
@@ -35,15 +42,20 @@ export function renderLanding(locale: Locale, data: LandingData = {}): string {
 ${searchBox(locale, data)}
 <a class="show-all-votes" href="${searchPath(locale)}">${t.search.showAllVotes}${ARROW_ICON}</a>
 </section>
-<p class="home-links">
-${links.map((l) => html`<a href="${l.href}">${l.title}</a>\n`)}</p>`;
+${
+  explorer
+    ? html`<div class="scroll-cue" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg></div>
+${explorer}`
+    : html`<p class="home-links">
+${links.map((l) => html`<a href="${l.href}">${l.title}</a>\n`)}</p>`
+}`;
   return layout({
     locale,
     title: t.home.title,
     body,
     section: 'home',
     pathFor: localePath,
-    scripts: ['search'],
+    scripts: explorer ? ['search', 'landing', 'region-select', 'county-map'] : ['search'],
     description: t.seo.website,
     structuredData: [
       {

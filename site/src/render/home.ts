@@ -6,7 +6,8 @@ import { html, raw, type SafeHtml } from './html.ts';
 import { LEVEL_SEGMENT, levelOf, type Level } from '../levels.ts';
 import { shareBox } from './share.ts';
 import { councilShare } from './page-share.ts';
-import { layout, levelPath, meetingPath, regionPath } from './layout.ts';
+import { aboutPath, layout, levelPath, meetingPath, partiesPath, peoplePath, regionPath } from './layout.ts';
+import { PARTY_ORDER, partyColour } from '../party-colours.ts';
 import { voteRows as voteRows_, voteTable } from './vote.ts';
 import { peek } from './card-table.ts';
 import { recordedTip } from './recorded.ts';
@@ -147,6 +148,7 @@ function regionSelect(
   current: string | null,
   locale: Locale,
   allLabel: string = getDictionary(locale).levels[level].all,
+  id = 'region',
 ): SafeHtml {
   const t = getDictionary(locale);
   const inLevel = regions.filter((r) => levelOf(r.kind) === level);
@@ -164,7 +166,7 @@ function regionSelect(
   }
   // No visible label: the first option says what to choose (e.g. "Valitse hyvinvointialue").
   return html`<div class="region-select">
-<select id="region" data-region-select aria-label="${t.region.label}" title="${t.region.label}">
+<select id="${id}" data-region-select aria-label="${t.region.label}" title="${t.region.label}">
 ${choices.map((c) => html`<option value="${c.href}"${c.aliases?.length ? html` data-aliases="${c.aliases.join('|')}"` : ''}${c.selected ? raw(' selected') : ''}${c.placeholder ? raw(' data-placeholder') : ''}>${c.label}</option>\n`)}</select>
 <noscript><ul class="region-links">${choices.map((c) => html`<li><a href="${c.href}">${c.label}</a></li>`)}</ul></noscript>
 </div>`;
@@ -506,4 +508,70 @@ ${shareBox(locale, councilShare(locale, council, title, voteRows.length))}
     banner: scope.kind === 'level' ? coverageBanner(data, scope.level, locale) : councilOnly ? t.seats.notCollected : null,
     pathFor: scope.kind === 'region' ? (l) => regionPath(l, scope.region.slug) : (l) => levelPath(l, scope.level),
   });
+}
+
+const icon = (d: string) =>
+  raw(
+    `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</g></svg>`,
+  );
+const ICONS = {
+  parliament: icon('<path d="M3 9.5 12 4l9 5.5z"/><path d="M5.5 10v7.5M9.8 10v7.5M14.2 10v7.5M18.5 10v7.5M3 20h18"/>'),
+  county: icon('<path d="M9 3.5h6v5.5h5.5v6H15v5.5H9V15H3.5V9H9z"/>'),
+  municipality: icon('<path d="M4 20V10l5-4 5 4v10M14 20v-7h6v7M3 20h18"/><path d="M8 20v-4h2v4"/>'),
+  parties: icon('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'),
+  people: icon(
+    '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.4 2.8-5.2 5.5-5.2s4.9 1.8 5.5 5.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M15.5 14c2.6-.3 4.4 1.3 5 4.3"/>',
+  ),
+  data: icon('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15"/>'),
+  arrow: icon('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+};
+
+/** The tab each level has on the front page, for its address (/#kunnat). */
+const TAB_ID: Record<Level, string> = { parliament: 'eduskunta', county: 'hyvinvointialueet', municipality: 'kunnat' };
+
+/**
+ * The front page's lower half (src/render/landing.ts): a figure of each
+ * level (Eduskunta's hall, the counties' and the municipalities' maps) beside
+ * a switch between them. Under the switch, Eduskunta has a link to its page
+ * and the counties and municipalities a drop-down to theirs
+ * (src/client/landing.ts switches). Below that, apart from the switch, the
+ * links to the parties, the people and the open data. Null with no figures.
+ */
+export function landingExplorer(locale: Locale, data: HomeData): SafeHtml | null {
+  const t = getDictionary(locale);
+  const levels: Level[] = [];
+  if (data.parliament && data.parliament.length > 0) levels.push('parliament');
+  if (data.counties) levels.push('county');
+  if (data.municipalities) levels.push('municipality');
+  if (levels.length === 0) return null;
+  const start = levels.includes('municipality') ? 'municipality' : levels[0]!;
+  const pagesOf = (level: Level) => new Set(data.regions.filter((r) => levelOf(r.kind) === level).map((r) => r.slug));
+  const figure = (level: Level): SafeHtml =>
+    level === 'parliament'
+      ? parliamentFigure(data.parliament!, locale)
+      : level === 'county'
+        ? countyFigure(data.counties!.map, data.counties!.councils, locale, { pages: pagesOf('county') })
+        : municipalityFigure(data.municipalities!.map, data.municipalities!.councils, locale, { pages: pagesOf('municipality') });
+  const pick = (level: Level): SafeHtml =>
+    level === 'parliament'
+      ? html`<a class="explorer-go" href="${levelPath(locale, 'parliament')}">${t.levels.parliament.name}${ICONS.arrow}</a>`
+      : regionSelect(data.regions, level, null, locale, t.levels[level].choose, `region-${TAB_ID[level]}`);
+  const hidden = (level: Level) => (level === start ? '' : raw(' hidden'));
+  const balls = PARTY_ORDER.slice(0, 8).map((slug) => html`<i style="background:${partyColour({ slug })}"></i>`);
+  return html`<section class="explorer" data-explorer>
+<div class="explorer-figures">
+${levels.map((l) => html`<div class="explorer-figure explorer-${l}" data-panel="${TAB_ID[l]}"${hidden(l)}>${figure(l)}</div>
+`)}</div>
+<div class="explorer-side">
+<div class="explorer-tabs" role="tablist" aria-label="${t.landing.levels}">
+${levels.map((l) => html`<button type="button" role="tab" id="tab-${TAB_ID[l]}" aria-selected="${l === start ? 'true' : 'false'}" data-tab="${TAB_ID[l]}">${ICONS[l]}<span>${t.levels[l].name}</span></button>
+`)}</div>
+${levels.map((l) => html`<div class="explorer-pick" role="tabpanel" aria-labelledby="tab-${TAB_ID[l]}" data-panel="${TAB_ID[l]}"${hidden(l)}>${pick(l)}</div>
+`)}</div>
+</section>
+<nav class="explorer-links">
+<a href="${partiesPath(locale)}">${ICONS.parties}<span>${t.nav.parties}</span><span class="party-balls" aria-hidden="true">${balls}</span></a>
+<a href="${peoplePath(locale)}">${ICONS.people}<span>${t.nav.people}</span></a>
+<a href="${aboutPath(locale)}#open-data">${ICONS.data}<span>${t.landing.getData}</span></a>
+</nav>`;
 }

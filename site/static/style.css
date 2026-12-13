@@ -1993,7 +1993,7 @@ main > .hero {
   min-height: 60px;
   padding: 0 18px;
   border: 1px solid var(--control-border);
-  border-radius: 30px;
+  border-radius: 2px;
   background: var(--page);
   color: var(--muted);
   cursor: text;
@@ -2048,18 +2048,18 @@ main > .hero {
 
 /* The bar's dice runs an example search; its placeholder types them out. */
 .search-bar:has(.search-dice) {
-  padding-right: 6px;
+  padding-right: 8px;
 }
 
 .search-dice {
   flex: none;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: 2px;
   background: var(--alt);
   color: var(--link);
   cursor: pointer;
@@ -2099,6 +2099,213 @@ main > .hero {
   outline: 0;
   background: none;
   font-size: 20px;
+}
+
+/*
+ * The front page under the fold (landingExplorer in src/render/home.ts): a
+ * level's figure, straight on the page, beside the switch between the levels
+ * and its link or drop-down; below, apart from the switch, a band of links.
+ * Buttons here are rectangular, like the rest of the page's.
+ */
+.scroll-cue {
+  display: flex;
+  justify-content: center;
+  padding-bottom: 28px;
+  color: var(--muted);
+}
+
+.explorer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px 48px;
+  align-items: center;
+  margin: 24px 0 56px;
+}
+
+.explorer-figure .seat-figure svg {
+  max-height: 640px;
+  margin: 0 auto;
+}
+
+.explorer-figure[hidden],
+.explorer-pick[hidden] {
+  display: none;
+}
+
+.explorer-tabs {
+  display: flex;
+  flex-direction: column;
+}
+
+.explorer-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 19px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.explorer-tabs button svg {
+  flex: none;
+}
+
+.explorer-tabs button:hover {
+  color: var(--text);
+}
+
+.explorer-tabs button[aria-selected='true'] {
+  border-left-color: var(--link);
+  background: var(--alt);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.explorer-tabs button[aria-selected='true'] svg {
+  color: var(--link);
+}
+
+.explorer-pick {
+  margin-top: 22px;
+}
+
+.explorer-pick .region-select,
+.explorer-pick .combo,
+.explorer-pick select,
+.explorer-pick .combo-input {
+  width: 100%;
+  max-width: none;
+}
+
+.explorer-pick .combo-input,
+.explorer-pick select {
+  min-height: 48px;
+  border-radius: 2px;
+  font-size: 18px;
+}
+
+.explorer-go {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  width: 50%;
+  margin: 0 auto;
+  padding: 11px 16px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  background: var(--page);
+  color: var(--link);
+  font-size: 18px;
+  text-decoration: none;
+}
+
+.explorer-go:hover {
+  border-color: var(--link);
+  color: var(--link-hover);
+}
+
+.explorer-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding: 40px 0 56px;
+  background: var(--alt);
+  box-shadow: 0 0 0 100vmax var(--alt);
+  clip-path: inset(0 -100vmax);
+}
+
+.explorer-links a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  background: var(--page);
+  color: var(--text);
+  font-size: 18px;
+  text-decoration: none;
+}
+
+.explorer-links a:hover {
+  border-color: var(--link);
+}
+
+.explorer-links a svg {
+  flex: none;
+  color: var(--link);
+}
+
+.party-balls {
+  display: flex;
+  margin-left: auto;
+}
+
+.party-balls i {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin-left: -5px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--page);
+}
+
+@media (max-width: 720px) {
+  .explorer {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .explorer-figures {
+    order: 2;
+  }
+
+  .explorer-figure .seat-figure svg {
+    max-height: 420px;
+  }
+
+  .explorer-tabs {
+    flex-direction: row;
+  }
+
+  .explorer-tabs button {
+    flex: 1;
+    justify-content: center;
+    padding: 12px 8px;
+    border-left: 0;
+    border-bottom: 3px solid transparent;
+  }
+
+  .explorer-tabs button[aria-selected='true'] {
+    border-bottom-color: var(--link);
+  }
+
+  .explorer-tabs button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .explorer-pick {
+    margin-top: 12px;
+  }
+
+  .explorer-links {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 24px 16px 32px;
+  }
 }
 
 .home-links {

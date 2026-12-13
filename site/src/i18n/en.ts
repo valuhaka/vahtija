@@ -74,6 +74,7 @@ export const en: Dictionary = {
     title: 'How do your representatives vote?',
   },
   landing: {
+    levels: 'Levels',
     example: 'Try a random search',
     peopleImage: 'Parliament’s seats by party',
     getData: 'Get the data',
