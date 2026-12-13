@@ -44,7 +44,7 @@ export function renderSearchPage(locale: Locale, data: SearchData = {}): string 
   const p = t.searchPage;
   const s = t.search;
   const path = searchPath(locale);
-  const parties = orderedParties(data.parties ?? []);
+  const parties = orderedParties(data.parties ?? [], data.mps);
   const regions = data.regions ?? [];
   const years = [...(data.years ?? [])].reverse();
   const select = (name: string, ghost: string, options: SafeHtml) =>

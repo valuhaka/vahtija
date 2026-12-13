@@ -15,7 +15,7 @@ import { peek } from './card-table.ts';
 import { layout, meetingPath, partiesPath, partyPath, personPath, regionPath, voteHref } from './layout.ts';
 import { partyAbbreviationShown, partyName } from './person.ts';
 import { partyShare } from './page-share.ts';
-import { INDEPENDENTS, PARTY_ORDER } from '../party-colours.ts';
+import { INDEPENDENTS } from '../party-colours.ts';
 import { CHOICES, outcomeText, voteLabel } from './vote.ts';
 
 function percentText(share: number | null, locale: Locale): string {
@@ -305,27 +305,16 @@ export function partySection(p: PartyData): PartySection {
 
 const SECTIONS: readonly PartySection[] = ['parliament', 'minor', 'independent'];
 
-/** Left to right as they sit in Eduskunta (party-colours.ts PARTY_ORDER), the rest by seats, then name. */
-function bySeating(a: PartyData, b: PartyData): number {
-  const rank = (p: PartyData) => {
-    const i = PARTY_ORDER.indexOf(p.party.slug);
-    return i < 0 ? PARTY_ORDER.length : i;
-  };
-  const seats = (p: PartyData) => LEVELS.map((l) => seatCount(p, l));
-  const [sa, sb] = [seats(a), seats(b)];
-  return (
-    rank(a) - rank(b) ||
-    sb[0]! - sa[0]! ||
-    sb[1]! - sa[1]! ||
-    sb[2]! - sa[2]! ||
-    partyName(a.party, 'fi').localeCompare(partyName(b.party, 'fi'), 'fi')
-  );
+/** Most kansanedustajat first, then most seats on the county and municipal councils, then by name. */
+function bySeats(a: PartyData, b: PartyData): number {
+  const [sa, sb] = [a, b].map((p) => LEVELS.map((l) => seatCount(p, l))) as [number[], number[]];
+  return sb[0]! - sa[0]! || sb[1]! - sa[1]! || sb[2]! - sa[2]! || partyName(a.party, 'fi').localeCompare(partyName(b.party, 'fi'), 'fi');
 }
 
 export function renderParties(locale: Locale, all: readonly PartyData[], logo: (slug: string) => string | null = () => null): string {
   const t = getDictionary(locale);
   const q = t.party;
-  const sections = SECTIONS.map((key) => ({ key, parties: all.filter((p) => partySection(p) === key).sort(bySeating) })).filter(
+  const sections = SECTIONS.map((key) => ({ key, parties: all.filter((p) => partySection(p) === key).sort(bySeats) })).filter(
     (s) => s.parties.length > 0,
   );
   const past = all.some((p) => LEVELS.every((l) => seatCount(p, l) === 0));

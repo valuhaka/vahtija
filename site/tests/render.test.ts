@@ -15,6 +15,7 @@ import { meetingSeats, renderMeeting } from '../src/render/meeting.ts';
 import { ballotsSection } from '../src/render/vote.ts';
 import { renderVotePage } from '../src/render/vote-page.ts';
 import { notFoundFile, renderNotFound } from '../src/render/not-found.ts';
+import { orderedParties } from '../src/render/search.ts';
 import { INDEPENDENTS_GROUP } from '../src/party-colours.ts';
 import { partySection, renderParties, renderParty } from '../src/render/party.ts';
 import { renderCouncilEmbed, renderPartyEmbed, renderPersonEmbed } from '../src/render/embed.ts';
@@ -961,6 +962,14 @@ describe('representative page', () => {
       assert.doesNotMatch(page, /Cohesion|>Votes<|seat-figure/);
       assert.match(page, /table-sort\.js/);
       assert.match(renderParties('fi', []), /Puolueita ei ole vielä tuotu\./);
+    });
+
+    it('orders lists and menus by kansanedustajat, not by seating', () => {
+      const p = (slug: string): Party => ({ slug, name_fi: slug, name_sv: null, name_en: null, abbreviation_fi: null, abbreviation_sv: null });
+      const all = ['vas', 'sd', 'kok', 'ps', 'zzz'].map(p);
+      assert.deepEqual(orderedParties(all).map((x) => x.slug), ['kok', 'ps', 'sd', 'vas', 'zzz']);
+      const mps = new Map([['sd', 50], ['kok', 40], ['ps', 45], ['vas', 11]]);
+      assert.deepEqual(orderedParties(all, mps).map((x) => x.slug), ['sd', 'ps', 'kok', 'vas', 'zzz']);
     });
 
     it('splits the parties into Eduskunta parties, minor parties and independents', () => {
