@@ -12,7 +12,7 @@
  * written by a model. Rendered by the Worker from the vote shards
  * (src/pages.ts), so it keeps to what a few hundred ballots allow.
  */
-import { LOCALE_TAGS, formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
+import { LOCALE_TAGS, authorityName, formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import type { Choice, MeetingSummary, Region, VoteSummary } from '../db/index.ts';
 import { breaksRanks, type PartyBallot } from '../parties.ts';
 import { PARTY_ORDER, partyColour } from '../party-colours.ts';
@@ -376,7 +376,7 @@ ${THEME_BOOT}
 ${shown === 'ballots' && html`<script type="module" src="/assets/vote-page.js"></script>\n`}</head>
 <body class="embed">
 <article class="embed-card">
-<p class="embed-where">${org !== body ? `${org} · ` : ''}${body} · ${date} · ${dict.meeting.vote} ${vote.seq}</p>
+<p class="embed-where">${authorityName(meeting, locale) ?? (org !== body ? `${org} · ${body}` : body)} · ${date} · ${dict.meeting.vote} ${vote.seq}</p>
 <p class="embed-title"><a href="${page}">${vote.item_title ?? vote.question}</a></p>
 ${(vote.counts.yes !== null || vote.counts.no !== null) && html`<div class="vote-sides">${side('yes')}${side('no')}</div>`}
 <p class="embed-foot"><span>${rest.join(' · ')}</span><a href="${page}">${dict.share.embedLink}</a></p>

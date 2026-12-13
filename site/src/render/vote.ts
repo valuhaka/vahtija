@@ -3,7 +3,7 @@
  * the counts, what yes and no meant, the result, the source quote, how each
  * party voted and the named ballots in a sortable table.
  */
-import { formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
+import { authorityName, formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import type { Choice, Party, VoteSummary } from '../db/index.ts';
 import { breaksRanks, type PartyBallot } from '../parties.ts';
 import { html, raw, type SafeHtml } from './html.ts';
@@ -135,9 +135,12 @@ ${TABLE_CHOICES.map((c) => {
 ${
   place &&
   html`<td class="nowrap meta" data-sort="${v.held_on}"><time datetime="${v.held_on.slice(0, 10)}">${formatDate(v.held_on, locale)}</time></td>
-<td class="meta">${localisedName({ name_fi: v.body_fi, name_sv: v.body_sv }, locale)}${
-    organisation &&
-    html`<span class="vote-org">${localisedName({ name_fi: v.organisation_fi, name_sv: v.organisation_sv }, locale)}</span>`
+<td class="meta">${
+    (organisation && authorityName(v, locale)) ||
+    html`${localisedName({ name_fi: v.body_fi, name_sv: v.body_sv }, locale)}${
+      organisation &&
+      html`<span class="vote-org">${localisedName({ name_fi: v.organisation_fi, name_sv: v.organisation_sv }, locale)}</span>`
+    }`
   }</td>`
 }
 ${

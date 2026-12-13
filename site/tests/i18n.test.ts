@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { LOCALES, dictionaries, formatDate, formatNumber, getDictionary, localisedName } from '../src/i18n/index.ts';
+import { LOCALES, authorityName, dictionaries, formatDate, formatNumber, getDictionary, localisedName } from '../src/i18n/index.ts';
 
 /** Every leaf path of a nested string dictionary, e.g. "votes.yes". */
 function keys(obj: object, prefix = ''): string[] {
@@ -54,5 +54,22 @@ describe('helpers', () => {
   it('formats dates per locale', () => {
     assert.match(formatDate('2025-11-03', 'fi'), /3\.11\.2025/);
     assert.match(formatDate('2025-11-03', 'en'), /3 Nov 2025/);
+  });
+});
+
+describe('authorityName', () => {
+  it('writes a municipal authority in one piece in Finnish', () => {
+    const tampere = { organisation_genitive_fi: 'Tampereen', body_fi: 'Kaupunginvaltuusto' };
+    assert.equal(authorityName(tampere, 'fi'), 'Tampereen kaupunginvaltuusto');
+    assert.equal(authorityName({ organisation_genitive_fi: 'Isonkyrön', body_fi: 'Kunnanhallitus' }, 'fi'), 'Isonkyrön kunnanhallitus');
+    assert.equal(authorityName({ organisation_genitive_fi: 'Helsingin', body_fi: 'HSY:n hallitus' }, 'fi'), 'Helsingin HSY:n hallitus');
+    assert.equal(authorityName({ organisation_genitive_fi: 'Tampereen', body_fi: 'Tampereen kaupunginvaltuusto' }, 'fi'), 'Tampereen kaupunginvaltuusto');
+  });
+
+  it('leaves other languages and organisations without a genitive to the caller', () => {
+    assert.equal(authorityName({ organisation_genitive_fi: 'Tampereen', body_fi: 'Kaupunginvaltuusto' }, 'sv'), null);
+    assert.equal(authorityName({ organisation_genitive_fi: 'Tampereen', body_fi: 'Kaupunginvaltuusto' }, 'en'), null);
+    assert.equal(authorityName({ organisation_genitive_fi: null, body_fi: 'Täysistunto' }, 'fi'), null);
+    assert.equal(authorityName({ body_fi: 'Kaupunginvaltuusto' }, 'fi'), null);
   });
 });
