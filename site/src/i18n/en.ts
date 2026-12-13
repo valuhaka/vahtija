@@ -530,6 +530,8 @@ export const en: Dictionary = {
     municipalityTitle: 'Municipalities by the largest party on the council',
     largest: 'largest',
     largestKey: 'Largest party on the council, number of municipalities',
+    countyMapTitle: 'Wellbeing services counties by the largest party on the council',
+    largestCountyKey: 'Largest party on the council, number of counties',
     municipalCouncil: 'Council',
     municipalCouncilEmpty: 'This municipality’s councillors have not been imported yet.',
     ministers: 'Ministers',

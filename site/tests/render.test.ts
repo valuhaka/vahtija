@@ -512,11 +512,11 @@ describe('levels', () => {
     assert.match(level, /<nav class="region-buttons" aria-label="Valitse hyvinvointialue">/);
     assert.match(level, /<li><a class="region-button" href="\/luvn\/" data-region="luvn" title="Länsi-Uudenmaan hyvinvointialue">Länsi-Uudenmaan<\/a><\/li>\n<li><a class="region-button" href="\/pirha\/"/);
     assert.match(level, /src="\/assets\/county-map\.js"/);
-    // A block that links to its county has the county as its tooltip, not its councillors.
-    assert.match(level, /class="council-frame" data-region="luvn"><title>Länsi-Uudenmaan hyvinvointialue: 1 valtuutettua\. KOK 1<\/title>/);
-    assert.doesNotMatch(level, /<title>Aino Esimerkki/);
-    assert.match(level, /<a href="\/luvn\/" data-region="luvn"><path class="county has-page"/);
-    assert.match(level, /<a href="\/luvn\/" class="council-frame" data-region="luvn">/);
+    // As the municipal map: each county in its largest party's colour, no council blocks over it.
+    assert.match(level, /<a href="\/luvn\/" data-region="luvn"><path class="county has-page" d="[^"]+" style="fill:#006288"><title>Länsi-Uudenmaan hyvinvointialue: suurin KOK 1\/1<\/title>/);
+    assert.match(level, /<path class="county no-data has-page"/);
+    assert.match(level, /<ul class="seat-legend" aria-label="Suurin puolue valtuustossa, alueiden määrä">/);
+    assert.doesNotMatch(level, /council-frame|<title>Aino Esimerkki/);
     // A county with no page is drawn but not linked.
     assert.doesNotMatch(level, /href="\/kainuu\/"/);
     assert.doesNotMatch(level, /<table|id="votes"|id="meetings"/);

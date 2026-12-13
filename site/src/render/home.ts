@@ -368,7 +368,7 @@ ${sorted.map((r) => html`<li><a class="region-button" href="${regionPath(locale,
 </nav>`;
 }
 
-/** The Hyvinvointialueet page with the map: its heading, the drop-down, and the map of the councils. */
+/** The Hyvinvointialueet page with the map: its heading, the county buttons, the colour key, and the map coloured by party. */
 function renderCountyMapPage(locale: Locale, data: HomeData): string {
   const t = getDictionary(locale);
   const { map, councils } = data.counties!;
@@ -378,10 +378,15 @@ function renderCountyMapPage(locale: Locale, data: HomeData): string {
   const body = html`<section class="county-map-head" aria-labelledby="hero-heading">
 <div class="page-head-text">
 <h1 id="hero-heading">${title}</h1>
-${regions.length > 0 ? regionButtons(regions, locale, t.levels.county.choose) : html`<p class="notice">${t.levels.empty}</p>`}
+${
+  regions.length > 0
+    ? html`${regionButtons(regions, locale, t.levels.county.choose)}
+${largestLegend(councils, locale, t.seats.largestCountyKey)}`
+    : html`<p class="notice">${t.levels.empty}</p>`
+}
 </div>
 <div class="county-map-page">
-${countyFigure(map, councils, locale, { pages })}
+${countyFigure(map, councils, locale, { blocks: false, pages })}
 </div>
 </section>`;
   return layout({
@@ -552,7 +557,7 @@ export function landingExplorer(locale: Locale, data: HomeData): SafeHtml | null
     level === 'parliament'
       ? parliamentFigure(data.parliament!, locale)
       : level === 'county'
-        ? countyFigure(data.counties!.map, data.counties!.councils, locale, { pages: pagesOf('county') })
+        ? countyFigure(data.counties!.map, data.counties!.councils, locale, { blocks: false, pages: pagesOf('county') })
         : municipalityFigure(data.municipalities!.map, data.municipalities!.councils, locale, { pages: pagesOf('municipality') });
   const pick = (level: Level): SafeHtml =>
     level === 'parliament'

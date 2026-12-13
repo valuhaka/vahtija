@@ -529,6 +529,8 @@ export const sv: Dictionary = {
     municipalityTitle: 'Kommunerna efter största parti i fullmäktige',
     largest: 'största',
     largestKey: 'Största parti i fullmäktige, antal kommuner',
+    countyMapTitle: 'Välfärdsområdena efter största parti i fullmäktige',
+    largestCountyKey: 'Största parti i fullmäktige, antal områden',
     municipalCouncil: 'Fullmäktige',
     municipalCouncilEmpty: 'Ledamöterna i den här kommunens fullmäktige har inte importerats ännu.',
     ministers: 'Ministrarna',

@@ -118,11 +118,13 @@ export interface CountyFigureOptions {
 }
 
 /**
- * Finland's wellbeing services counties, each council's councillors as a
- * block of squares over its county. `councils` is keyed by organisation
- * slug; counties with no councillors yet are drawn grey and get no block.
- * A county with a page links to it from anywhere on it: its area, its block
- * and the block's squares.
+ * Finland's wellbeing services counties. With blocks (the Parties page),
+ * each council's councillors as a block of squares over its county, the
+ * counties in one map colour. Without, as the municipal map is drawn: each
+ * county coloured by the largest party on its council. `councils` is keyed
+ * by organisation slug; counties with no councillors yet are left white and
+ * get no block. A county with a page links to it from anywhere on it: its
+ * area, its block and the block's squares.
  */
 export function countyFigure(
   map: CountyMapFile,
@@ -146,13 +148,19 @@ export function countyFigure(
     const name = localisedName({ name_fi: r.name_fi, name_sv: r.name_sv }, locale);
     const cls = [
       'county',
-      has || (!drawBlocks && hasPage(r.slug)) ? '' : r.slug ? 'no-data' : 'outside',
+      has ? '' : r.slug ? 'no-data' : 'outside',
       r.slug !== null && r.slug === selected ? 'selected' : '',
       hasPage(r.slug) ? 'has-page' : '',
     ]
       .filter(Boolean)
       .join(' ');
-    const shape = html`<path class="${cls}" d="${r.path}"><title>${name}</title></path>`;
+    const seats = !drawBlocks && r.slug ? (councils.get(r.slug) ?? []) : [];
+    const top = largestParty(seats);
+    const tip = top
+      ? `${name}: ${t.largest} ${partyLabel(top.party, locale)} ${formatNumber(top.seats, locale)}/${formatNumber(seats.length, locale)}`
+      : name;
+    const fill = top ? html` style="fill:${partyColour(top.party)}"` : html``;
+    const shape = html`<path class="${cls}" d="${r.path}"${fill}><title>${tip}</title></path>`;
     return hasPage(r.slug) ? html`<a href="${regionPath(locale, r.slug)}" data-region="${r.slug}">${shape}</a>` : shape;
   });
   const blocks = placed.map((b) => {
@@ -188,7 +196,7 @@ ${linksCounty ? html`<a href="${regionPath(locale, b.slug)}" class="council-fram
   });
   return html`<figure class="seat-figure counties${drawBlocks ? '' : ' plain'}">
 <svg viewBox="0 0 ${map.width} ${map.height}" role="img" aria-labelledby="county-title">
-<title id="county-title">${t.countyTitle}</title>
+<title id="county-title">${drawBlocks ? t.countyTitle : t.countyMapTitle}</title>
 <g class="map">${shapes}</g>
 ${blocks}
 </svg>
@@ -281,9 +289,9 @@ export function municipalityFigure(
 
 /**
  * The map's colour key: each party that is the largest on some council,
- * with in how many municipalities.
+ * with on how many councils; `label` says what they are (municipalities by default).
  */
-export function largestLegend(councils: ReadonlyMap<string, readonly FigureSeat[]>, locale: Locale): SafeHtml {
+export function largestLegend(councils: ReadonlyMap<string, readonly FigureSeat[]>, locale: Locale, label?: string): SafeHtml {
   const t = getDictionary(locale).seats;
   const counts = new Map<string, { party: Party | null; n: number }>();
   for (const seats of councils.values()) {
@@ -295,7 +303,7 @@ export function largestLegend(councils: ReadonlyMap<string, readonly FigureSeat[
     else counts.set(key, { party: top.party, n: 1 });
   }
   const rows = [...counts.values()].sort((a, b) => b.n - a.n);
-  return html`<ul class="seat-legend" aria-label="${t.largestKey}">
+  return html`<ul class="seat-legend" aria-label="${label ?? t.largestKey}">
 ${rows.map(
   ({ party, n }) => html`<li><span class="swatch" style="background:${partyColour(party)}"></span>${
     party ? html`<a href="${partyPath(locale, party.slug)}" title="${partyName(party, locale)}">${partyLabel(party, locale)}</a>` : partyLabel(party, locale, t.localLists)

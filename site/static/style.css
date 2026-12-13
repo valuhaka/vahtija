@@ -3102,6 +3102,11 @@ h2 .count {
 .seat-figure a:focus-visible .county.has-page { fill: var(--map-hover); }
 .seat-figure .county.selected,
 .seat-figure a:hover .county.selected { fill: var(--map-hover); stroke: var(--text); stroke-width: 1.2; }
+/* Without the blocks, the counties are coloured by party as the municipalities are: pointing at one outlines it. */
+.seat-figure.counties.plain a:hover .county.has-page,
+.seat-figure.counties.plain a:focus-visible .county.has-page,
+.seat-figure.counties.plain a.hover .county.has-page { stroke: var(--text); stroke-width: 1.2; }
+.seat-figure.counties.plain .county.no-data { stroke: var(--rule-strong); }
 /* --- Hyvinvointialueet: the map alone, then a county's map and council --- */
 /* The Hyvinvointialueet page: heading and drop-down on the left, the map top right, sized to fit the window. */
 .county-map-head {
@@ -3110,6 +3115,7 @@ h2 .count {
   gap: 24px 48px;
   align-items: start;
 }
+.county-map-head .region-buttons + .seat-legend { margin-top: 16px; }
 .region-buttons ul {
   list-style: none;
   margin: 8px 0 0;

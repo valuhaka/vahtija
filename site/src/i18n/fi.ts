@@ -533,6 +533,8 @@ export const fi = {
     municipalityTitle: 'Kunnat suurimman valtuustopuolueen mukaan',
     largest: 'suurin',
     largestKey: 'Suurin puolue valtuustossa, kuntien määrä',
+    countyMapTitle: 'Hyvinvointialueet suurimman valtuustopuolueen mukaan',
+    largestCountyKey: 'Suurin puolue valtuustossa, alueiden määrä',
     municipalCouncil: 'Valtuusto',
     municipalCouncilEmpty: 'Tämän kunnan valtuutettuja ei ole vielä tuotu.',
     ministers: 'Ministerit',
