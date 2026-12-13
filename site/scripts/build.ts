@@ -11,7 +11,7 @@
  * database cannot be reached or has no meetings, so a broken connection is
  * never published over the live site.
  */
-import { checkHeadcounts } from '../src/headcount.ts';
+import { checkHeadcounts, COUNTY_TERM_START, type CouncilSize, headcountReport, MUNICIPAL_TERM_START } from '../src/headcount.ts';
 import { robotsTxt, sitemapFiles, type PagePath } from '../src/sitemap.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
@@ -299,10 +299,14 @@ export async function build(): Promise<void> {
   };
   // Council votes whose counts do not add up to the council's seats are marked to be checked.
   const municipalCouncils = councilSeats(data.people, book, 'municipality');
-  const councilSize = new Map<string, number>();
-  for (const councils of [figures.councils, municipalCouncils]) for (const [slug, seats] of councils) councilSize.set(slug, seats.length);
+  const councilSize = new Map<string, CouncilSize>();
+  for (const [slug, seats] of figures.councils) councilSize.set(slug, { seats: seats.length, since: COUNTY_TERM_START });
+  for (const [slug, seats] of municipalCouncils) councilSize.set(slug, { seats: seats.length, since: MUNICIPAL_TERM_START });
   const headcountMarked = checkHeadcounts(data.votes, councilSize);
-  if (headcountMarked > 0) console.log(`[vahti] ${headcountMarked} council votes do not add up to the council's seats: marked to check`);
+  if (headcountMarked.length > 0) {
+    console.log(`[vahti] ${headcountMarked.length} council votes do not add up to the council's seats: marked to check`);
+    console.log(`[vahti]   ${headcountReport(headcountMarked).join('; ')}`);
+  }
   const home: HomeData = {
     ...data,
     interest,
