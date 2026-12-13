@@ -58,6 +58,8 @@
   --map: var(--link);
   --map-hover: var(--link-hover);
   --container: 960px;
+  /* The header's height (.site-header: 40px logo, 12px padding, 1px rule), for the front page's first screen. */
+  --header-height: 65px;
   --gutter: 24px;
   color-scheme: light;
 }
@@ -197,7 +199,7 @@ a:hover {
 }
 
 /*
- * Header: the bulldog and the name on the left; "About", the language menu and
+ * Header: the manatee and the name on the left; "About", the language menu and
  * the day / night toggle on the right, the same on every screen. The front
  * page cards and the breadcrumbs lead to the levels, representatives and
  * parties.
@@ -521,6 +523,8 @@ main:has(> .home-head) {
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
+  gap: 0;
   justify-content: center;
   margin-top: 0;
   padding-top: 48px;
@@ -1082,6 +1086,20 @@ main > .about-layout {
   white-space: nowrap;
 }
 
+/* A representative with no votes: the empty table, a little taller than a row, unfolded. */
+table.votes-empty tbody td {
+  height: 180px;
+  padding: 24px var(--cell-pad, 12px);
+  text-align: center;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--rule);
+  color: var(--muted);
+}
+
+table.votes-empty tbody tr:hover {
+  background: none;
+}
+
 .badge {
   margin-left: 8px;
   color: var(--warn);
@@ -1093,8 +1111,9 @@ main > .about-layout {
  * Votes and meetings on the level and region pages: each table shows its
  * top and fades out, with a button under it for the rest (src/client/peek.ts).
  */
-.peek.is-folded {
-  max-height: calc(420px + var(--peek-extra, 0px));
+.peek.is-folded,
+.js .peek:not(.peek-ready) {
+  max-height: var(--peek-height, calc(420px + var(--peek-extra, 0px)));
   overflow: hidden;
   -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
   mask-image: linear-gradient(to bottom, #000 60%, transparent);
@@ -1121,11 +1140,6 @@ main > .about-layout {
 .peek-toggle:hover {
   border-color: var(--link);
   color: var(--link-hover);
-}
-
-/* Rows past the folded view or the card's page (src/client/peek.ts). */
-tr.off-page {
-  display: none;
 }
 
 /*
@@ -1273,6 +1287,43 @@ html.card-open {
   border-color: var(--rule-strong);
   color: var(--text);
   font-weight: 500;
+}
+
+.search-pager {
+  padding: 10px 0 12px;
+}
+
+.search-pager[hidden] {
+  display: none;
+}
+
+/* Under the front page's search bar: every vote on the search page. */
+/* Under the front page's search bar: a quiet link to every vote, its arrow nudging on hover. */
+.show-all-votes {
+  display: flex;
+  width: max-content;
+  align-items: center;
+  gap: 8px;
+  margin: 18px auto 0;
+  padding: 6px 4px;
+  color: var(--muted);
+  font-size: 16px;
+  text-decoration: none;
+}
+
+.show-all-votes svg {
+  flex: none;
+  color: var(--link);
+  transition: transform 0.15s;
+}
+
+.show-all-votes:hover {
+  color: var(--link);
+  text-decoration: none;
+}
+
+.show-all-votes:hover svg {
+  transform: translateX(3px);
 }
 
 main > section + section#meetings {
@@ -1432,8 +1483,8 @@ td:last-child {
   padding-right: var(--cell-pad);
 }
 
-/* Every other shown row shaded, counting past rows a filter or a page hides. */
-tbody tr:nth-child(even of :not([hidden], .off-page)) {
+/* Every other shown row shaded, counting past rows a filter hides. */
+tbody tr:nth-child(even of :not([hidden])) {
   background: var(--stripe);
 }
 
@@ -1844,6 +1895,28 @@ main > .hero {
   color: var(--muted);
 }
 
+/* The official website of a region or party, under its name (src/render/content-page.ts, homepageLink). */
+.homepage {
+  margin: 0 0 4px;
+}
+.homepage a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--link);
+  text-decoration: none;
+}
+.homepage a:hover,
+.homepage a:focus-visible {
+  color: var(--link-hover);
+  text-decoration: underline;
+}
+.homepage svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
 .hero-figures {
   flex-basis: 100%;
   display: flex;
@@ -1944,7 +2017,7 @@ main > .hero {
   min-height: 60px;
   padding: 0 18px;
   border: 1px solid var(--control-border);
-  border-radius: 30px;
+  border-radius: 2px;
   background: var(--page);
   color: var(--muted);
   cursor: text;
@@ -1959,6 +2032,88 @@ main > .hero {
   flex: none;
 }
 
+/* The mascot asks the front page's question in a speech bubble. */
+.home-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  margin-bottom: 30px;
+}
+
+.home-mascot {
+  flex: none;
+  width: 96px;
+  height: 96px;
+}
+
+.home-head h1.home-bubble {
+  position: relative;
+  margin: 0;
+  padding: 18px 26px;
+  border-radius: 22px;
+  background: var(--alt);
+  font-size: clamp(26px, 4.4vw, 46px);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+
+.home-bubble::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -14px;
+  margin-top: -10px;
+  border: 10px solid transparent;
+  border-right: 14px solid var(--alt);
+  border-left: 0;
+}
+
+/* The bar's dice runs an example search; its placeholder types them out. */
+.search-bar:has(.search-dice) {
+  padding-right: 8px;
+}
+
+.search-dice {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--alt);
+  color: var(--link);
+  cursor: pointer;
+}
+
+.search-dice:hover {
+  color: var(--link-hover);
+}
+
+.search-dice:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.search-dice.rolling svg {
+  animation: dice-roll 0.4s ease-out;
+}
+
+@keyframes dice-roll {
+  from {
+    transform: rotate(-180deg) scale(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-dice.rolling svg {
+    animation: none;
+  }
+}
+
 .search-bar input[type='search'] {
   flex: 1 1 auto;
   min-width: 0;
@@ -1968,6 +2123,254 @@ main > .hero {
   outline: 0;
   background: none;
   font-size: 20px;
+}
+
+/*
+ * The front page under the fold (landingExplorer in src/render/home.ts): a
+ * level's figure, straight on the page, beside the switch between the levels
+ * and its link or drop-down; below, apart from the switch, a band of links.
+ * Buttons here are rectangular, like the rest of the page's.
+ */
+/* The first screen: the question and the search centred, the arrow at its foot, the rest below the fold. */
+.home-head.home-screen {
+  position: relative;
+  min-height: calc(100svh - var(--header-height));
+  margin-top: 0;
+  padding-top: 32px;
+  padding-bottom: 88px;
+}
+
+.scroll-cue {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 40px;
+  margin-left: -24px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.scroll-cue:hover {
+  background: var(--alt);
+  color: var(--text);
+}
+
+.scroll-cue:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.explorer {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 24px 48px;
+  align-items: center;
+  margin: 24px auto 56px;
+}
+
+.explorer-figure .seat-figure svg {
+  max-height: 640px;
+  margin: 0 auto;
+}
+
+.explorer-figure[hidden],
+.explorer-pick[hidden] {
+  display: none;
+}
+
+.explorer-tabs {
+  display: flex;
+  flex-direction: column;
+}
+
+.explorer-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 19px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.explorer-tabs button svg {
+  flex: none;
+}
+
+.explorer-tabs button:hover {
+  color: var(--text);
+}
+
+.explorer-tabs button[aria-selected='true'] {
+  border-left-color: var(--link);
+  background: var(--alt);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.explorer-tabs button[aria-selected='true'] svg {
+  color: var(--link);
+}
+
+.explorer-pick {
+  margin-top: 22px;
+}
+
+.explorer-pick .region-select,
+.explorer-pick .combo,
+.explorer-pick select,
+.explorer-pick .combo-input {
+  width: 100%;
+  max-width: none;
+}
+
+.explorer-pick .combo-input,
+.explorer-pick select {
+  min-height: 48px;
+  border-radius: 2px;
+  font-size: 18px;
+}
+
+.explorer-note {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.explorer-go {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  width: 50%;
+  margin: 0 auto;
+  padding: 11px 16px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  background: var(--page);
+  color: var(--link);
+  font-size: 18px;
+  text-decoration: none;
+}
+
+.explorer-go:hover {
+  border-color: var(--link);
+  color: var(--link-hover);
+}
+
+.explorer-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding: 40px 0 56px;
+  background: var(--alt);
+  box-shadow: 0 0 0 100vmax var(--alt);
+  clip-path: inset(0 -100vmax);
+}
+
+.explorer-links a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  background: var(--page);
+  color: var(--text);
+  font-size: 18px;
+  text-decoration: none;
+}
+
+.explorer-links a:hover {
+  border-color: var(--link);
+}
+
+.explorer-links a svg {
+  flex: none;
+  color: var(--link);
+}
+
+.party-balls {
+  display: flex;
+  margin-left: auto;
+}
+
+.party-balls i {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin-left: -5px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--page);
+}
+
+@media (max-width: 720px) {
+  .explorer {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .explorer-figures {
+    order: 2;
+  }
+
+  .home-head.home-screen {
+    margin-top: 0;
+    padding-top: 16px;
+    padding-bottom: 80px;
+  }
+
+  .explorer-figure .seat-figure svg {
+    max-height: 420px;
+  }
+
+  .explorer-tabs {
+    flex-direction: row;
+  }
+
+  .explorer-tabs button {
+    flex: 1;
+    justify-content: center;
+    padding: 12px 8px;
+    border-left: 0;
+    border-bottom: 3px solid transparent;
+  }
+
+  .explorer-tabs button[aria-selected='true'] {
+    border-bottom-color: var(--link);
+  }
+
+  .explorer-tabs button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .explorer-pick {
+    margin-top: 12px;
+  }
+
+  .explorer-links {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 24px 16px 32px;
+  }
 }
 
 .home-links {
@@ -2006,13 +2409,6 @@ main > .hero {
   flex-direction: column;
 }
 
-/* Before a search: as tall as the query box, helper bar and history, its top where the bar was. */
-.search-card.compact {
-  height: fit-content;
-  max-height: calc(100dvh - 48px);
-  margin-top: var(--search-top, 18vh);
-}
-
 .search-card::backdrop {
   background: rgb(20 22 24 / 0.55);
 }
@@ -2023,14 +2419,6 @@ main > .hero {
   gap: 10px;
   padding: 16px 16px 14px 20px;
   border-bottom: 1px solid var(--rule);
-}
-
-.search-card.compact .search-card-head:has(+ .search-card-body > [data-search-history][hidden]) {
-  border-bottom: 0;
-}
-
-.search-card.compact .search-card-body:not(:has(> :not([hidden]))) {
-  display: none;
 }
 
 .search-row {
@@ -2199,8 +2587,7 @@ main > .hero {
 }
 
 @media (max-width: 720px) {
-  .search-card,
-  .search-card.compact {
+  .search-card {
     width: 100vw;
     height: 100dvh;
     max-height: none;
@@ -2312,6 +2699,12 @@ details.more section {
 
 .site-version {
   font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.site-version:hover {
+  text-decoration: underline;
 }
 
 .repo-link {
@@ -2356,6 +2749,20 @@ details.more section {
 
   .home-head {
     padding-top: 24px;
+  }
+
+  .home-cta {
+    gap: 14px;
+  }
+
+  .home-mascot {
+    width: 64px;
+    height: 64px;
+  }
+
+  .home-head h1.home-bubble {
+    padding: 14px 18px;
+    font-size: 26px;
   }
 
   main > section,
@@ -2407,8 +2814,7 @@ details.more section {
     padding: 10px var(--cell-pad);
   }
 
-  table.stack tbody tr[hidden],
-  table.stack tbody tr.off-page {
+  table.stack tbody tr[hidden] {
     display: none;
   }
 
@@ -2445,6 +2851,13 @@ details.more section {
 
   table.stack tr.empty {
     display: block;
+  }
+
+  table.stack.votes-empty tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 160px;
   }
 
   /* Level and region pages: name / Jaa Ei Poissa Tyhjä, Kiinnostavuus / date, body */
@@ -2638,9 +3051,35 @@ h2 .count {
 .parties-tables { grid-area: tables; min-width: 0; }
 .parties-tables { max-width: 600px; }
 .parties-table thead th { white-space: normal; }
+/* Parties with no seats now: hidden until the box above the table is ticked. */
+.parties-tables .parties-table tr.past { display: none; }
+.parties-tables:has(.past-toggle:checked) .parties-table tr.past { display: table-row; }
+.past-filter { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
 /* The party name wraps, so the three seat counts stay in view on a phone. */
 .parties-table td.party-name { white-space: normal; }
 .seat-figures { margin-bottom: 32px; }
+.seat-history { margin: 0 0 32px; }
+.seat-history-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.seat-history-head h2 { margin: 0 0 8px; }
+.seat-history-head label { font-size: 0.9rem; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); cursor: pointer; }
+.seat-history svg { display: block; width: 100%; height: auto; overflow: visible; direction: ltr; }
+/* On a phone the plot keeps a readable size and scrolls sideways, opening at the latest election (rtl). */
+.seat-history-plot { overflow-x: auto; direction: rtl; }
+@media (max-width: 640px) { .seat-history svg { min-width: 600px; } }
+.seat-history .grid { stroke: var(--rule); stroke-width: 1; }
+.seat-history .axis { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.seat-history .seat-line polyline { fill: none; stroke: var(--party); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.seat-history .seat-line:hover polyline { stroke-width: 3; }
+.seat-history .seat-label { fill: var(--text); font-size: 12px; font-weight: 600; }
+.seat-history .seat-leader { fill: none; stroke: var(--party); stroke-width: 1; opacity: 0.7; }
+.seat-history .seat-label-dot { fill: var(--party); stroke: var(--page); stroke-width: 1; }
+.seat-history .seat-label-n { font-variant-numeric: tabular-nums; font-weight: 400; fill: var(--muted); }
+/* Former parties: hidden until the box above the plot is ticked. */
+.seat-history .past { display: none; }
+.seat-history:has(.past-toggle:checked) g.past { display: inline; }
+.seat-history:has(.past-toggle:checked) ul.past { display: flex; }
+.seat-history ul.past { flex-wrap: wrap; gap: 2px 14px; list-style: none; padding: 0; margin: 8px 0 0; font-size: 0.85rem; }
+.seat-history ul.past .swatch { margin-right: 4px; vertical-align: baseline; }
 .seat-figures h2 { margin-top: 0; }
 .seat-sources { font-size: 0.85rem; }
 .seat-figure { margin: 0; }
@@ -2649,26 +3088,31 @@ h2 .count {
 .seat-figure .seat { stroke: var(--page); stroke-width: 0.8; }
 .seat-figure .seat.empty { fill: none; stroke: var(--rule-strong); }
 .seat-figure a:hover .seat,
-.seat-figure a:focus .seat { stroke: var(--text); stroke-width: 1.6; }
+.seat-figure a:focus-visible .seat { stroke: var(--text); stroke-width: 1.6; }
 /* The county map in the link blue (a light grey by night); the county pointed at or shown stands out. */
 .seat-figure .county { fill: var(--map); stroke: var(--page); stroke-width: 0.6; }
 .seat-figure .county.no-data { fill: none; }
 .seat-figure .county.outside { fill: none; stroke: var(--rule-strong); stroke-dasharray: 2 2; }
 .seat-figure .block-bg { fill: var(--page); stroke: var(--rule-strong); stroke-width: 0.6; }
 .seat-figure .council-frame:hover .block-bg,
-.seat-figure .council-frame:focus .block-bg { stroke: var(--text); stroke-width: 1.2; }
+.seat-figure .council-frame:focus-visible .block-bg { stroke: var(--text); stroke-width: 1.2; }
 .seat-figure .council rect:not(.block-bg) { stroke: var(--page); stroke-width: 0.4; }
 .seat-figure .leader { stroke: var(--muted); stroke-width: 0.7; }
 .seat-figure .leader-dot { fill: var(--muted); }
 /* The Parties page's hall links to the Eduskunta page as a whole. */
 .seat-figure.hall.linked a { display: block; }
 .seat-figure.hall.linked a:hover .seat,
-.seat-figure.hall.linked a:focus .seat { stroke: var(--page); stroke-width: 0.8; opacity: 0.85; }
+.seat-figure.hall.linked a:focus-visible .seat { stroke: var(--page); stroke-width: 0.8; opacity: 0.85; }
 /* A county with a page links to it from its area and its block. */
 .seat-figure a:hover .county.has-page,
-.seat-figure a:focus .county.has-page { fill: var(--map-hover); }
+.seat-figure a:focus-visible .county.has-page { fill: var(--map-hover); }
 .seat-figure .county.selected,
 .seat-figure a:hover .county.selected { fill: var(--map-hover); stroke: var(--text); stroke-width: 1.2; }
+/* Without the blocks, the counties are coloured by party as the municipalities are: pointing at one outlines it. */
+.seat-figure.counties.plain a:hover .county.has-page,
+.seat-figure.counties.plain a:focus-visible .county.has-page,
+.seat-figure.counties.plain a.hover .county.has-page { stroke: var(--text); stroke-width: 1.2; }
+.seat-figure.counties.plain .county.no-data { stroke: var(--rule-strong); }
 /* --- Hyvinvointialueet: the map alone, then a county's map and council --- */
 /* The Hyvinvointialueet page: heading and drop-down on the left, the map top right, sized to fit the window. */
 .county-map-head {
@@ -2677,6 +3121,7 @@ h2 .count {
   gap: 24px 48px;
   align-items: start;
 }
+.county-map-head .region-buttons + .seat-legend { margin-top: 16px; }
 .region-buttons ul {
   list-style: none;
   margin: 8px 0 0;
@@ -2705,10 +3150,19 @@ h2 .count {
 /* The county a button points at, picked out on the map. */
 .seat-figure a.hover .county.has-page { fill: var(--map-hover); stroke: var(--page); }
 .seat-figure a.council-frame.hover .block-bg { stroke: var(--link); stroke-width: 1.6; }
-.county-map-head .seat-figure.counties svg {
+/*
+ * The map's height is what the window has left under its top, less 24px, so
+ * all of Finland is in view on a desktop. --map-top is the map's top on the
+ * page, set by src/client/county-map.ts; before it runs (or without it) the
+ * header, the section's margin and, when shown, the data banner are guessed.
+ */
+.county-map-head { --map-top: 113px; }
+body:has(.data-banner:not([hidden])) .county-map-head { --map-top: 157px; }
+.county-map-head .seat-figure.counties svg,
+.county-map-head .seat-figure.municipalities svg {
   width: auto;
   max-width: 100%;
-  height: min(calc(100vh - 140px), 820px);
+  height: clamp(360px, calc(100dvh - var(--map-top) - 24px), 820px);
   margin: 0 0 0 auto;
 }
 @media (max-width: 720px) {
@@ -2724,16 +3178,10 @@ h2 .count {
 .seat-figure .municipality.context { opacity: 0.35; }
 .seat-figure .municipality.selected { stroke: var(--text); stroke-width: 1.6; }
 .seat-figure a:hover .municipality,
-.seat-figure a:focus .municipality,
+.seat-figure a:focus-visible .municipality,
 .seat-figure a.hover .municipality { stroke: var(--text); stroke-width: 1; opacity: 1; }
 .seat-figure.zoomed a:hover .municipality,
-.seat-figure.zoomed a:focus .municipality { stroke-width: 1.6; }
-.county-map-head .seat-figure.municipalities svg {
-  width: auto;
-  max-width: 100%;
-  height: min(calc(100vh - 140px), 820px);
-  margin: 0 0 0 auto;
-}
+.seat-figure.zoomed a:focus-visible .municipality { stroke-width: 1.6; }
 .municipality-map-head .region-select { margin-bottom: 8px; }
 .municipality-map-head .seat-legend { margin-bottom: 12px; }
 .small { font-size: 0.85rem; }
@@ -2761,7 +3209,7 @@ h2 .count {
 .seat-legend .swatch.board { background: none; box-shadow: inset 0 0 0 2px var(--text); }
 .board-also { margin: 8px 0 0; }
 .seat-figure.council-seats a:hover .seat,
-.seat-figure.council-seats a:focus .seat { stroke: var(--text); stroke-width: 2; }
+.seat-figure.council-seats a:focus-visible .seat { stroke: var(--text); stroke-width: 2; }
 @media (max-width: 640px) {
   .county-overview { grid-template-columns: minmax(0, 1fr); }
   .county-overview .county-map { max-width: 220px; }
@@ -2967,6 +3415,14 @@ html.night-mode {
 }
 .side-n strong {
   font-weight: 600;
+}
+.seat-block > a {
+  display: block;
+  line-height: 0;
+}
+.seat-block > a:hover i {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
 }
 .seat-squares i,
 .seat-legend i {
@@ -3352,6 +3808,46 @@ dfn.term:focus {
   box-sizing: border-box;
   width: 100%;
 }
+/* How the link shows when shared: the preview picture, the site and the name. */
+.share-preview {
+  display: grid;
+  grid-template-columns: 168px 1fr;
+  align-items: center;
+  margin: 0 0 16px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  overflow: hidden;
+  color: var(--text);
+  text-decoration: none;
+}
+.share-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 630;
+  object-fit: cover;
+  border-right: 1px solid var(--rule);
+}
+.share-preview-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 14px;
+}
+.share-preview-host {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.share-preview b {
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
 .share-native {
   justify-content: center;
   width: 100%;
@@ -3451,6 +3947,36 @@ dfn.term:focus {
   }
 }
 
+/* A search's embed page (src/render/search-embed.ts): the card fills the iframe, the results scroll inside it. */
+html:has(body.embed .search-embed),
+body.embed:has(.search-embed) {
+  height: 100%;
+}
+.embed-card.search-embed {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.search-embed [data-search-page] {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.search-embed .search-table {
+  overflow-x: visible;
+}
+.search-embed .vote-table {
+  font-size: 0.875rem;
+}
+.search-embed .vote-table th {
+  position: sticky;
+  top: 0;
+  background: var(--page);
+}
+.search-embed .peek-toggle {
+  margin-top: 8px;
+}
 /* A vote's embed page (src/render/vote-page.ts renderVoteEmbed), in another site's iframe. */
 body.embed {
   margin: 0;
@@ -3714,8 +4240,7 @@ main.content-page > :first-child {
   gap: 2px 12px;
   padding: 10px var(--cell-pad);
 }
-.content-side tbody tr[hidden],
-.content-side tbody tr.off-page {
+.content-side tbody tr[hidden] {
   display: none;
 }
 .content-side tbody tr::before {
@@ -4136,7 +4661,7 @@ main > .person-hero {
   align-content: start;
   gap: 16px;
 }
-.hero-side .contact { justify-self: stretch; }
+.hero-side .contact, .hero-side .person-ids { justify-self: stretch; }
 .person-party-logo { display: block; line-height: 0; }
 .person-party-logo img {
   width: 72px;
@@ -4154,3 +4679,246 @@ main > .person-hero {
   .person-party-logo img { width: 44px; height: 44px; }
   .person-hero:has(.person-party-logo) .hero-text { padding-right: 52px; }
 }
+
+/* A person's ids, folded under their contact details. */
+.person-ids > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  list-style: none;
+}
+
+.person-ids > summary::-webkit-details-marker {
+  display: none;
+}
+
+.person-ids > summary svg {
+  transition: transform 0.15s;
+}
+
+.person-ids[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+.person-ids > .contact {
+  margin-top: 4px;
+}
+
+/*
+ * A meeting page (src/render/meeting.ts): one table of the agenda items,
+ * striped like the site's other tables, each item a bold subtitle row with
+ * its votes under it on a rail, sorted by § first.
+ */
+.meeting-page .vote-head {
+  margin-bottom: 24px;
+}
+.meeting-table tr.item-row th {
+  font-weight: 500;
+  text-align: left;
+  white-space: normal;
+}
+.meeting-table tr.item-row .vote-org {
+  font-weight: 300;
+}
+.meeting-table tr.item-row .candidate {
+  font-size: 15px;
+  font-weight: 300;
+  white-space: nowrap;
+}
+.meeting-table .idx {
+  width: 4.5em;
+  white-space: nowrap;
+}
+.meeting-table tr.vote-row .idx {
+  color: var(--muted);
+}
+.meeting-table tr.vote-row td.vote-name > a {
+  font-weight: 500;
+}
+.meeting-table tr.vote-row td.vote-name {
+  padding-left: 22px;
+  box-shadow: inset 4px 0 0 var(--rule-strong);
+}
+
+@media (max-width: 720px) {
+  /* § and title on one line; a vote's number, then its name, then the counts. */
+  .meeting-table tbody tr.item-row {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+  }
+  .meeting-table tr.item-row .idx {
+    width: auto;
+    flex: none;
+  }
+  .meeting-table tbody tr.vote-row {
+    grid-template-columns: 3.2em repeat(4, max-content) 1fr;
+  }
+  .meeting-table tr.vote-row .idx {
+    grid-row: 1;
+    grid-column: 1;
+    width: auto;
+  }
+  .meeting-table tbody tr.vote-row {
+    box-shadow: inset 4px 0 0 var(--rule-strong);
+    padding-left: 22px;
+  }
+  .meeting-table tr.vote-row td.vote-name {
+    grid-row: 1;
+    grid-column: 2 / -1;
+    padding-left: 0;
+    box-shadow: none;
+  }
+  .meeting-table tr.vote-row td.count {
+    grid-row: 2;
+  }
+  .meeting-table tr.vote-row td.count:nth-child(3) { grid-column: 2; }
+  .meeting-table tr.vote-row td.count:nth-child(4) { grid-column: 3; }
+  .meeting-table tr.vote-row td.count:nth-child(5) { grid-column: 4; }
+  .meeting-table tr.vote-row td.count:nth-child(6) { grid-column: 5; }
+  .meeting-table thead th.idx {
+    width: auto;
+  }
+}
+
+/*
+ * The end of a page with something beside its buttons (a meeting's seats):
+ * the buttons in the bottom left, it in the bottom right corner; on a phone
+ * it comes first, between the page and the buttons.
+ */
+.page-end.with-aside {
+  margin-top: 40px;
+}
+.page-end.with-aside .page-end-tools {
+  margin-top: 24px;
+}
+.page-end-aside .seat-figure.council-seats svg,
+.page-end-aside .seat-figure.hall svg {
+  max-width: 340px;
+  margin: 0 auto;
+}
+.page-end-button.icon-only {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+.page-end-aside .seat-legend {
+  justify-content: center;
+  font-size: 0.85rem;
+  margin-top: 8px;
+}
+@media (min-width: 761px) {
+  .page-end.with-aside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+    align-items: end;
+    gap: 32px;
+  }
+  .page-end.with-aside .page-end-aside {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .page-end.with-aside .page-end-tools {
+    grid-column: 1;
+    grid-row: 1;
+    margin-top: 0;
+    align-self: end;
+  }
+}
+
+/* A representative's, party's or council's embed page (src/render/embed.ts). */
+.embed-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.embed-head > div {
+  flex: 1;
+  min-width: 0;
+}
+.embed-page .embed-title {
+  margin: 0 !important;
+}
+.embed-portrait {
+  flex: none;
+  border-radius: 3px;
+  object-fit: cover;
+}
+.embed-logo,
+.embed-party-logo {
+  flex: none;
+  max-width: 72px;
+  max-height: 40px;
+}
+.embed-swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+.embed-page .person-charts {
+  gap: 12px 28px;
+  margin: 14px 0 0;
+}
+.embed-page .ring {
+  width: 92px;
+  height: 92px;
+}
+.embed-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: 12px 0 0;
+}
+.embed-figures dt {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.embed-figures dd {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.embed-page .seat-figure {
+  margin: 12px 0 0;
+}
+.embed-page .seat-figure svg {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+}
+.embed-list-heading {
+  margin: 16px 0 4px !important;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.embed-votes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.embed-votes li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 5px 0;
+  border-top: 1px solid var(--rule);
+}
+.embed-votes a {
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.embed-date {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.embed-votes b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.embed-votes .choice-yes { color: var(--vote-yes); }
+.embed-votes .choice-no { color: var(--vote-no); }
+.embed-votes .muted { font-weight: 400; }

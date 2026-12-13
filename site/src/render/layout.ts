@@ -11,7 +11,7 @@ import {
   hasData,
   type Locale,
 } from '../i18n/index.ts';
-import { LEVELS, LEVEL_SEGMENT, OLD_LEVEL_SEGMENT, type Level } from '../levels.ts';
+import { LEVELS, LANDING_LEVELS, LEVEL_SEGMENT, OLD_LEVEL_SEGMENT, type Level } from '../levels.ts';
 import type { Party } from '../db/types.ts';
 import { INDEPENDENTS } from '../party-colours.ts';
 
@@ -80,6 +80,31 @@ export function voteEmbedPath(locale: Locale, uuid: string): string {
   return `${localePath(locale)}${EMBED_SEGMENT}/${VOTE_SEGMENT}/${uuid}/`;
 }
 
+/** URL path of the search's embed page, e.g. /sv/upota/haku/?q=sote (src/render/search-embed.ts). */
+export function searchEmbedPath(locale: Locale, query?: string): string {
+  return `${localePath(locale)}${EMBED_SEGMENT}/${SEGMENT.search}/${query ? `?q=${encodeURIComponent(query)}` : ''}`;
+}
+
+/** Where the search's embed page goes, relative to dist/. */
+export function searchEmbedFile(locale: Locale): string {
+  return `${locale === 'fi' ? '' : `${locale}/`}${EMBED_SEGMENT}/${SEGMENT.search}/index.html`;
+}
+
+/**
+ * The embed page of a representative, a party or a council: the page's own
+ * address with /upota/ before it, e.g. /upota/edustajat/sanna-marin/,
+ * /upota/puolueet/kok/, /upota/tampere/ (src/render/embed.ts).
+ */
+export function embedPathOf(pagePath: string): string {
+  const m = /^\/((?:sv|en)\/)?(.*)$/.exec(pagePath)!;
+  return `/${m[1] ?? ''}${EMBED_SEGMENT}/${m[2]}`;
+}
+
+/** Where an embed page goes, relative to dist/: its address, without the leading /, and index.html. */
+export function embedFileOf(pagePath: string): string {
+  return `${embedPathOf(pagePath).slice(1)}index.html`;
+}
+
 /**
  * Where to link a vote: its own page when it has a uuid, else (a database
  * from before votes had one) the vote on its meeting page.
@@ -105,7 +130,9 @@ export function regionFile(locale: Locale, slug: string): string {
 
 /** URL path of a level page, e.g. /hyvinvointialueet/ or /sv/kunnat/. */
 export function levelPath(locale: Locale, level: Level): string {
-  return `${localePath(dataLocale(locale))}${LEVEL_SEGMENT[level]}/`;
+  const home = localePath(dataLocale(locale));
+  // The counties and municipalities are tabs of the front page (/#kunnat).
+  return LANDING_LEVELS.includes(level) ? `${home}#${LEVEL_SEGMENT[level]}` : `${home}${LEVEL_SEGMENT[level]}/`;
 }
 
 /** Where a level page goes, relative to dist/. */
@@ -215,14 +242,19 @@ export function redirectRules(): string[] {
   return LOCALES.flatMap((locale) => {
     const p = localePath(locale);
     const levels = LEVELS.filter((l) => OLD_LEVEL_SEGMENT[l] !== LEVEL_SEGMENT[l]).flatMap((l) => [
-      `${p}${OLD_LEVEL_SEGMENT[l]} ${p}${LEVEL_SEGMENT[l]}/ 301`,
-      `${p}${OLD_LEVEL_SEGMENT[l]}/* ${p}${LEVEL_SEGMENT[l]}/ 301`,
+      `${p}${OLD_LEVEL_SEGMENT[l]} ${levelPath(locale, l)} 301`,
+      `${p}${OLD_LEVEL_SEGMENT[l]}/* ${levelPath(locale, l)} 301`,
+    ]);
+    // The counties' and municipalities' pages became tabs of the front page.
+    const tabs = LANDING_LEVELS.flatMap((l) => [
+      `${p}${LEVEL_SEGMENT[l]} ${levelPath(locale, l)} 301`,
+      `${p}${LEVEL_SEGMENT[l]}/* ${levelPath(locale, l)} 301`,
     ]);
     const pages = (Object.keys(SEGMENT) as (keyof typeof SEGMENT)[]).flatMap((k) => [
       `${p}${OLD_SEGMENT[k]} ${p}${SEGMENT[k]}/ 301`,
       `${p}${OLD_SEGMENT[k]}/* ${p}${SEGMENT[k]}/:splat 301`,
     ]);
-    return [...levels, ...pages];
+    return [...levels, ...tabs, ...pages];
   });
 }
 
@@ -237,7 +269,9 @@ export function redirectOf(pathname: string): string | null {
   const locale = (m[1] ?? 'fi') as Locale;
   const p = localePath(locale);
   const level = LEVELS.find((l) => OLD_LEVEL_SEGMENT[l] !== LEVEL_SEGMENT[l] && OLD_LEVEL_SEGMENT[l] === m[2]);
-  if (level) return `${p}${LEVEL_SEGMENT[level]}/`;
+  if (level) return levelPath(locale, level);
+  const tab = LANDING_LEVELS.find((l) => LEVEL_SEGMENT[l] === m[2]);
+  if (tab) return levelPath(locale, tab);
   const page = (Object.keys(SEGMENT) as (keyof typeof SEGMENT)[]).find((k) => OLD_SEGMENT[k] === m[2]);
   if (page) return `${p}${SEGMENT[page]}/${m[3] ?? ''}`;
   return null;
@@ -543,7 +577,9 @@ export function layout({
   const t = getDictionary(locale);
   const summary = description ?? t.site.tagline;
   const self = pathFor(locale);
-  const reportable = reportSubjectOf(self) !== null;
+  // A region's page has "Report an error" at its end, beside its share box (src/render/home.ts).
+  const subject = reportSubjectOf(self);
+  const reportable = subject !== null && subject.kind !== 'region';
   const data = [...structuredData, ...(breadcrumbs.length > 0 ? [breadcrumbData(locale, breadcrumbs, self)] : [])];
   // Every drop-down can be typed into (src/client/combo-select.ts); last, after the scripts that set them.
   const languages = LOCALES.map((l) => ({ locale: l, path: pathFor(l), available: l === locale || pathFor(l) !== self }));
@@ -600,10 +636,10 @@ ${body}
 </main>
 <footer class="site-footer">
 <div class="container">
-<p>${t.footer.openData} <a href="${aboutPath(locale)}">${t.footer.readMore}</a> <a href="${reportFormPath(locale)}" rel="nofollow">${t.report.footer}</a></p>
+<p>${t.footer.openData} <a href="${aboutPath(locale)}">${t.footer.readMore}</a></p>
 <div class="footer-end">
-<a class="repo-link" href="${REPOSITORY}" rel="external" aria-label="${t.footer.repository}: valuhaka/vahti">valuhaka/vahti ${GITHUB_MARK}</a>
-${VERSION && html`<span class="site-version" title="${t.footer.version} ${VERSION}">v${VERSION}</span>`}
+<a class="repo-link" href="${REPOSITORY}" target="_blank" rel="external" aria-label="${t.footer.repository}: valuhaka/vahti">valuhaka/vahti ${GITHUB_MARK}</a>
+${VERSION && html`<a class="site-version" href="${REPOSITORY}/releases/tag/v${VERSION}" target="_blank" rel="external" title="${t.footer.version} ${VERSION}">v${VERSION}</a>`}
 </div>
 </div>
 </footer>

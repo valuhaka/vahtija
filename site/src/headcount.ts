@@ -1,0 +1,69 @@
+/**
+ * A council vote whose counts do not add up to the council's seats is marked
+ * to be checked ("Tarkistettava"), like a vote that failed the pipeline's own
+ * checks. Substitutes vote in an absent member's place, so a full council's
+ * yes, no, blank and absent always come to its seats. Eduskunta has 200 seats
+ * and its Speaker does not vote, so 199 or 200. Only councils with a known
+ * size are checked, and only in the current term, since the sizes are those
+ * of the people tables now: municipal councils from 1 June 2025, county
+ * councils from 1 October 2025 (the old county councils sat until then).
+ */
+import type { VoteSummary } from './db/index.ts';
+
+export const MUNICIPAL_TERM_START = '2025-06-01';
+export const COUNTY_TERM_START = '2025-10-01';
+const PARLIAMENT = [199, 200];
+
+/** A council's size and the day its current term began. */
+export interface CouncilSize {
+  seats: number;
+  since: string;
+}
+
+/** The problem code a mismatch adds (src/render/problems.ts). */
+export function headcountProblem(sum: number, seats: number): string {
+  return `headcount: sum ${sum}, seats ${seats}`;
+}
+
+/** Marks the votes in place and returns the ones it marked. `sizes` is keyed by organisation_slug. */
+export function checkHeadcounts(votes: readonly VoteSummary[], sizes: ReadonlyMap<string, CouncilSize>): VoteSummary[] {
+  const marked: VoteSummary[] = [];
+  for (const v of votes) {
+    let allowed: readonly number[] | null = null;
+    if (v.body_kind === 'plenary' && v.organisation_slug === 'eduskunta') allowed = PARLIAMENT;
+    else if (v.body_kind === 'council') {
+      const size = sizes.get(v.organisation_slug);
+      if (size && v.held_on.slice(0, 10) >= size.since) allowed = [size.seats];
+    }
+    if (!allowed) continue;
+    const sum = (['yes', 'no', 'blank', 'absent'] as const).reduce((s, c) => s + (v.counts[c] ?? 0), 0);
+    if (allowed.includes(sum)) continue;
+    v.problems = [...v.problems, headcountProblem(sum, allowed[allowed.length - 1]!)];
+    v.status = 'needs_review';
+    marked.push(v);
+  }
+  return marked;
+}
+
+/**
+ * One line per organisation for the build log, most first: how many votes
+ * were marked, how many of them state no absent count, and how many come
+ * to more than the seats. "pirha 30 (no absent 25, over 2)".
+ */
+export function headcountReport(marked: readonly VoteSummary[]): string[] {
+  const by = new Map<string, { n: number; noAbsent: number; over: number }>();
+  for (const v of marked) {
+    const r = by.get(v.organisation_slug) ?? { n: 0, noAbsent: 0, over: 0 };
+    r.n += 1;
+    if (v.counts.absent === null) r.noAbsent += 1;
+    const m = /sum (\d+), seats (\d+)/.exec(v.problems.find((p) => p.startsWith('headcount:')) ?? '');
+    if (m && Number(m[1]) > Number(m[2])) r.over += 1;
+    by.set(v.organisation_slug, r);
+  }
+  return [...by]
+    .sort((a, b) => b[1].n - a[1].n)
+    .map(([slug, r]) => {
+      const notes = [r.noAbsent && `no absent ${r.noAbsent}`, r.over && `over ${r.over}`].filter(Boolean);
+      return `${slug} ${r.n}${notes.length ? ` (${notes.join(', ')})` : ''}`;
+    });
+}

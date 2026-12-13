@@ -33,7 +33,8 @@
     "party",
     "party_membership",
     "current_party",
-    "membership"
+    "membership",
+    "election_result"
    ]
   },
   {
@@ -1115,6 +1116,61 @@
     {
      "name": "ends_on",
      "type": "text",
+     "pk": false
+    },
+    {
+     "name": "source",
+     "type": "text",
+     "pk": false
+    }
+   ]
+  },
+  "election_result": {
+   "view": false,
+   "columns": [
+    {
+     "name": "organisation",
+     "type": "text",
+     "pk": true
+    },
+    {
+     "name": "held_on",
+     "type": "text",
+     "pk": true
+    },
+    {
+     "name": "party",
+     "type": "text",
+     "pk": true
+    },
+    {
+     "name": "party_slug",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "name_fi",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "name_sv",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "name_en",
+     "type": "text",
+     "pk": false
+    },
+    {
+     "name": "seats",
+     "type": "integer",
+     "pk": false
+    },
+    {
+     "name": "votes",
+     "type": "integer",
      "pk": false
     },
     {

@@ -36,6 +36,7 @@ mod process 'just/process.just'
 mod votes 'just/votes.just'
 mod people 'just/people.just'
 mod parties 'just/parties.just'
+mod elections 'just/elections.just'
 mod gym 'just/gym.just'
 mod db 'just/db.just'
 mod site 'just/site.just'
@@ -80,6 +81,8 @@ pipeline *args: _contact _where
     {{ PEOPLE }} aluevaalit || elections="failed"
     echo "== Members: the 2025 municipal councils (offline, from docs/municipalities/)"
     {{ PEOPLE }} kuntavaalit || exit 1
+    echo "== Election results: seats per party, every election (docs/elections/seats.csv)"
+    {{ ELECTIONS }} import || exit 1
     echo
     if [ -n "${SKIP_VOTES:-}" ]; then echo "== 3/3 Votes: skipped (SKIP_VOTES)"
     else echo "== 3/3 Extract votes ({{ BACKEND }})"; {{ VOTES }} extract {{ VOTE_BACKEND }} || exit 1; fi

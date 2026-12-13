@@ -4,6 +4,7 @@
  * (src/client/search-page.ts): loaded once, and ranked against a query.
  */
 import { fold } from './fold.ts';
+import { nearWord } from './typo.ts';
 
 export type Kind = 'p' | 'r' | 'y' | 'h';
 type Entry = [kind: Kind, name: string, url: string, extra: string, aliases: string, colour?: string];
@@ -46,7 +47,8 @@ const KIND_ORDER: Record<Kind, number> = { p: 0, r: 1, y: 2, h: 3 };
  * The best matches: every word of the query must begin a word of the name,
  * another name or the extra line ("sdp tampere" finds SDP's councillors in
  * Tampere). A name that begins with the query comes first, then one with a
- * word that does, then the rest; pages before parties before people.
+ * word that does, then the rest, and last those that match with one slip in
+ * a word (nearWord); pages before parties before people.
  */
 export function rank(entries: readonly Prepared[], query: string, limit: number): Hit[] {
   const words = fold(query).split(' ').filter(Boolean);
@@ -55,9 +57,13 @@ export function rank(entries: readonly Prepared[], query: string, limit: number)
   const scored: { e: Prepared; score: number }[] = [];
   for (const e of entries) {
     const all = e.name + e.rest;
-    if (!words.every((w) => all.includes(` ${w}`))) continue;
-    const score = e.name.startsWith(whole) ? 0 : e.name.includes(whole) ? 1 : words.every((w) => e.name.includes(` ${w}`)) ? 2 : 3;
-    scored.push({ e, score });
+    if (words.every((w) => all.includes(` ${w}`))) {
+      const score = e.name.startsWith(whole) ? 0 : e.name.includes(whole) ? 1 : words.every((w) => e.name.includes(` ${w}`)) ? 2 : 3;
+      scored.push({ e, score });
+    } else if (words.every((w) => all.includes(` ${w}`) || nearWord(w, tokensOf(e)))) {
+      // One slip in a word: after every match spelled right.
+      scored.push({ e, score: 4 });
+    }
   }
   scored.sort(
     (a, b) =>
@@ -67,6 +73,13 @@ export function rank(entries: readonly Prepared[], query: string, limit: number)
       a.e.name.localeCompare(b.e.name),
   );
   return scored.slice(0, limit).map((x) => x.e.hit);
+}
+
+const tokenCache = new WeakMap<Prepared, string[]>();
+function tokensOf(e: Prepared): string[] {
+  let t = tokenCache.get(e);
+  if (!t) tokenCache.set(e, (t = (e.name + e.rest).split(' ').filter(Boolean)));
+  return t;
 }
 
 const SVG = 'http://www.w3.org/2000/svg';

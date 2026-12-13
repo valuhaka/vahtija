@@ -18,9 +18,9 @@ import { fullVoteName, shortVoteName } from './vote-name.ts';
 
 export const CHOICES: readonly Choice[] = ['yes', 'no', 'blank', 'absent'];
 
-/** A count, or empty when the source does not give it. */
+/** A count; one the source does not give shows as 0, like every other zero. */
 export function countText(n: number | null, locale: Locale): string {
-  return n === null ? '' : formatNumber(n, locale);
+  return formatNumber(n ?? 0, locale);
 }
 
 /** "Yes (Board's proposal)", or "Tie". */
@@ -130,7 +130,7 @@ export function voteRows(
 ${TABLE_CHOICES.map((c) => {
   const n = v.counts[c];
   const text = countText(n, locale);
-  return html`<td class="num count" data-label="${t[c]}" data-sort="${n ?? -1}">${v.outcome === c ? html`<strong>${text}</strong>` : text}</td>`;
+  return html`<td class="num count" data-label="${t[c]}" data-sort="${n ?? 0}">${v.outcome === c ? html`<strong>${text}</strong>` : text}</td>`;
 })}
 ${
   place &&
@@ -291,8 +291,8 @@ ${CHOICES.map((c) =>
 
 /**
  * Every named ballot in a sortable table: member (linked to their page when
- * known), party (linked to its page), vote, and whether the vote went
- * against the party's majority. Built in choice order, then by name.
+ * known), vote, party (linked to its page) and, beside it, whether the vote
+ * went against the party's majority. Built in choice order, then by name.
  */
 function ballotTable(ballots: readonly PartyBallot[], locale: Locale, title: string, withSwitch = false): SafeHtml {
   const t = getDictionary(locale).votes;
@@ -308,16 +308,16 @@ ${
     ? html`<th scope="col" data-type="text" data-nosort>${viewSwitch('members', t.member, locale)}</th>`
     : html`<th scope="col" data-type="text">${t.member}</th>`
 }
-${withParty && html`<th scope="col" data-type="text">${t.party}</th>`}
 <th scope="col" data-type="number">${t.choice}</th>
+${withParty && html`<th scope="col" data-type="text">${t.party}</th>`}
 ${withParty && html`<th scope="col" data-type="number">${t.against}</th>`}
 </tr></thead>
 <tbody>
 ${rows.map(
   (b) => html`<tr${breaksRanks(b) ? html` class="dissent"` : ''}>
 <td>${memberName(b, locale)}</td>
-${withParty && html`<td>${ballotParty(b, locale)}</td>`}
 <td data-sort="${CHOICES.indexOf(b.choice)}">${t[b.choice]}</td>
+${withParty && html`<td>${ballotParty(b, locale)}</td>`}
 ${withParty && html`<td class="against" data-sort="${breaksRanks(b) ? 0 : 1}">${breaksRanks(b) && t.againstMark}</td>`}
 </tr>
 `,

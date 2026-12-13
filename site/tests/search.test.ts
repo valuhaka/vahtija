@@ -11,8 +11,11 @@ const party: Party = {
   abbreviation_fi: 'KESK',
   abbreviation_sv: 'C',
 };
-import { RESERVED_SEGMENTS, pausedRedirectOf, redirectOf, searchPath } from '../src/render/layout.ts';
+import { RESERVED_SEGMENTS, pausedRedirectOf, redirectOf, searchEmbedPath, searchPath } from '../src/render/layout.ts';
 import { renderSearchPage } from '../src/render/search-page.ts';
+import { renderSearchEmbed } from '../src/render/search-embed.ts';
+import { SEARCH_PREVIEW_PATHS, searchPageLocale, withSearchTitle } from '../src/search-preview.ts';
+import { readFileSync } from 'node:fs';
 import { siteIndex } from '../src/site-index.ts';
 import type { Party, Person } from '../src/db/index.ts';
 import { getDictionary } from '../src/i18n/index.ts';
@@ -207,15 +210,18 @@ describe('search box on the front page', () => {
   for (const locale of LOCALES) {
     it(`is the bar and its card, with the script and its strings (${locale})`, () => {
       const page = renderLanding(locale, { parties: [], regions: [pirha], years: ['2025'] });
-      // The question stays as the page's heading, for screen readers only.
-      assert.match(page, /<h1 id="hero-heading" class="sr-only">/);
-      assert.match(page, /<form class="search-bar" role="search"[^>]*data-search-bar>/);
+      // The mascot asks the page's question in a speech bubble.
+      assert.match(page, /<h1 id="hero-heading" class="home-bubble">/);
+      assert.match(page, /<form class="search-bar" role="search"[^>]*data-search-bar data-examples="[^"]+">/);
       assert.match(page, /<dialog class="search-card"[^>]*data-search-card>/);
       assert.match(page, /<input class="search-query" type="search" name="q"/);
+      // The card's box is a form to the search page, where Enter goes on a phone.
+      const searchPage = locale === 'fi' ? '/haku/' : `/${locale}/haku/`;
+      assert.match(page, new RegExp(`<form class="search-row" role="search" action="${searchPage}" method="get" data-search-form>\n<input class="search-query"`));
       // The helper bar: field, term, operator.
       assert.match(page, /<form class="search-row search-builder" data-search-builder>\n<select name="field"[^]*<input type="text" name="term"[^]*<select name="op"/);
       for (const key of ['title', 'party', 'yes', 'date']) assert.match(page, new RegExp(`data-sort-key="${key}"`));
-      assert.doesNotMatch(page, /data-search-example|search-examples/);
+      assert.match(page, /<button type="button" class="search-dice"[^>]*data-search-dice>/);
       assert.match(page, /<script type="module" src="\/assets\/search.js">/);
       const json = page.match(/<script type="application\/json" id="search-strings">(.*?)<\/script>/s);
       assert.ok(json);
@@ -256,7 +262,7 @@ describe('search box on the front page', () => {
 describe('search page', () => {
   for (const locale of LOCALES) {
     it(`has the box, the filters, the corner buttons and the results (${locale})`, () => {
-      const page = renderSearchPage(locale, { parties: [party], regions: [pirha], years: ['2024', '2025'] });
+      const page = renderSearchPage(locale, { parties: [party], regions: [pirha, { slug: 'luvn', name_fi: 'Länsi-Uudenmaan hyvinvointialue', name_sv: 'Västra Nylands välfärdsområde', kind: 'county' }], years: ['2024', '2025'] });
       const t = getDictionary(locale);
       assert.match(page, /<form class="search-page-form" id="search-form" role="search" action="[^"]*haku\/" method="get">/);
       // The filters' default choices are the ghost text of their drop-downs (src/client/combo-select.ts).
@@ -265,7 +271,8 @@ describe('search page', () => {
       }
       assert.ok(page.includes(`<option value="">${t.searchPage.allParties}</option>`));
       assert.match(page, /<option value="kesk">/);
-      assert.match(page, /<optgroup label="[^"]+">\n<option value="pirha">/);
+      assert.match(page, /<optgroup label="[^"]+">\n<option value="pirha"[^>]*>/);
+      assert.match(page, /<option value="luvn" data-aliases="[^"]*LUVN[^"]*">/);
       // Newest year first.
       assert.match(page, /<option>2025<\/option>\n<option>2024<\/option>/);
       // Share and report in the top right corner, before the results.
@@ -277,6 +284,52 @@ describe('search page', () => {
       assert.match(page, /<script type="application\/json" id="search-strings">/);
     });
   }
+
+  it('shares, cites, embeds and downloads the search', () => {
+    const page = renderSearchPage('fi', {});
+    for (const tab of ['Jaa', 'Viittaa', 'Upota', 'Lataa']) assert.match(page, new RegExp(`role="tab"[^>]*>${tab}</button>`));
+    assert.match(page, /<h2 id="share-heading">Jaa haku<\/h2>/);
+    assert.match(page, /data-live-of="Hakutulokset: \{q\}" data-live-none="Hakutulokset"/);
+    // The link's preview picture, from the site itself.
+    assert.match(page, /<a class="share-preview"[^>]*><img src="\/assets\/og\/levels.png"/);
+    // Citations name the search and follow it; the files are named for it.
+    assert.match(page, /Vahti\. \(<span data-today-year="\d{4}">\d{4}<\/span>\)\. <i><span data-live-name>Hakutulokset<\/span><\/i> \[Tietokantahaku\]/);
+    assert.match(page, /download="vahti-search.bib" data-cite-file="5"/);
+    // One embed view, the search's results.
+    assert.match(page, /data-embed-url="https:\/\/[^"]*\/upota\/haku\/"[^>]*data-embed-height="480"/);
+    assert.ok(!page.includes('name="embed-view"'));
+    assert.match(page, /<button type="button" class="button" data-download="csv">CSV<\/button><button type="button" class="button" data-download="json">JSON<\/button>/);
+    assert.match(page, /data-search-page data-csv-header="päivämäärä,asia,/);
+  });
+
+  for (const locale of LOCALES) {
+    it(`has an embed page that runs the search in its address (${locale})`, () => {
+      const page = renderSearchEmbed(locale, { parties: [party] });
+      assert.match(page, /<meta name="robots" content="noindex">/);
+      assert.match(page, new RegExp(`<link rel="canonical" href="${searchPath(locale)}">`));
+      assert.match(page, /<base target="_blank">/);
+      assert.match(page, /<script type="module" src="\/assets\/search-embed.js">/);
+      assert.match(page, /data-search-embed/);
+      assert.match(page, /data-search-rows/);
+      assert.match(page, /id="search-strings"/);
+      assert.equal(searchEmbedPath(locale, 'sote'), `${locale === 'fi' ? '/' : `/${locale}/`}upota/haku/?q=sote`);
+    });
+  }
+
+  it('names a shared search in its link preview', () => {
+    const page = renderSearchPage('fi', {});
+    const named = withSearchTitle(page, 'fi', 'sote "uudistus"', 'https://havain.org/haku/?q=sote');
+    assert.match(named, /<title>Hakutulokset: sote &quot;uudistus&quot; · Vahti<\/title>/);
+    assert.match(named, /<meta property="og:title" content="Hakutulokset: sote &quot;uudistus&quot; · Vahti">/);
+    assert.match(named, /<meta name="twitter:title" content="Hakutulokset: sote &quot;uudistus&quot; · Vahti">/);
+    assert.match(named, /<meta property="og:url" content="https:\/\/havain.org\/haku\/\?q=sote">/);
+    assert.equal(withSearchTitle(page, 'fi', '  ', 'x'), page);
+    assert.equal(searchPageLocale('/sv/haku/'), 'sv');
+    assert.equal(searchPageLocale('/haku/x'), null);
+    // The Worker runs first for exactly these paths (wrangler.jsonc).
+    const wrangler = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+    assert.equal(/"run_worker_first": (\[[^\]]*\])/.exec(wrangler)?.[1], JSON.stringify(SEARCH_PREVIEW_PATHS).replace(/,/g, ', '));
+  });
 
   it('is not sent to Finnish in a language without data pages', () => {
     assert.equal(pausedRedirectOf('/sv/haku/'), null);

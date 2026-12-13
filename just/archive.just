@@ -13,6 +13,11 @@ import "common.just"
 run *args: _contact
     uv run vahti-archive run "$@"
 
+# Start the catch-up in GitHub Actions, which chains runs until done (source ids; needs gh)
+actions *sources:
+    gh workflow run archive.yml --ref master -f sources="$*"
+    @echo "Started; follow it with: gh run list --workflow archive.yml"
+
 # What the archive holds, per kind of organisation
 status:
     uv run vahti-archive status

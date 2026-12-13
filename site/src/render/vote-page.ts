@@ -14,7 +14,7 @@
  */
 import { LOCALE_TAGS, authorityName, formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import type { Choice, MeetingSummary, Region, VoteSummary } from '../db/index.ts';
-import { breaksRanks, type PartyBallot } from '../parties.ts';
+import { breaksRanks, byVoterName, type PartyBallot } from '../parties.ts';
 import { PARTY_ORDER, partyColour } from '../party-colours.ts';
 import { withTerms } from '../glossary.ts';
 import { levelOf } from '../levels.ts';
@@ -32,7 +32,7 @@ import {
   votePath,
   type Crumb,
 } from './layout.ts';
-import { EMBED_VIEWS, shareBox, type EmbedView } from './share.ts';
+import { EMBED_VIEWS, voteEmbedViews, type EmbedView } from './share.ts';
 import { apiVoteUrl } from '../api.ts';
 import { partyAbbreviation, partyName } from './person.ts';
 import { ballotsSection, countText, reviewBadge } from './vote.ts';
@@ -116,7 +116,7 @@ function shortParty(b: PartyBallot, locale: Locale): string {
   return b.party_row ? partyAbbreviation(b.party_row, locale).toLocaleLowerCase('fi') : (b.party ?? '');
 }
 
-/** The ballots of one choice, grouped by party in seating order. */
+/** The ballots of one choice, grouped by party in seating order, each party by family name. */
 function byParty(ballots: readonly PartyBallot[]): PartyBallot[][] {
   const groups = new Map<string, PartyBallot[]>();
   for (const b of ballots) {
@@ -127,7 +127,7 @@ function byParty(ballots: readonly PartyBallot[]): PartyBallot[][] {
   }
   return [...groups.entries()]
     .sort(([ka, a], [kb, b]) => partyRank(ka) - partyRank(kb) || b.length - a.length || ka.localeCompare(kb))
-    .map(([, list]) => list.sort((x, y) => Number(breaksRanks(x)) - Number(breaksRanks(y))));
+    .map(([, list]) => list.sort(byVoterName));
 }
 
 /** Every voter as a square, a row per choice, parties apart, rebels outlined. */
@@ -165,8 +165,11 @@ function squares(list: readonly PartyBallot[], locale: Locale): SafeHtml | false
   return html`<div class="seat-squares" aria-hidden="true">${groups.map(
     (group) =>
       html`<span class="seat-block" style="--cols:${Math.ceil(group.length / rows)}">${group.map(
-        (b) =>
-          html`<i${breaksRanks(b) ? html` class="rebel"` : ''} style="background:${partyColour(b.party_row)}" title="${b.name}${b.party_row || b.party ? ` (${shortParty(b, locale)})` : ''}"></i>`,
+        (b) => {
+          const square = html`<i${breaksRanks(b) ? html` class="rebel"` : ''} style="background:${partyColour(b.party_row)}" title="${b.name}${b.party_row || b.party ? ` (${shortParty(b, locale)})` : ''}"></i>`;
+          // A link for the pointer only: the ballot table under the figure names everyone with the same links.
+          return b.person_slug ? html`<a href="${personPath(locale, b.person_slug)}" tabindex="-1">${square}</a>` : square;
+        },
       )}</span>`,
   )}</div>`;
 }
@@ -302,8 +305,9 @@ ${siblings}
     share: {
     url,
     title: `${title}, ${dict.share.vote} ${vote.seq}`,
+    heading: dict.share.heading,
     cite: { org, body, date: meeting.held_on.slice(0, 10), title, seq: vote.seq, uuid: vote.uuid!, url },
-    embedUrl: `${SITE_ORIGIN}${voteEmbedPath(locale, vote.uuid!)}`,
+    embed: { url: `${SITE_ORIGIN}${voteEmbedPath(locale, vote.uuid!)}`, views: voteEmbedViews(locale) },
     downloads: [
       ...(ballots.length > 0
         ? [{ label: dict.share.ballots, links: [{ label: 'CSV', href: csvHref(ballots, locale), download: `vahti-${vote.uuid}.csv` }] }]

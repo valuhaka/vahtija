@@ -118,6 +118,35 @@ export function partyTally(seats: readonly FigureSeat[]): { party: Party | null;
 }
 
 /**
+ * How many seats each party has, in the order the figure shows them from
+ * left to right: in Eduskunta's hall by where the party's seats are on
+ * average, on a council in the figure's own party order (byParty).
+ */
+export function partyTallyLeftToRight(seats: readonly FigureSeat[]): { party: Party | null; seats: number }[] {
+  const tally = partyTally(seats);
+  const key = (p: Party | null) => p?.slug ?? '';
+  if (seats.some((s) => s.seat !== null && s.seat > 0)) {
+    const xs = new Map(hallLayout(1000).seats.map((p) => [p.seat, p.x]));
+    const sum = new Map<string, { x: number; n: number }>();
+    for (const s of seats) {
+      const x = s.seat !== null ? xs.get(s.seat) : undefined;
+      if (x === undefined || s.seat === 0) continue;
+      const c = sum.get(key(s.party)) ?? { x: 0, n: 0 };
+      c.x += x;
+      c.n += 1;
+      sum.set(key(s.party), c);
+    }
+    const mean = (p: Party | null) => {
+      const c = sum.get(key(p));
+      return c ? c.x / c.n : Infinity;
+    };
+    return tally.sort((a, b) => mean(a.party) - mean(b.party));
+  }
+  const order = [...new Set(byParty(seats).map((s) => key(s.party)))];
+  return tally.sort((a, b) => order.indexOf(key(a.party)) - order.indexOf(key(b.party)));
+}
+
+/**
  * Eduskunta's seats in seat-number order: the party is the one Eduskunta's
  * seating table gives (the MP's parliamentary group now), the name and page
  * those of the person with that Eduskunta id in the people tables.

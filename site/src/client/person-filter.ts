@@ -7,11 +7,12 @@
  * appears.
  */
 import { matches } from './fold.ts';
+import { tableRows } from './table-rows.ts';
 
 const form = document.querySelector<HTMLFormElement>('form[data-person-filter]');
-const rows = [...document.querySelectorAll<HTMLTableRowElement>('table.filtered-votes tbody tr:not(.empty)')];
+const table = document.querySelector<HTMLTableElement>('table.filtered-votes');
 
-if (form) {
+if (form && table) {
   form.hidden = false;
   const output = form.querySelector<HTMLOutputElement>('output');
   const apply = () => {
@@ -21,6 +22,8 @@ if (form) {
     const choice = String(data.get('choice') ?? '');
     const against = data.get('against') !== null;
     let shown = 0;
+    // The folded table keeps most rows out of the page (src/client/table-rows.ts).
+    const rows = tableRows(table);
     for (const row of rows) {
       const d = row.dataset;
       const match =
@@ -31,7 +34,7 @@ if (form) {
       row.hidden = !match;
       if (match) shown += 1;
     }
-    rows[0]?.closest('table')?.dispatchEvent(new Event('rows-filtered', { bubbles: true }));
+    table.dispatchEvent(new Event('rows-filtered', { bubbles: true }));
     if (output) output.value = `${output.dataset.label ?? ''} ${shown} / ${rows.length}`;
   };
   form.addEventListener('input', apply);

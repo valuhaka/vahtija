@@ -52,6 +52,7 @@ GROUPS = (
             "party_membership",
             "current_party",
             "membership",
+            "election_result",
         ),
     ),
     ("Bookkeeping", ("run_log", "llm_cache")),

@@ -53,6 +53,24 @@ function covers(span: { starts_on: string | null; ends_on: string | null }, day:
 }
 
 /** A ballot with its party worked out and the party's majority in that vote. */
+const FI_COLLATOR = new Intl.Collator('fi');
+
+/** 'Anna Maria Virtanen' as 'Virtanen Anna Maria', for sorting by family name. */
+export function familyFirst(name: string): string {
+  const words = name.trim().split(/\s+/);
+  return `${words.at(-1) ?? ''} ${words.slice(0, -1).join(' ')}`;
+}
+
+/** Compares two 'Given Family' names by family name, then given names, in Finnish order. */
+export function byFamilyName(a: string, b: string): number {
+  return FI_COLLATOR.compare(familyFirst(a), familyFirst(b));
+}
+
+/** Compares two ballots by the voter's family name: the linked person's, else the printed name's last word. */
+export function byVoterName(a: VoteBallot, b: VoteBallot): number {
+  return FI_COLLATOR.compare(a.sort_name ?? familyFirst(a.name), b.sort_name ?? familyFirst(b.name));
+}
+
 export interface PartyBallot extends VoteBallot {
   /** The party, when the printed text or the linked person names a known one. */
   party_row: Party | null;
@@ -468,20 +486,15 @@ export function partyPages(
     }
   }
 
-  const collator = new Intl.Collator('fi');
-  const familyFirst = (name: string) => {
-    const words = name.trim().split(/\s+/);
-    return `${words.at(-1) ?? ''} ${words.slice(0, -1).join(' ')}`;
-  };
   const levelRank = (kind: string) => ['parliament', 'county', 'municipality'].indexOf(kind);
   for (const p of pages.values()) {
     p.votes.sort((a, b) => b.vote.held_on.localeCompare(a.vote.held_on) || b.vote.id - a.vote.id);
-    p.groups.sort((a, b) => levelRank(a.kind) - levelRank(b.kind) || collator.compare(a.organisation_fi, b.organisation_fi));
-    for (const g of p.groups) g.members.sort((a, b) => collator.compare(familyFirst(a.name), familyFirst(b.name)));
-    p.former.sort((a, b) => (b.until ?? '').localeCompare(a.until ?? '') || collator.compare(familyFirst(a.name), familyFirst(b.name)));
+    p.groups.sort((a, b) => levelRank(a.kind) - levelRank(b.kind) || FI_COLLATOR.compare(a.organisation_fi, b.organisation_fi));
+    for (const g of p.groups) g.members.sort((a, b) => byFamilyName(a.name, b.name));
+    p.former.sort((a, b) => (b.until ?? '').localeCompare(a.until ?? '') || byFamilyName(a.name, b.name));
   }
   return [...pages.values()].sort(
-    (a, b) => memberCount(b) - memberCount(a) || b.votes.length - a.votes.length || collator.compare(a.party.name_fi, b.party.name_fi),
+    (a, b) => memberCount(b) - memberCount(a) || b.votes.length - a.votes.length || FI_COLLATOR.compare(a.party.name_fi, b.party.name_fi),
   );
 }
 

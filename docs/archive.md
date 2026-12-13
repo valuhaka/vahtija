@@ -59,6 +59,35 @@ thousand requests, a few minutes.
    `VAHTI_R2_SECRET_ACCESS_KEY` (`VAHTI_CONTACT` is there already), and the
    variable `VAHTI_R2_BUCKET`.
 
+### Or Backblaze B2
+
+The same code works with any S3-compatible store; B2 is about half R2's
+price for storage ($6.95 a TB-month, first 10 GB free, downloads free up to
+three times what is stored) and has spending caps and alerts in its account
+settings.
+
+1. **Bucket.** B2 Cloud Storage > Buckets > Create a Bucket, private, for
+   example `vahti-archive`. Note its **Endpoint**, such as
+   `s3.eu-central-003.backblazeb2.com` (choose the EU region when you make
+   the account).
+2. **Key.** Application Keys > Add a New Application Key: access to that
+   bucket only, Read and Write. Note the keyID and the applicationKey.
+3. **On your machine**, in `.env`:
+
+   ```
+   VAHTI_R2_ENDPOINT=https://s3.eu-central-003.backblazeb2.com
+   VAHTI_R2_ACCESS_KEY_ID=<keyID>
+   VAHTI_R2_SECRET_ACCESS_KEY=<applicationKey>
+   VAHTI_R2_BUCKET=vahti-archive
+   ```
+
+   The region is read from the endpoint; `VAHTI_R2_REGION` overrides it.
+4. **In GitHub**: the two key secrets as above, and the variables
+   `VAHTI_R2_BUCKET` and `VAHTI_R2_ENDPOINT`. `VAHTI_R2_ACCOUNT_ID` is not
+   needed.
+
+The variables keep their R2 names so nothing else changes.
+
 ## The first run, on your machine
 
 ```
@@ -72,15 +101,23 @@ nothing stored on your disk but the index (a few hundred MB). Stop it any
 time with Ctrl-C: the jobs finish the meeting they are on, the index is
 saved and the lock dropped. `just archive run` again carries on.
 
+## Or in GitHub Actions
+
+The first run can be done in Actions instead, with nothing on your machine:
+after the secrets above are set, Actions > archive > Run workflow (or
+`just archive actions`). A run stops itself after five hours, saves the
+index, drops the lock and starts the next run, up to `rounds` (12) in a row,
+so the catch-up takes about a day and a half of back-to-back runs. The
+repository is public, so the minutes are free. Runs are one at a time on
+purpose: the vendor clouds' rate limits set the pace, and the lock in the
+bucket lets only one run in.
+
 ## Then nightly, in GitHub Actions
 
 When the first run is done, set the repository variable
 `VAHTI_ARCHIVE_SCHEDULE` to `on`. `.github/workflows/archive.yml` then runs
 at 00:45 UTC, before the pipeline, collecting what is new; the run summary
-shows `just archive status`. A run stops itself after five hours and the
-next night carries on, so the first run could also be done this way, in
-about seven nights, at about 2,000 Actions minutes (the private repository's
-free month).
+shows `just archive status`.
 
 ## Portraits
 

@@ -22,6 +22,12 @@ const ORIGIN =
   process.argv[2] ??
   /^site\s*=\s*"([^"]+)"/m.exec(readFileSync(join(__dirname, '..', '..', 'pyproject.toml'), 'utf8').split('[tool.vahti]')[1] ?? '')?.[1];
 if (!ORIGIN) throw new Error('No origin given and no [tool.vahti] site in pyproject.toml');
+// `just site og site::check` hands the next recipe's name in as the origin, since
+// the recipe's argument takes everything after it: run other recipes separately.
+if (!/^https?:\/\/[^/]/.test(ORIGIN)) {
+  console.error(`Not a site address: ${ORIGIN}\nGive one like http://localhost:4321, or nothing for the live site; run other recipes separately.`);
+  process.exit(2);
+}
 const OUT = join(__dirname, '..', 'static', 'og', 'levels.png');
 const STYLE = readFileSync(join(__dirname, '..', 'static', 'style.css'), 'utf8');
 
