@@ -77,6 +77,7 @@ export const fi = {
     title: 'Miten edustajasi äänestävät?',
   },
   landing: {
+    scrollDown: 'Selaa alas',
     levels: 'Tasot',
     example: 'Arvo esimerkkihaku',
     peopleImage: 'Eduskunnan paikat puolueittain',

@@ -2120,12 +2120,29 @@ main > .hero {
 
 .scroll-cue {
   position: absolute;
-  right: 0;
   bottom: 20px;
-  left: 0;
-  display: flex;
-  justify-content: center;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 40px;
+  margin-left: -24px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
   color: var(--muted);
+  cursor: pointer;
+}
+
+.scroll-cue:hover {
+  background: var(--alt);
+  color: var(--text);
+}
+
+.scroll-cue:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .explorer {

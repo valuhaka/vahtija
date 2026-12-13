@@ -2,7 +2,7 @@
  * The front page's switch between the levels (landingExplorer in
  * src/render/home.ts): a tab shows its level's figure and, beside it, the
  * link or drop-down to its pages. The address remembers the tab (/#kunnat),
- * so a link can open on one.
+ * so a link can open on one. The arrow under the search slides down to it.
  */
 const root = document.querySelector<HTMLElement>('[data-explorer]');
 
@@ -32,5 +32,12 @@ if (root) {
   const start = location.hash.slice(1);
   if (start) show(start, false);
 }
+
+// The arrow at the foot of the first screen slides the page to just below it.
+const cue = document.querySelector<HTMLButtonElement>('[data-scroll-cue]');
+cue?.addEventListener('click', () => {
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: cue.getBoundingClientRect().bottom + window.scrollY, behavior: still ? 'auto' : 'smooth' });
+});
 
 export {};

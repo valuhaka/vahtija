@@ -34,9 +34,10 @@ export function renderLanding(locale: Locale, data: LandingData = {}): string {
     { href: `${aboutPath(locale)}#open-data`, title: t.landing.getData },
   ];
   const explorer = data.home ? landingExplorer(locale, data.home) : null;
-  const cue = raw(
-    '<div class="scroll-cue" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg></div>',
-  );
+  // Slides the page to just below itself (src/client/landing.ts).
+  const cue = html`<button type="button" class="scroll-cue" aria-label="${t.landing.scrollDown}" title="${t.landing.scrollDown}" data-scroll-cue>${raw(
+    '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>',
+  )}</button>`;
   // With the figures below, the search fills the first screen, the arrow at its foot.
   const body = html`<section class="page-head home-head${explorer ? ' home-screen' : ''}" aria-labelledby="hero-heading">
 <div class="home-cta">
