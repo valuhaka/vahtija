@@ -1,24 +1,19 @@
 /**
- * The seat figures at the top of the Parties page (data and layout in
- * src/seat-figures.ts): Eduskunta's plenary hall coloured by party, and a
- * map of the wellbeing services counties with each council as a block of
- * squares, one per councillor, over its county. Both are inline SVG, so
- * they need no script; every seat and square has a tooltip and links to
- * the person's page, every block to the county's page. The ministers'
- * seats in the hall, and the board members' on a council, are outlined.
+ * The seat figures (data and layout in src/seat-figures.ts): Eduskunta's
+ * plenary hall coloured by party, the councils' halls, and the maps of the
+ * counties and municipalities, each coloured by its council's largest
+ * party. All are inline SVG, so they need no script. The ministers' seats
+ * in the hall, and the board members' on a council, are outlined.
  */
 import type { Party } from '../db/index.ts';
 import { formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import {
-  BLOCK,
   byParty,
   councilLayout,
   hallLayout,
   largestParty,
   partyColour,
-  partyTally,
   partyTallyLeftToRight,
-  placeBlocks,
   type CountyMapFile,
   type FigureSeat,
   type MunicipalityMapFile,
@@ -107,10 +102,8 @@ ${href ? html`<a href="${href}" aria-label="${t.parliamentTitle}">${svg}</a>` : 
 </figure>`;
 }
 
-/** How the county map is drawn: with each council's block, or the map alone with one county picked out. */
+/** How the county map is drawn: all counties, or with one picked out. */
 export interface CountyFigureOptions {
-  /** Draw each council's block of councillors over its county (the default). */
-  blocks?: boolean;
   /** The county to pick out, by organisation slug. */
   selected?: string | null;
   /** Counties with a page of their own; these link to it, the rest do not. */
@@ -118,13 +111,10 @@ export interface CountyFigureOptions {
 }
 
 /**
- * Finland's wellbeing services counties. With blocks (the Parties page),
- * each council's councillors as a block of squares over its county, the
- * counties in one map colour. Without, as the municipal map is drawn: each
- * county coloured by the largest party on its council. `councils` is keyed
- * by organisation slug; counties with no councillors yet are left white and
- * get no block. A county with a page links to it from anywhere on it: its
- * area, its block and the block's squares.
+ * Finland's wellbeing services counties, as the municipal map is drawn:
+ * each county coloured by the largest party on its council. `councils` is
+ * keyed by organisation slug; counties with no councillors yet are left
+ * white. A county with a page links to it.
  */
 export function countyFigure(
   map: CountyMapFile,
@@ -133,28 +123,19 @@ export function countyFigure(
   options: CountyFigureOptions = {},
 ): SafeHtml {
   const t = getDictionary(locale).seats;
-  const { blocks: drawBlocks = true, selected = null, pages } = options;
+  const { selected = null, pages } = options;
   const hasPage = (slug: string | null): slug is string => slug !== null && (pages ? pages.has(slug) : true);
-  const withSeats = map.regions.filter((r) => r.slug && (councils.get(r.slug)?.length ?? 0) > 0);
-  const placed = drawBlocks
-    ? placeBlocks(
-        withSeats.map((r) => ({ slug: r.slug!, n: councils.get(r.slug!)!.length, anchor: r.anchor })),
-        map.width,
-        map.height,
-      )
-    : [];
   const shapes = map.regions.map((r) => {
-    const has = r.slug !== null && withSeats.includes(r);
+    const seats = r.slug ? (councils.get(r.slug) ?? []) : [];
     const name = localisedName({ name_fi: r.name_fi, name_sv: r.name_sv }, locale);
     const cls = [
       'county',
-      has ? '' : r.slug ? 'no-data' : 'outside',
+      seats.length > 0 ? '' : r.slug ? 'no-data' : 'outside',
       r.slug !== null && r.slug === selected ? 'selected' : '',
       hasPage(r.slug) ? 'has-page' : '',
     ]
       .filter(Boolean)
       .join(' ');
-    const seats = !drawBlocks && r.slug ? (councils.get(r.slug) ?? []) : [];
     const top = largestParty(seats);
     const tip = top
       ? `${name}: ${t.largest} ${partyLabel(top.party, locale)} ${formatNumber(top.seats, locale)}/${formatNumber(seats.length, locale)}`
@@ -163,42 +144,10 @@ export function countyFigure(
     const shape = html`<path class="${cls}" d="${r.path}"${fill}><title>${tip}</title></path>`;
     return hasPage(r.slug) ? html`<a href="${regionPath(locale, r.slug)}" data-region="${r.slug}">${shape}</a>` : shape;
   });
-  const blocks = placed.map((b) => {
-    const region = withSeats.find((r) => r.slug === b.slug)!;
-    const seats = councils.get(b.slug)!;
-    const name = localisedName({ name_fi: region.name_fi, name_sv: region.name_sv }, locale);
-    const cx = b.x + b.w / 2;
-    const cy = b.y + b.h / 2;
-    const moved = Math.hypot(cx - b.anchor[0], cy - b.anchor[1]) > Math.min(b.w, b.h) / 2;
-    // A leader from the county to its block, when the block had to move off it.
-    const leader =
-      moved &&
-      html`<line class="leader" x1="${b.anchor[0]}" y1="${b.anchor[1]}" x2="${fix(Math.max(b.x, Math.min(b.x + b.w, b.anchor[0])))}" y2="${fix(Math.max(b.y, Math.min(b.y + b.h, b.anchor[1])))}"></line><circle class="leader-dot" cx="${b.anchor[0]}" cy="${b.anchor[1]}" r="1.6"></circle>`;
-    // A block that links to its county shows the county as its tooltip, not each councillor.
-    const linksCounty = hasPage(b.slug);
-    const squares = seats.map((s, i) => {
-      const x = b.x + (i % BLOCK.columns) * (BLOCK.cell + BLOCK.gap);
-      const y = b.y + Math.floor(i / BLOCK.columns) * (BLOCK.cell + BLOCK.gap);
-      return html`<rect x="${fix(x)}" y="${fix(y)}" width="${BLOCK.cell}" height="${BLOCK.cell}" fill="${partyColour(s.party)}">${
-        !linksCounty && html`<title>${seatTitle(s, locale)}</title>`
-      }</rect>`;
-    });
-    const summary = partyTally(seats)
-      .map(({ party, seats: n }) => `${partyLabel(party, locale)} ${n}`)
-      .join(', ');
-    const tip = html`<title>${name}: ${formatNumber(seats.length, locale)} ${t.councillors}. ${summary}</title>`;
-    const inner = html`<rect class="block-bg" x="${fix(b.x - 1.5)}" y="${fix(b.y - 1.5)}" width="${fix(b.w + 3)}" height="${fix(b.h + 3)}">${!linksCounty && tip}</rect>
-${squares}`;
-    return html`<g class="council">
-${leader}
-${linksCounty ? html`<a href="${regionPath(locale, b.slug)}" class="council-frame" data-region="${b.slug}">${tip}${inner}</a>` : inner}
-</g>`;
-  });
-  return html`<figure class="seat-figure counties${drawBlocks ? '' : ' plain'}">
+  return html`<figure class="seat-figure counties plain">
 <svg viewBox="0 0 ${map.width} ${map.height}" role="img" aria-labelledby="county-title">
-<title id="county-title">${drawBlocks ? t.countyTitle : t.countyMapTitle}</title>
+<title id="county-title">${t.countyMapTitle}</title>
 <g class="map">${shapes}</g>
-${blocks}
 </svg>
 </figure>`;
 }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HALL_ROWS, HALL_SECTORS, blockSize, boardOutsiders, byParty, councilLayout, councilSeats, hallLayout, largestParty, loadFigureData, partyColour, placeBlocks, type FigureSeat } from '../src/seat-figures.ts';
+import { HALL_ROWS, HALL_SECTORS, boardOutsiders, byParty, councilLayout, councilSeats, hallLayout, largestParty, loadFigureData, partyColour, type FigureSeat } from '../src/seat-figures.ts';
 import { councilFigure, largestLegend, municipalityFigure, parliamentFigure, seatLegend } from '../src/render/seat-figures.ts';
 import { PartyBook } from '../src/parties.ts';
 import type { Person, PersonSeat } from '../src/db/index.ts';
@@ -50,20 +50,6 @@ test('each county council is anchored on its seat city', () => {
   assert.ok(vaasa![0] < kokkola![0] && vaasa![1] > kokkola![1]);
   assert.ok(kokkola![0] < oulu![0] && kokkola![1] > oulu![1]);
   assert.ok(oulu![1] > rovaniemi![1]);
-});
-
-test('council blocks do not overlap after placing', () => {
-  const blocks = Array.from({ length: 8 }, (_, i) => ({ slug: `c${i}`, n: 79, anchor: [100 + i * 3, 100] as [number, number] }));
-  const placed = placeBlocks(blocks, 600, 1000);
-  for (let i = 0; i < placed.length; i++) {
-    for (let j = i + 1; j < placed.length; j++) {
-      const a = placed[i]!;
-      const b = placed[j]!;
-      const apart = a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
-      assert.ok(apart, `${a.slug} overlaps ${b.slug}`);
-    }
-  }
-  assert.deepEqual(blockSize(79), { w: 10 * 5.4 + 9, h: 8 * 5.4 + 7 });
 });
 
 test('seats sort left to right by party, no party last', () => {

@@ -97,7 +97,7 @@ import {
 } from '../src/render/layout.ts';
 import { meetingSeats, renderMeeting, type MeetingData, type OrganisationSeats } from '../src/render/meeting.ts';
 import { notFoundFile, renderNotFound } from '../src/render/not-found.ts';
-import { renderParties, renderParty, type SeatFigures } from '../src/render/party.ts';
+import { renderParties, renderParty } from '../src/render/party.ts';
 import { boardOutsiders, byParty, councilSeats, loadFigureData, parliamentSeats, type FigureSeat } from '../src/seat-figures.ts';
 
 /** The front page's Edustajat picture, written by the build from data/eduskunta-seating.json. */
@@ -290,14 +290,13 @@ export async function build(): Promise<void> {
   const listed = parties.filter((p) => isNationalParty(p.party) && (memberCount(p) > 0 || p.votes.length > 0));
   const interest = interestScores(data.votes, [...resolved.values()].flat());
 
-  // Seat figures on the Parties page and the county pages: the files in data/
+  // Seat figures on the level and region pages: the files in data/
   // (scripts/figures-data.ts) and the people tables.
   const figureData = loadFigureData(join(SITE, 'data'));
-  const figures: SeatFigures = {
+  const figures = {
     parliament: figureData.seating && parliamentSeats(figureData.seating, data.people, book),
     councils: councilSeats(data.people, book),
     map: figureData.map,
-    pages: new Set(data.regions.filter(regionHasOwnPage).map((r) => r.slug)),
   };
   // Council votes whose counts do not add up to the council's seats are marked to be checked.
   const municipalCouncils = councilSeats(data.people, book, 'municipality');
@@ -592,7 +591,7 @@ export async function build(): Promise<void> {
       pages += 1;
     }
     // Parties: the index, and one page per party.
-    await write(partyFile(locale, null), renderParties(locale, listed, figures, partyLogo));
+    await write(partyFile(locale, null), renderParties(locale, listed, partyLogo));
     pages += 1;
     for (const party of parties) {
       await write(partyFile(locale, party.party.slug), renderParty(locale, party, partyLogo(party.party.slug)));

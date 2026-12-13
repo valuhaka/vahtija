@@ -1,8 +1,8 @@
 /**
- * The seat figures at the top of the Parties page: Eduskunta's plenary hall
- * seat by seat, and each wellbeing services county council as a block of
- * councillors over its county on a map of Finland. render/seat-figures.ts
- * draws them; this file works out who sits where and in what colour.
+ * The seat figures: Eduskunta's plenary hall seat by seat, each council's
+ * hall, and the county and municipal maps coloured by each council's
+ * largest party. render/seat-figures.ts draws them; this file works out who
+ * sits where and in what colour.
  *
  * Both are drawn from data/ (refreshed by scripts/figures-data.ts):
  * data/eduskunta-seating.json is Eduskunta's own seating table, and
@@ -400,74 +400,4 @@ export function councilLayout(n: number, scale = 20): { seats: { x: number; y: n
   const seats = arcRows(share(n, radii.map(capacity)), radii, Math.PI).map((p) => toBox(p.x, p.y));
   const r = 0.36;
   return { seats, width: 2 * outer * scale, height: (outer + r) * scale + 2, r: r * scale };
-}
-
-/** A council's block: `n` squares in rows of `columns`, in figure units. */
-export const BLOCK = { cell: 5.4, gap: 1, columns: 10 } as const;
-
-export function blockSize(n: number): { w: number; h: number } {
-  const rows = Math.ceil(n / BLOCK.columns);
-  const cols = Math.min(n, BLOCK.columns);
-  return { w: cols * BLOCK.cell + (cols - 1) * BLOCK.gap, h: rows * BLOCK.cell + (rows - 1) * BLOCK.gap };
-}
-
-export interface PlacedBlock {
-  slug: string;
-  /** Top left corner. */
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  anchor: [number, number];
-}
-
-/**
- * Places each council's block over its county: centred on the county's
- * anchor (the city its council sits in), then pushed apart where blocks overlap (the small counties of the
- * south), staying inside the box. Deterministic, so builds do not differ.
- */
-export function placeBlocks(
-  blocks: { slug: string; n: number; anchor: [number, number] }[],
-  width: number,
-  height: number,
-): PlacedBlock[] {
-  const pad = 3;
-  const placed = blocks.map((b) => {
-    const { w, h } = blockSize(b.n);
-    return { slug: b.slug, w, h, anchor: b.anchor, x: b.anchor[0] - w / 2, y: b.anchor[1] - h / 2 };
-  });
-  for (let iter = 0; iter < 400; iter++) {
-    let moved = false;
-    for (let i = 0; i < placed.length; i++) {
-      for (let j = i + 1; j < placed.length; j++) {
-        const a = placed[i]!;
-        const b = placed[j]!;
-        const ox = Math.min(a.x + a.w, b.x + b.w) + pad - Math.max(a.x, b.x);
-        const oy = Math.min(a.y + a.h, b.y + b.h) + pad - Math.max(a.y, b.y);
-        if (ox <= 0 || oy <= 0) continue;
-        moved = true;
-        // Push apart along the axis of least overlap, half each.
-        if (ox < oy) {
-          const d = (ox / 2) * (a.x + a.w / 2 <= b.x + b.w / 2 ? 1 : -1);
-          a.x -= d;
-          b.x += d;
-        } else {
-          const d = (oy / 2) * (a.y + a.h / 2 <= b.y + b.h / 2 ? 1 : -1);
-          a.y -= d;
-          b.y += d;
-        }
-      }
-    }
-    // A weak pull back towards the anchor keeps blocks near their county;
-    // it fades out so that the last rounds only separate.
-    const pull = Math.max(0, 0.03 * (1 - iter / 250));
-    for (const p of placed) {
-      p.x += (p.anchor[0] - p.w / 2 - p.x) * pull;
-      p.y += (p.anchor[1] - p.h / 2 - p.y) * pull;
-      p.x = Math.max(2, Math.min(width - p.w - 2, p.x));
-      p.y = Math.max(2, Math.min(height - p.h - 2, p.y));
-    }
-    if (!moved && iter > 250) break;
-  }
-  return placed;
 }

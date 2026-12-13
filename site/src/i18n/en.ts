@@ -499,6 +499,7 @@ export const en: Dictionary = {
     withMajority: 'With party majority',
     indexTitle: 'Parties',
     indexEmpty: 'No parties have been imported yet.',
+    sections: { parliament: 'Parliamentary parties', minor: 'Minor parties', independent: 'Independents and local lists' },
     name: 'Party',
     members: 'Members',
     votes: 'Recorded votes',
@@ -519,8 +520,6 @@ export const en: Dictionary = {
   },
   seats: {
     parliamentTitle: 'Parliament',
-    countyTitle: 'Wellbeing services county councils',
-    countyEmpty: 'No councillors have been imported yet for the counties in grey.',
     seat: 'seat',
     councillors: 'councillors',
     council: 'County council',

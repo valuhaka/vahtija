@@ -3059,27 +3059,20 @@ h2 .count {
   object-fit: contain;
 }
 
-/*
- * Parties page: the table in the middle, Eduskunta's hall on its left and
- * the county map on its right; on a narrower screen the table first, the
- * two figures side by side under it.
- */
-.parties-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 600px) minmax(0, 1fr);
-  grid-template-areas: "hall tables counties";
-  gap: 24px 40px;
-  align-items: start;
-}
-.parties-figures { display: contents; }
-.parties-figures .seat-figures { grid-area: hall; min-width: 0; }
-.parties-figures .seat-figures.counties { grid-area: counties; }
-.parties-tables { grid-area: tables; min-width: 0; }
-.parties-tables { max-width: 600px; }
+/* Parties page: the three tables in one column. */
+.parties-tables { max-width: 640px; }
+.parties-section h2 { margin: 32px 0 8px; }
+.parties-section:first-of-type h2 { margin-top: 8px; }
+/* The three tables one width, their columns lined up. */
+.parties-tables table.parties-table { width: 100%; table-layout: fixed; }
+.parties-table th.num { width: 7.5em; }
+@media (max-width: 720px) { .parties-table th.num { width: 4.9em; } }
 .parties-table thead th { white-space: normal; }
-/* Parties with no seats now: hidden until the box above the table is ticked. */
-.parties-tables .parties-table tr.past { display: none; }
+/* Parties with no seats now, and a section of only those: hidden until the box above the tables is ticked. */
+.parties-tables .parties-table tr.past,
+.parties-tables .parties-section.past { display: none; }
 .parties-tables:has(.past-toggle:checked) .parties-table tr.past { display: table-row; }
+.parties-tables:has(.past-toggle:checked) .parties-section.past { display: block; }
 .past-filter { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
 /* The party name wraps, so the three seat counts stay in view on a phone. */
 .parties-table td.party-name { white-space: normal; }
@@ -3119,22 +3112,16 @@ h2 .count {
 .seat-figure .county { fill: var(--map); stroke: var(--page); stroke-width: 0.6; }
 .seat-figure .county.no-data { fill: none; }
 .seat-figure .county.outside { fill: none; stroke: var(--rule-strong); stroke-dasharray: 2 2; }
-.seat-figure .block-bg { fill: var(--page); stroke: var(--rule-strong); stroke-width: 0.6; }
-.seat-figure .council-frame:hover .block-bg,
-.seat-figure .council-frame:focus-visible .block-bg { stroke: var(--text); stroke-width: 1.2; }
-.seat-figure .council rect:not(.block-bg) { stroke: var(--page); stroke-width: 0.4; }
-.seat-figure .leader { stroke: var(--muted); stroke-width: 0.7; }
-.seat-figure .leader-dot { fill: var(--muted); }
-/* The Parties page's hall links to the Eduskunta page as a whole. */
+/* A hall that links to the Eduskunta page as a whole. */
 .seat-figure.hall.linked a { display: block; }
 .seat-figure.hall.linked a:hover .seat,
 .seat-figure.hall.linked a:focus-visible .seat { stroke: var(--page); stroke-width: 0.8; opacity: 0.85; }
-/* A county with a page links to it from its area and its block. */
+/* A county with a page links to it. */
 .seat-figure a:hover .county.has-page,
 .seat-figure a:focus-visible .county.has-page { fill: var(--map-hover); }
 .seat-figure .county.selected,
 .seat-figure a:hover .county.selected { fill: var(--map-hover); stroke: var(--text); stroke-width: 1.2; }
-/* Without the blocks, the counties are coloured by party as the municipalities are: pointing at one outlines it. */
+/* The counties are coloured by party as the municipalities are: pointing at one outlines it. */
 .seat-figure.counties.plain a:hover .county.has-page,
 .seat-figure.counties.plain a:focus-visible .county.has-page,
 .seat-figure.counties.plain a.hover .county.has-page { stroke: var(--text); stroke-width: 1.2; }
@@ -3175,7 +3162,6 @@ h2 .count {
 }
 /* The county a button points at, picked out on the map. */
 .seat-figure a.hover .county.has-page { fill: var(--map-hover); stroke: var(--page); }
-.seat-figure a.council-frame.hover .block-bg { stroke: var(--link); stroke-width: 1.6; }
 /*
  * The map's height is what the window has left under its top, less 24px, so
  * all of Finland is in view on a desktop. --map-top is the map's top on the
@@ -3256,15 +3242,6 @@ body:has(.data-banner:not([hidden])) .county-map-head { --map-top: 157px; }
   height: 0.8em;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
-}
-@media (max-width: 1100px) {
-  .parties-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "tables tables" "hall counties";
-    gap: 24px 16px;
-  }
-  .parties-tables { max-width: none; }
-  .parties-figures .seat-figures h2 { font-size: 1.1rem; }
 }
 @media (max-width: 720px) {
   .parties-table { --table-size: 14px; }

@@ -502,6 +502,7 @@ export const fi = {
     withMajority: 'Puolueen enemmistön kanssa',
     indexTitle: 'Puolueet',
     indexEmpty: 'Puolueita ei ole vielä tuotu.',
+    sections: { parliament: 'Eduskuntapuolueet', minor: 'Pienpuolueet', independent: 'Sitoutumattomat ja paikallislistat' },
     name: 'Puolue',
     members: 'Edustajat',
     votes: 'Kirjatut äänestykset',
@@ -522,8 +523,6 @@ export const fi = {
   },
   seats: {
     parliamentTitle: 'Eduskunta',
-    countyTitle: 'Hyvinvointialueiden valtuustot',
-    countyEmpty: 'Harmailta alueilta ei ole vielä tuotu valtuutettuja.',
     seat: 'paikka',
     councillors: 'valtuutettua',
     council: 'Aluevaltuusto',

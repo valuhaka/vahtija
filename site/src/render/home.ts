@@ -334,7 +334,7 @@ function countyOverview(data: HomeData, region: Region, locale: Locale): SafeHtm
   const pages = new Set(data.regions.filter((r) => levelOf(r.kind) === 'county').map((r) => r.slug));
   const seats = councils.get(region.slug) ?? [];
   return html`<section class="county-overview" aria-labelledby="council-heading">
-<div class="county-map">${countyFigure(map, councils, locale, { blocks: false, selected: region.slug, pages })}</div>
+<div class="county-map">${countyFigure(map, councils, locale, { selected: region.slug, pages })}</div>
 <div class="county-council">
 <h2 id="council-heading">${t.council} ${seats.length > 0 && html`<span class="muted count">${formatNumber(seats.length, locale)}</span>`}</h2>
 ${
@@ -386,7 +386,7 @@ ${largestLegend(councils, locale, t.seats.largestCountyKey)}`
 }
 </div>
 <div class="county-map-page">
-${countyFigure(map, councils, locale, { blocks: false, pages })}
+${countyFigure(map, councils, locale, { pages })}
 </div>
 </section>`;
   return layout({
@@ -558,7 +558,7 @@ export function landingExplorer(locale: Locale, data: HomeData): SafeHtml | null
     level === 'parliament'
       ? parliamentFigure(data.parliament!, locale)
       : level === 'county'
-        ? countyFigure(data.counties!.map, data.counties!.councils, locale, { blocks: false, pages: pagesOf('county') })
+        ? countyFigure(data.counties!.map, data.counties!.councils, locale, { pages: pagesOf('county') })
         : municipalityFigure(data.municipalities!.map, data.municipalities!.councils, locale, { pages: pagesOf('municipality') });
   const pick = (level: Level): SafeHtml =>
     level === 'parliament'
