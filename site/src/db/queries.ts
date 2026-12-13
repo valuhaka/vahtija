@@ -407,7 +407,11 @@ async function queryBallots(db: SqlClient, meetingId: number | null): Promise<(V
   const order = (await db.hasColumn('ballot', 'position')) ? 'x.position' : 'x.id';
   const rows = await db.all<VoteBallot & { meeting_id: number | string }>(
     `SELECT ai.meeting_id, x.vote_id, x.name, x.party, x.choice,
-            ${linked ? 'x.person_id, p.slug AS person_slug' : 'NULL AS person_id, NULL AS person_slug'}
+            ${
+              linked
+                ? "x.person_id, p.slug AS person_slug, p.family_name || ' ' || COALESCE(p.calling_name, p.given_names, '') AS sort_name"
+                : 'NULL AS person_id, NULL AS person_slug, NULL AS sort_name'
+            }
        FROM ballot x
        JOIN vote v ON v.id = x.vote_id
        JOIN agenda_item ai ON ai.id = v.agenda_item_id

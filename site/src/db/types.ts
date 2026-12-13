@@ -77,6 +77,8 @@ export interface VoteBallot {
   /** The person the ballot is linked to (pipeline/people.py), and their page's slug. */
   person_id: number | null;
   person_slug: string | null;
+  /** The linked person's 'Family Given' name, for sorting; absent or null when unlinked. */
+  sort_name?: string | null;
 }
 
 /** A meeting with its step 2 counts, for the meeting list. */
