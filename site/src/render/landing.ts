@@ -34,19 +34,21 @@ export function renderLanding(locale: Locale, data: LandingData = {}): string {
     { href: `${aboutPath(locale)}#open-data`, title: t.landing.getData },
   ];
   const explorer = data.home ? landingExplorer(locale, data.home) : null;
-  const body = html`<section class="page-head home-head" aria-labelledby="hero-heading">
+  const cue = raw(
+    '<div class="scroll-cue" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg></div>',
+  );
+  // With the figures below, the search fills the first screen, the arrow at its foot.
+  const body = html`<section class="page-head home-head${explorer ? ' home-screen' : ''}" aria-labelledby="hero-heading">
 <div class="home-cta">
 <img class="home-mascot" src="/assets/logo.svg" alt="" width="96" height="96">
 <h1 id="hero-heading" class="home-bubble">${t.home.title}</h1>
 </div>
 ${searchBox(locale, data)}
 <a class="show-all-votes" href="${searchPath(locale)}">${t.search.showAllVotes}${ARROW_ICON}</a>
-</section>
+${explorer && cue}</section>
 ${
-  explorer
-    ? html`<div class="scroll-cue" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg></div>
-${explorer}`
-    : html`<p class="home-links">
+  explorer ??
+  html`<p class="home-links">
 ${links.map((l) => html`<a href="${l.href}">${l.title}</a>\n`)}</p>`
 }`;
   return layout({

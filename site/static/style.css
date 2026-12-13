@@ -58,6 +58,8 @@
   --map: var(--link);
   --map-hover: var(--link-hover);
   --container: 960px;
+  /* The header's height (.site-header: 40px logo, 12px padding, 1px rule), for the front page's first screen. */
+  --header-height: 65px;
   --gutter: 24px;
   color-scheme: light;
 }
@@ -2107,10 +2109,22 @@ main > .hero {
  * and its link or drop-down; below, apart from the switch, a band of links.
  * Buttons here are rectangular, like the rest of the page's.
  */
+/* The first screen: the question and the search centred, the arrow at its foot, the rest below the fold. */
+.home-head.home-screen {
+  position: relative;
+  min-height: calc(100svh - var(--header-height));
+  margin-top: 0;
+  padding-top: 32px;
+  padding-bottom: 88px;
+}
+
 .scroll-cue {
+  position: absolute;
+  right: 0;
+  bottom: 20px;
+  left: 0;
   display: flex;
   justify-content: center;
-  padding-bottom: 28px;
   color: var(--muted);
 }
 
@@ -2266,6 +2280,12 @@ main > .hero {
 
   .explorer-figures {
     order: 2;
+  }
+
+  .home-head.home-screen {
+    margin-top: 0;
+    padding-top: 16px;
+    padding-bottom: 80px;
   }
 
   .explorer-figure .seat-figure svg {
