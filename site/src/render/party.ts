@@ -317,7 +317,7 @@ export function renderParties(locale: Locale, all: readonly PartyData[], logo: (
     (s) => s.parties.length > 0,
   );
   const past = all.some((p) => LEVELS.every((l) => seatCount(p, l) === 0));
-  const body = html`<h1>${q.indexTitle}</h1>
+  const body = html`<h1 class="sr-only">${q.indexTitle}</h1>
 <div class="parties-tables">
 ${
   sections.length === 0
@@ -336,7 +336,6 @@ ${partiesTable(parties, locale, logo, `parties-${key}`)}
     title: q.indexTitle,
     body,
     description: t.seo.parties,
-    content: 'wide',
     scripts: all.length > 0 ? ['table-sort'] : [],
     pathFor: partiesPath,
   });

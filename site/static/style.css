@@ -3071,7 +3071,7 @@ h2 .count {
 }
 
 /* Parties page: the three tables in one column. */
-.parties-tables { max-width: 640px; }
+.parties-tables { max-width: 640px; margin-top: 32px; }
 .parties-section h2 { margin: 32px 0 8px; }
 .parties-section:first-of-type h2 { margin-top: 8px; }
 /* The three tables one width, their columns lined up. */
