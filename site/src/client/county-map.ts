@@ -38,6 +38,13 @@ for (const el of links) {
   el.addEventListener('blur', () => mark(null));
 }
 
+/* Leaving by a link sends no mouseleave: drop the picking out on return by Back. */
+addEventListener('pageshow', (e) => {
+  if (!e.persisted) return;
+  mark(null);
+  raiseSelected();
+});
+
 /*
  * The map fills the window under its top (static/style.css): measure where
  * that top is, since the banners above it can wrap to more lines.
