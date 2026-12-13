@@ -1296,10 +1296,32 @@ html.card-open {
 }
 
 /* Under the front page's search bar: every vote on the search page. */
+/* Under the front page's search bar: a quiet link to every vote, its arrow nudging on hover. */
 .show-all-votes {
-  display: table;
-  margin: 12px auto 0;
+  display: flex;
+  width: max-content;
+  align-items: center;
+  gap: 8px;
+  margin: 18px auto 0;
+  padding: 6px 4px;
+  color: var(--muted);
   font-size: 16px;
+  text-decoration: none;
+}
+
+.show-all-votes svg {
+  flex: none;
+  color: var(--link);
+  transition: transform 0.15s;
+}
+
+.show-all-votes:hover {
+  color: var(--link);
+  text-decoration: none;
+}
+
+.show-all-votes:hover svg {
+  transform: translateX(3px);
 }
 
 main > section + section#meetings {

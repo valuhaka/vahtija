@@ -1,10 +1,15 @@
 import { LOCALE_TAGS, getDictionary, type Locale } from '../i18n/index.ts';
-import { html } from './html.ts';
+import { html, raw } from './html.ts';
 import { aboutPath, absolute, layout, levelPath, localePath, partiesPath, peoplePath, searchPath } from './layout.ts';
 import { searchBox, type SearchData } from './search.ts';
 
 /** What the front page needs beyond the dictionary: the search card's lists. Optional, so the page renders on its own. */
 export type LandingData = SearchData;
+
+// Lucide's arrow-right (ISC).
+const ARROW_ICON = raw(
+  '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></svg>',
+);
 
 /**
  * The front page: one big search bar (src/render/search.ts) in the middle
@@ -28,7 +33,7 @@ export function renderLanding(locale: Locale, data: LandingData = {}): string {
 <h1 id="hero-heading" class="home-bubble">${t.home.title}</h1>
 </div>
 ${searchBox(locale, data)}
-<a class="peek-toggle show-all-votes" href="${searchPath(locale)}">${t.search.showAllVotes}</a>
+<a class="show-all-votes" href="${searchPath(locale)}">${t.search.showAllVotes}${ARROW_ICON}</a>
 </section>
 <p class="home-links">
 ${links.map((l) => html`<a href="${l.href}">${l.title}</a>\n`)}</p>`;
