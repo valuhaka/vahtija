@@ -48,9 +48,9 @@ figures-data:
     cd site && node --disable-warning=ExperimentalWarning scripts/figures-data.ts
 
 # Remake the link preview image, site/static/og/levels.png, from the live level pages (commit it)
-og *origin:
+og origin="":
     cd site && npx playwright install chromium
-    cd site && node scripts/og-images.cjs "$@"
+    cd site && node scripts/og-images.cjs ${1:+"$1"}
 
 # Type-check and test the site, as CI does
 check:
