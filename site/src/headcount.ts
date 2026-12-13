@@ -47,23 +47,28 @@ export function checkHeadcounts(votes: readonly VoteSummary[], sizes: ReadonlyMa
 
 /**
  * One line per organisation for the build log, most first: how many votes
- * were marked, how many of them state no absent count, and how many come
- * to more than the seats. "pirha 30 (no absent 25, over 2)".
+ * were marked, how many give no absent count (none stated, none named), how
+ * many come to more than the seats, and how far short the rest fall.
+ * "pirha 10 (no absent 1; short 1×6, 2×3)". Each vote:
+ * `just votes debug headcount-votes`.
  */
 export function headcountReport(marked: readonly VoteSummary[]): string[] {
-  const by = new Map<string, { n: number; noAbsent: number; over: number }>();
+  const by = new Map<string, { n: number; noAbsent: number; over: number; short: Map<number, number> }>();
   for (const v of marked) {
-    const r = by.get(v.organisation_slug) ?? { n: 0, noAbsent: 0, over: 0 };
+    const r = by.get(v.organisation_slug) ?? { n: 0, noAbsent: 0, over: 0, short: new Map<number, number>() };
     r.n += 1;
-    if (v.counts.absent === null) r.noAbsent += 1;
     const m = /sum (\d+), seats (\d+)/.exec(v.problems.find((p) => p.startsWith('headcount:')) ?? '');
-    if (m && Number(m[1]) > Number(m[2])) r.over += 1;
+    const gap = m ? Number(m[1]) - Number(m[2]) : 0;
+    if (v.stated_absent === null && !v.tally?.absent) r.noAbsent += 1;
+    else if (gap > 0) r.over += 1;
+    else if (gap < 0) r.short.set(-gap, (r.short.get(-gap) ?? 0) + 1);
     by.set(v.organisation_slug, r);
   }
   return [...by]
     .sort((a, b) => b[1].n - a[1].n)
     .map(([slug, r]) => {
-      const notes = [r.noAbsent && `no absent ${r.noAbsent}`, r.over && `over ${r.over}`].filter(Boolean);
-      return `${slug} ${r.n}${notes.length ? ` (${notes.join(', ')})` : ''}`;
+      const short = [...r.short].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([g, n]) => `${g}×${n}`);
+      const notes = [r.noAbsent && `no absent ${r.noAbsent}`, r.over && `over ${r.over}`, short.length && `short ${short.join(', ')}`].filter(Boolean);
+      return `${slug} ${r.n}${notes.length ? ` (${notes.join('; ')})` : ''}`;
     });
 }
