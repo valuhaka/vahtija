@@ -141,8 +141,16 @@ if (bar && card && strings) {
     document.documentElement.classList.remove('card-open');
     barInput.value = input.value;
   });
+  // A click on the dimmed page around the card closes it, but only when it
+  // was pressed there too: picking from a drop-down (src/client/combo-select.ts)
+  // hides the list on press, so its click lands on the card's backdrop.
+  let pressedOutside = false;
+  card.addEventListener('pointerdown', (e) => {
+    pressedOutside = e.target === card;
+  });
   card.addEventListener('click', (e) => {
-    if (e.target === card) card.close();
+    if (e.target === card && pressedOutside) card.close();
+    pressedOutside = false;
   });
   q<HTMLButtonElement>('[data-search-close]').addEventListener('click', () => card.close());
 
