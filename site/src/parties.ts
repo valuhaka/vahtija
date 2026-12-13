@@ -29,13 +29,14 @@ export function partyKey(text: string | null | undefined): string {
 
 /**
  * Eduskunta parliamentary groups that are not parties: one MP's own group
- * (Timo Vornanen's 'tv') or an MP outside every group ('erk', Pihla
+ * (Timo Vornanen's 'tv', and the earlier ones of Ano Turtiainen 'at' and
+ * Wille Rydman 'wr') or an MP outside every group ('erk', Pihla
  * Keto-Huovinen while suspended from Kokoomus's). Eduskunta records each
  * ballot under the MP's group that day, so votes are tallied under the
  * group, but the parties list shows these apart from the parties and a
  * member's own party stays as the roster gives it.
  */
-export const PARLIAMENTARY_GROUPS: ReadonlySet<string> = new Set(['tv', 'erk']);
+export const PARLIAMENTARY_GROUPS: ReadonlySet<string> = new Set(['tv', 'at', 'wr', 'erk']);
 
 export function isParliamentaryGroup(party: Pick<Party, 'slug'>): boolean {
   return PARLIAMENTARY_GROUPS.has(party.slug);

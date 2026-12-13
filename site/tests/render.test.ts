@@ -15,7 +15,8 @@ import { meetingSeats, renderMeeting } from '../src/render/meeting.ts';
 import { ballotsSection } from '../src/render/vote.ts';
 import { renderVotePage } from '../src/render/vote-page.ts';
 import { notFoundFile, renderNotFound } from '../src/render/not-found.ts';
-import { renderParties, renderParty } from '../src/render/party.ts';
+import { INDEPENDENTS_GROUP } from '../src/party-colours.ts';
+import { partySection, renderParties, renderParty } from '../src/render/party.ts';
 import { renderCouncilEmbed, renderPartyEmbed, renderPersonEmbed } from '../src/render/embed.ts';
 import { renderAbout } from '../src/render/about.ts';
 import { closeness, interestScores } from '../src/interest.ts';
@@ -951,25 +952,34 @@ describe('representative page', () => {
       assert.match(sv, /<td data-sort="3">Riksdagen<\/td>\n<td><a href="\/sv\/eduskunta\/">Riksdagen<\/a><\/td>/);
     });
 
-    it('lists the parties in a sortable table', () => {
+    it('lists the parties in sortable tables', () => {
       const page = renderParties('en', pages);
       assert.match(page, /<a href="\/en\/puolueet\/kok\/">National Coalition Party<\/a>/);
       // Representatives at each level, not vote tallies: Eduskunta 3, county councils 1, municipalities none.
-      assert.match(page, /<th scope="col" class="num" data-type="number" aria-sort="descending">Parliament<\/th>/);
+      assert.match(page, /<th scope="col" class="num" data-type="number">Parliament<\/th>/);
       assert.match(page, /puolueet\/kok\/">National Coalition Party<\/a> <span class="muted">KOK<\/span><\/td>\n<td class="num" data-sort="3">3<\/td>\n<td class="num" data-sort="1">1<\/td>\n<td class="num" data-sort="0">0<\/td>/);
-      assert.doesNotMatch(page, /Cohesion|>Votes</);
+      assert.doesNotMatch(page, /Cohesion|>Votes<|seat-figure/);
       assert.match(page, /table-sort\.js/);
       assert.match(renderParties('fi', []), /Puolueita ei ole vielä tuotu\./);
     });
 
-    it('lists one-MP parliamentary groups in the same table, untitled, and prints no abbreviation that repeats the name', () => {
+    it('splits the parties into Eduskunta parties, minor parties and independents', () => {
       const tv: Party = { slug: 'tv', name_fi: 'Eduskuntaryhmä Timo Vornanen', name_sv: null, name_en: null, abbreviation_fi: 'TV', abbreviation_sv: null };
       const raw: Party = { slug: 'liike', name_fi: 'liike', name_sv: null, name_en: null, abbreviation_fi: 'LIIKE', abbreviation_sv: null };
       const tvPage = { party: tv, votes: kokPage.votes, groups: [], former: [] };
-      const page = renderParties('fi', [...pages, tvPage, { party: raw, votes: kokPage.votes, groups: [], former: [] }]);
-      assert.doesNotMatch(page, /groups-heading|Muut eduskuntaryhmät|<h2/);
-      assert.equal(page.match(/<table/g)?.length, 1);
-      assert.match(page, /Eduskuntaryhmä Timo Vornanen<\/a> <span class="muted">TV<\/span>/);
+      const rawPage = { party: raw, votes: kokPage.votes, groups: [], former: [] };
+      const sit = { party: INDEPENDENTS_GROUP, votes: [], groups: [], former: [] };
+      const all = [...pages, tvPage, rawPage, sit];
+      assert.equal(partySection(kokPage), 'parliament');
+      assert.equal(partySection(rawPage), 'minor');
+      assert.equal(partySection(tvPage), 'independent');
+      assert.equal(partySection(sit), 'independent');
+      const page = renderParties('fi', all);
+      assert.match(page, /<h2 id="parties-parliament">Eduskuntapuolueet<\/h2>[\s\S]*<h2 id="parties-minor">Pienpuolueet<\/h2>[\s\S]*<h2 id="parties-independent">Sitoutumattomat ja paikallislistat<\/h2>/);
+      assert.equal(page.match(/<table/g)?.length, 3);
+      const independent = page.slice(page.indexOf('id="parties-independent"'));
+      assert.match(independent, /Eduskuntaryhmä Timo Vornanen<\/a> <span class="muted">TV<\/span>/);
+      assert.doesNotMatch(independent, /Kokoomus/);
       assert.match(page, /puolueet\/liike\/">liike<\/a><\/td>/);
       const one = renderParty('fi', tvPage, '/assets/party-logos/tv.svg');
       assert.match(one, /Eduskuntaryhmä, ei puolue\./);

@@ -12,11 +12,10 @@ import { columns, contentPage, homepageLink, tablePanel } from './content-page.t
 import { homepageOf } from '../homepages.ts';
 import { html, type SafeHtml } from './html.ts';
 import { peek } from './card-table.ts';
-import { layout, levelPath, meetingPath, partiesPath, partyPath, personPath, regionPath, voteHref } from './layout.ts';
+import { layout, meetingPath, partiesPath, partyPath, personPath, regionPath, voteHref } from './layout.ts';
 import { partyAbbreviationShown, partyName } from './person.ts';
 import { partyShare } from './page-share.ts';
-import { countyFigure, parliamentFigure, seatLegend } from './seat-figures.ts';
-import type { CountyMapFile, FigureSeat } from '../seat-figures.ts';
+import { INDEPENDENTS, PARTY_ORDER } from '../party-colours.ts';
 import { CHOICES, outcomeText, voteLabel } from './vote.ts';
 
 function percentText(share: number | null, locale: Locale): string {
@@ -257,34 +256,30 @@ function breakable(name: string): string {
 /**
  * Parties (or groups) in one sortable table: how many representatives each
  * has in Eduskunta, in the hyvinvointialue councils and in the municipal
- * councils. Built in order of Eduskunta seats, then the other two.
+ * councils, in the order given.
  */
 function partiesTable(
   parties: readonly PartyData[],
   locale: Locale,
   logo: (slug: string) => string | null,
-  caption: string | null = null,
+  id: string,
 ): SafeHtml {
   const t = getDictionary(locale);
   const q = t.party;
   // Logos line up in a column of their own; a party without one keeps the space.
   const hasLogos = parties.some((p) => logo(p.party.slug) !== null);
-  const rows = parties
-    .map((p) => ({ p, seats: LEVELS.map((l) => seatCount(p, l)) }))
-    .sort((a, b) => b.seats[0]! - a.seats[0]! || b.seats[1]! - a.seats[1]! || b.seats[2]! - a.seats[2]!);
-  const past = rows.some(({ seats }) => seats.every((n) => n === 0));
-  return html`${past && html`<label class="past-filter"><input type="checkbox" class="past-toggle"> ${t.seats.formerParties}</label>\n`}<div class="scroll">
-<table class="sortable fit parties-table">
-${caption && html`<caption>${caption}</caption>`}
+  const rows = parties.map((p) => ({ p, seats: LEVELS.map((l) => seatCount(p, l)) }));
+  return html`<div class="scroll">
+<table class="sortable fit parties-table" aria-labelledby="${id}">
 <thead>
 <tr>
 <th scope="col" data-type="text">${q.name}</th>
-${LEVELS.map((l, i) => html`<th scope="col" class="num" data-type="number"${i === 0 ? html` aria-sort="descending"` : ''}>${breakable(t.levels[l].name)}</th>\n`)}</tr>
+${LEVELS.map((l) => html`<th scope="col" class="num" data-type="number">${breakable(t.levels[l].name)}</th>\n`)}</tr>
 </thead>
 <tbody>
 ${rows.map(({ p, seats }) => {
   const abbr = partyAbbreviationShown(p.party, locale);
-  // A party with no seats now at any level: hidden until the box above the table is ticked.
+  // A party with no seats now at any level: hidden until the box above the tables is ticked.
   return html`<tr${seats.every((n) => n === 0) ? html` class="past"` : ''}>
 <td class="party-name" data-sort="${partyName(p.party, locale)}">${
     hasLogos && partyMark(logo(p.party.slug))
@@ -296,71 +291,63 @@ ${seats.map((n) => html`<td class="num" data-sort="${n}">${formatNumber(n, local
 </div>`;
 }
 
-/** What the seat figures above the parties table are drawn from (src/seat-figures.ts). */
-export interface SeatFigures {
-  /** Eduskunta's seats in seat-number order; null without the seating file. */
-  parliament: readonly FigureSeat[] | null;
-  /** County councillors by organisation slug. */
-  councils: ReadonlyMap<string, readonly FigureSeat[]>;
-  map: CountyMapFile | null;
-  /** Organisation slugs that have a region page, for the map's links. */
-  pages?: ReadonlySet<string>;
-}
+export type PartySection = 'parliament' | 'minor' | 'independent';
 
 /**
- * Eduskunta's hall, then the county councils on a map: each a figure with
- * its heading above and the colour key below; the sources last.
+ * Which table a party is listed in: the independents' group and Eduskunta's
+ * groups that are not parties (parties.ts PARLIAMENTARY_GROUPS) together,
+ * the parties with a seat in Eduskunta now, and the other parties.
  */
-function seatFigures(figures: SeatFigures, locale: Locale): SafeHtml {
-  const t = getDictionary(locale).seats;
-  const hall = figures.parliament && figures.parliament.length > 0 ? figures.parliament : null;
-  const councillors = figures.map ? [...figures.councils.values()].flat() : [];
-  if (!hall && councillors.length === 0) return html``;
-  const missing = figures.map?.regions.some((r) => r.slug && !figures.councils.get(r.slug)?.length);
-  return html`<div class="parties-figures">
-${
-  hall &&
-  html`<section class="seat-figures" aria-labelledby="hall-heading">
-<h2 id="hall-heading">${t.parliamentTitle}</h2>
-${parliamentFigure(hall, locale, levelPath(locale, 'parliament'))}
-${seatLegend(hall, locale, undefined, { label: t.ministers, note: t.ministersNote })}
-</section>`
-}
-${
-  councillors.length > 0 &&
-  html`<section class="seat-figures counties" aria-labelledby="counties-heading">
-<h2 id="counties-heading">${t.countyTitle}</h2>
-${countyFigure(figures.map!, figures.councils, locale, { pages: figures.pages })}
-${seatLegend(councillors, locale)}
-${missing && html`<p class="muted seat-sources">${t.countyEmpty}</p>`}
-</section>`
-}
-</div>
-`;
+export function partySection(p: PartyData): PartySection {
+  if (p.party.slug === INDEPENDENTS || isParliamentaryGroup(p.party)) return 'independent';
+  return seatCount(p, 'parliament') > 0 ? 'parliament' : 'minor';
 }
 
-export function renderParties(
-  locale: Locale,
-  all: readonly PartyData[],
-  figures: SeatFigures | null = null,
-  logo: (slug: string) => string | null = () => null,
-): string {
-  const q = getDictionary(locale).party;
-  // Parties and Eduskunta's other groups (parties.ts PARLIAMENTARY_GROUPS) in one table, ordered by seats.
-  const rows = all;
-  // The figures flank the table on a wide screen and sit under it on a narrow one (style.css).
+const SECTIONS: readonly PartySection[] = ['parliament', 'minor', 'independent'];
+
+/** Left to right as they sit in Eduskunta (party-colours.ts PARTY_ORDER), the rest by seats, then name. */
+function bySeating(a: PartyData, b: PartyData): number {
+  const rank = (p: PartyData) => {
+    const i = PARTY_ORDER.indexOf(p.party.slug);
+    return i < 0 ? PARTY_ORDER.length : i;
+  };
+  const seats = (p: PartyData) => LEVELS.map((l) => seatCount(p, l));
+  const [sa, sb] = [seats(a), seats(b)];
+  return (
+    rank(a) - rank(b) ||
+    sb[0]! - sa[0]! ||
+    sb[1]! - sa[1]! ||
+    sb[2]! - sa[2]! ||
+    partyName(a.party, 'fi').localeCompare(partyName(b.party, 'fi'), 'fi')
+  );
+}
+
+export function renderParties(locale: Locale, all: readonly PartyData[], logo: (slug: string) => string | null = () => null): string {
+  const t = getDictionary(locale);
+  const q = t.party;
+  const sections = SECTIONS.map((key) => ({ key, parties: all.filter((p) => partySection(p) === key).sort(bySeating) })).filter(
+    (s) => s.parties.length > 0,
+  );
+  const past = all.some((p) => LEVELS.every((l) => seatCount(p, l) === 0));
   const body = html`<h1>${q.indexTitle}</h1>
-<div class="parties-layout">
-${figures && seatFigures(figures, locale)}
 <div class="parties-tables">
-${rows.length === 0 ? html`<p class="muted">${q.indexEmpty}</p>` : partiesTable(rows, locale, logo)}
-</div>
+${
+  sections.length === 0
+    ? html`<p class="muted">${q.indexEmpty}</p>`
+    : html`${past && html`<label class="past-filter"><input type="checkbox" class="past-toggle"> ${t.seats.formerParties}</label>\n`}${sections.map(
+        ({ key, parties }) => html`<section class="parties-section${parties.every((p) => LEVELS.every((l) => seatCount(p, l) === 0)) ? ' past' : ''}" aria-labelledby="parties-${key}">
+<h2 id="parties-${key}">${q.sections[key]}</h2>
+${partiesTable(parties, locale, logo, `parties-${key}`)}
+</section>
+`,
+      )}`
+}
 </div>`;
   return layout({
     locale,
     title: q.indexTitle,
     body,
-    description: getDictionary(locale).seo.parties,
+    description: t.seo.parties,
     content: 'wide',
     scripts: all.length > 0 ? ['table-sort'] : [],
     pathFor: partiesPath,

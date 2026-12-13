@@ -498,6 +498,7 @@ export const sv: Dictionary = {
     withMajority: 'Med partiets majoritet',
     indexTitle: 'Partier',
     indexEmpty: 'Inga partier har importerats ännu.',
+    sections: { parliament: 'Riksdagspartier', minor: 'Småpartier', independent: 'Obundna och lokala listor' },
     name: 'Parti',
     members: 'Ledamöter',
     votes: 'Registrerade omröstningar',
@@ -518,8 +519,6 @@ export const sv: Dictionary = {
   },
   seats: {
     parliamentTitle: 'Riksdagen',
-    countyTitle: 'Välfärdsområdenas fullmäktige',
-    countyEmpty: 'Från de grå områdena har inga ledamöter förts in ännu.',
     seat: 'plats',
     councillors: 'ledamöter',
     council: 'Välfärdsområdesfullmäktige',
