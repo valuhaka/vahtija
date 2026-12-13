@@ -270,7 +270,8 @@ describe('search page', () => {
         assert.match(page, new RegExp(`<select name="${name}" form="search-form" aria-label="[^"]+">\n<option value="">`));
       }
       assert.ok(page.includes(`<option value="">${t.searchPage.allParties}</option>`));
-      assert.match(page, /<option value="kesk">/);
+      assert.match(page, /<option value="kesk" data-aliases="[^"]+">(KESK|C)<\/option>/);
+      assert.match(page, /<div class="search-party">\n<select name="party"[\s\S]*?<div class="search-side" data-search-side>/);
       assert.match(page, /<optgroup label="[^"]+">\n<option value="pirha"[^>]*>/);
       assert.match(page, /<option value="luvn" data-aliases="[^"]*LUVN[^"]*">/);
       // Newest year first.

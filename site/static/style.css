@@ -4562,6 +4562,13 @@ main.content-page > .search-page-top:nth-child(2) { margin-top: 32px; }
 .search-filters select { width: 100%; }
 .search-filters .combo .combo-input { width: 100%; }
 .search-side[hidden] { display: none; }
+/* A party and, beside it, how its majority voted. */
+.search-party { display: flex; gap: 6px; }
+.search-party > .combo,
+.search-party > select,
+.search-party > .search-side { flex: 1 1 0; min-width: 0; }
+.search-party > .search-side:not([hidden]) { flex-grow: 1.5; }
+.search-party .combo-input { padding-left: 10px; padding-right: 28px; }
 .search-years {
   display: flex;
   align-items: center;
@@ -4628,6 +4635,7 @@ main.content-page > .search-page-top:nth-child(2) { margin-top: 32px; }
   .search-page-tools .icon-btn,
   .search-filters-toggle { width: 38px; height: 38px; }
   html.js body.filters-open .search-filters { grid-template-columns: 1fr 1fr; }
+  .search-party,
   .search-years { grid-column: 1 / -1; }
 }
 
