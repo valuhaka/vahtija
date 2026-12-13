@@ -49,6 +49,23 @@ def fill(db):
         [("A", "SDP", None, "yes"), ("B", "SDP", None, "yes"), ("C", "SDP", None, "no"),
          ("D", "PS", None, "absent")],
     )  # fmt: skip
+    for pid in range(1, 85):
+        db.execute(
+            "INSERT INTO person (id, uuid, slug, family_name, display_name, sort_key, source,"
+            " created_at, updated_at) VALUES (?, ?, ?, 'X', 'X', 'x', 'election', 't', 't')",
+            (pid, f"u{pid}", f"p{pid}"),
+        )
+    # pirha: 79 elected members, a deputy and one who left; tre: 3 from ballots.
+    seats = [(p, 1, "member", None, "election") for p in range(1, 80)]
+    seats += [(80, 1, "deputy", None, "election"), (81, 1, "member", "2025-12-01", "election")]
+    seats += [(p, 2, "member", None, "ballots") for p in (82, 83, 84)]
+    for pid, org, role, ends, source in seats:
+        db.execute(
+            "INSERT INTO membership (person_id, organisation_id, organisation_kind,"
+            " organisation_fi, body_fi, role, ends_on, source)"
+            " VALUES (?, ?, 'county', 'O', ?, ?, ?, ?)",
+            (pid, org, "AV" if org == 1 else "KV", role, ends, source),
+        )
     db.commit()
 
 
@@ -60,6 +77,25 @@ def check(db):
         ["pirha", "county", "72", "1", "1"],
         ["pirha", "county", "79", "1", "0"],
         ["tre", "municipality", "4", "1", "0"],
+    ]
+    rows = [r.split() for r in diagnostics.run(db, "headcount-votes").splitlines()[2:]]
+    assert rows == [
+        [
+            "pirha",
+            "2025-11-03",
+            "1",
+            "2",
+            "40",
+            "30",
+            "2",
+            "sss-",
+            "0",
+            "-7",
+            "79",
+            "election",
+            "u2",
+        ],
+        ["tre", "2025-06-10", "1", "4", "2", "1", "0", "1", "bbbb", "4", "1", "3", "ballots", "u3"],
     ]
     dissent = [r.split() for r in diagnostics.run(db, "dissent").splitlines()[2:]]
     assert dissent[0] == ["C", "SDP", "1", "1"]
@@ -77,5 +113,5 @@ def test_postgres(pg_url):  # noqa: F811
 
 
 def test_every_query_has_a_summary():
-    assert {"headcount", "dissent"} <= set(diagnostics.names())
+    assert {"headcount", "headcount-votes", "dissent"} <= set(diagnostics.names())
     assert all(diagnostics.summary(n) for n in diagnostics.names())

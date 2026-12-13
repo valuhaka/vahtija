@@ -10,6 +10,7 @@ const vote = (over: Partial<VoteSummary>): VoteSummary =>
     body_kind: 'council',
     held_on: '2025-10-01',
     counts: { yes: 40, no: 30, blank: 2, absent: 7 },
+    stated_absent: 7,
     status: 'valid',
     problems: [],
     ...over,
@@ -44,11 +45,19 @@ describe('headcount check', () => {
 
   it('reports the marked votes by organisation, most first', () => {
     const votes = [
-      vote({ counts: { yes: 40, no: 30, blank: 2, absent: null } }),
+      vote({ counts: { yes: 40, no: 30, blank: 2, absent: null }, stated_absent: null }),
       vote({ counts: { yes: 50, no: 30, blank: 2, absent: 7 } }),
       vote({ organisation_slug: 'sata', counts: { yes: 40, no: 30, blank: 2, absent: 0 } }),
     ];
     const marked = checkHeadcounts(votes, new Map([['pirha', { seats: 79, since: '2025-10-01' }], ['sata', { seats: 79, since: '2025-10-01' }]]));
-    assert.deepEqual(headcountReport(marked), ['pirha 2 (no absent 1, over 1)', 'sata 1']);
+    assert.deepEqual(headcountReport(marked), ['pirha 2 (no absent 1; over 1)', 'sata 1 (short 7×1)']);
+    // Named ballots that list only those present: no absent count either.
+    const named = vote({
+      counts: { yes: 40, no: 30, blank: 2, absent: 0 },
+      stated_absent: null,
+      ballots: 72,
+      tally: { yes: 40, no: 30, blank: 2, absent: 0 },
+    });
+    assert.deepEqual(headcountReport(checkHeadcounts([named], new Map([['pirha', { seats: 79, since: '2025-10-01' }]]))), ['pirha 1 (no absent 1)']);
   });
 });
