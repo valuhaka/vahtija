@@ -21,7 +21,7 @@ import { LEVELS, levelOf } from '../levels.ts';
 import { FLAG_ICON } from './content-page.ts';
 import { html, raw, type SafeHtml } from './html.ts';
 import { MAGNIFIER_ICON, PREVIEW_IMAGE, SITE_ORIGIN, aboutPath, absolute, layout, searchEmbedPath, searchPath } from './layout.ts';
-import { partyAbbreviationShown, partyName } from './person.ts';
+import { partyAbbreviation, partyName } from './person.ts';
 import { orderedParties, searchStrings, voteResults, type SearchData } from './search.ts';
 import { SEARCH_EMBED_HEIGHT } from './search-embed.ts';
 import { searchCitations, shareBox } from './share.ts';
@@ -52,17 +52,24 @@ export function renderSearchPage(locale: Locale, data: SearchData = {}): string 
 <option value="">${ghost}</option>
 ${options}</select>`;
 
+  // Beside the party, so short: Jaa, Ei, Hajaantui.
+  const upper = (w: string) => w.charAt(0).toLocaleUpperCase(locale) + w.slice(1);
+  const sideLabel = { jaa: t.votes.yes, ei: t.votes.no, hajaantui: upper(s.split) };
   const filters = html`<aside class="search-filters" id="search-filters" aria-label="${p.filters}">
+<div class="search-party">
 ${select(
   'party',
   p.allParties,
   html`${parties.map((party) => {
-    const abbr = partyAbbreviationShown(party, locale);
-    return html`<option value="${party.slug}">${partyName(party, locale)}${abbr && ` (${abbr})`}</option>\n`;
+    // The abbreviation (KOK), with the name to type (Kokoomus) as an alias.
+    const abbr = partyAbbreviation(party, locale);
+    const name = partyName(party, locale);
+    return html`<option value="${party.slug}"${name !== abbr && html` data-aliases="${name}"`}>${abbr}</option>\n`;
   })}`,
 )}
 <div class="search-side" data-search-side>
-${select('side', p.anySide, html`${SIDES.map(([value, key]) => html`<option value="${value}">${s.fields[key]}</option>\n`)}`)}
+${select('side', p.anySide, html`${SIDES.map(([value, key]) => html`<option value="${value}" data-aliases="${s.fields[key]}">${sideLabel[value]}</option>\n`)}`)}
+</div>
 </div>
 ${select('level', p.allLevels, html`${LEVELS.map((l) => html`<option value="${l}">${t.levels[l].name}</option>\n`)}`)}
 ${select(

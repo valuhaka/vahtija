@@ -590,7 +590,7 @@ export const en: Dictionary = {
     description: 'Search Vahti\'s votes, parties and representatives.',
     filters: 'Filters',
     allParties: 'All parties',
-    anySide: 'Any stance',
+    anySide: 'Stance',
     allLevels: 'All levels',
     allPlaces: 'All places',
     from: 'From',

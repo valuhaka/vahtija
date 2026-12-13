@@ -8,7 +8,10 @@
  *
  * The <select> stays in the page, hidden, and holds the value: picking a
  * choice sets it and fires its input and change events, so the scripts and
- * forms that read it work as before. Without JavaScript the plain <select>
+ * forms that read it work as before. Every choice, the one already chosen
+ * too, also fires a "combo-pick" event, as does Enter in the closed box, so
+ * a drop-down of pages can open the chosen one again (src/client/region-select.ts).
+ * Without JavaScript the plain <select>
  * is shown. Loaded last on a page, after the scripts that set a select's
  * value from the URL.
  *
@@ -165,6 +168,7 @@ function enhance(select: HTMLSelectElement): void {
       select.dispatchEvent(new Event('input', { bubbles: true }));
       select.dispatchEvent(new Event('change', { bubbles: true }));
     }
+    select.dispatchEvent(new Event('combo-pick', { bubbles: true }));
   };
 
   input.addEventListener('focus', () => {
@@ -192,7 +196,7 @@ function enhance(select: HTMLSelectElement): void {
       if (!list.hidden) {
         e.preventDefault();
         choose(rows[active]);
-      }
+      } else select.dispatchEvent(new Event('combo-pick', { bubbles: true }));
     } else if (e.key === 'Escape') {
       if (!list.hidden) {
         e.preventDefault();

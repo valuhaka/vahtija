@@ -593,7 +593,7 @@ export const fi = {
     description: 'Hae Vahdin äänestyksistä, puolueista ja edustajista.',
     filters: 'Suodattimet',
     allParties: 'Kaikki puolueet',
-    anySide: 'Mikä tahansa kanta',
+    anySide: 'Kanta',
     allLevels: 'Kaikki tasot',
     allPlaces: 'Kaikki paikat',
     from: 'Alk.',

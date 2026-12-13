@@ -589,7 +589,7 @@ export const sv: Dictionary = {
     description: 'Sök i Vahtis omröstningar, partier och ledamöter.',
     filters: 'Filter',
     allParties: 'Alla partier',
-    anySide: 'Alla ståndpunkter',
+    anySide: 'Ståndpunkt',
     allLevels: 'Alla nivåer',
     allPlaces: 'Alla platser',
     from: 'Från',
