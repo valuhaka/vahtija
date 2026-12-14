@@ -319,11 +319,11 @@ describe('search page', () => {
 
   it('names a shared search in its link preview', () => {
     const page = renderSearchPage('fi', {});
-    const named = withSearchTitle(page, 'fi', 'sote "uudistus"', 'https://havain.org/haku/?q=sote');
+    const named = withSearchTitle(page, 'fi', 'sote "uudistus"', 'https://xn--nestykset-u2aa.fi/haku/?q=sote');
     assert.match(named, /<title>Hakutulokset: sote &quot;uudistus&quot; · Vahti<\/title>/);
     assert.match(named, /<meta property="og:title" content="Hakutulokset: sote &quot;uudistus&quot; · Vahti">/);
     assert.match(named, /<meta name="twitter:title" content="Hakutulokset: sote &quot;uudistus&quot; · Vahti">/);
-    assert.match(named, /<meta property="og:url" content="https:\/\/havain.org\/haku\/\?q=sote">/);
+    assert.match(named, /<meta property="og:url" content="https:\/\/xn--nestykset-u2aa.fi\/haku\/\?q=sote">/);
     assert.equal(withSearchTitle(page, 'fi', '  ', 'x'), page);
     assert.equal(searchPageLocale('/sv/haku/'), 'sv');
     assert.equal(searchPageLocale('/haku/x'), null);

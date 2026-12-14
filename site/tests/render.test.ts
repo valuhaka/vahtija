@@ -371,8 +371,8 @@ describe('hero and regions', () => {
     // A council's share box at the end: cite, embed and its record; no CSV without votes.
     assert.match(page, /<div class="page-end-tools">\n<button type="button" class="share-open" hidden data-share-open>/);
     assert.match(page, /<h2 id="share-heading">Jaa valtuusto<\/h2>/);
-    assert.match(page, /data-embed-url="https:\/\/havain.org\/upota\/tampere\/"/);
-    assert.match(page, /href="https:\/\/havain.org\/api\/v1\/regions\/tampere.json"/);
+    assert.match(page, /data-embed-url="https:\/\/xn--nestykset-u2aa.fi\/upota\/tampere\/"/);
+    assert.match(page, /href="https:\/\/xn--nestykset-u2aa.fi\/api\/v1\/regions\/tampere.json"/);
     assert.doesNotMatch(page, /tampere\.csv/);
     assert.match(page, /\/assets\/share\.js/);
     // The language switcher stays on the region.
@@ -533,7 +533,7 @@ describe('levels', () => {
     assert.match(renderHome('fi', counties, { kind: 'region', region: pirha }), /Tämän alueen valtuutettuja ei ole vielä tuotu\./);
     const embed = renderCouncilEmbed('fi', { region: luvn, title: 'Länsi-Uusimaa', seats: counties.counties!.councils.get('luvn') ?? [], parliament: false, votes: [], meetings: 2 });
     assert.match(embed, /<div data-embed-view="seats">[\s\S]*<figure class="seat-figure council-seats">[\s\S]*<div data-embed-view="votes" hidden>/);
-    assert.match(embed, /<link rel="canonical" href="https:\/\/havain.org\/luvn\/">/);
+    assert.match(embed, /<link rel="canonical" href="https:\/\/xn--nestykset-u2aa.fi\/luvn\/">/);
     assert.match(embed, /<dt>Kokoukset<\/dt><dd>2<\/dd>/);
   });
 
@@ -685,29 +685,29 @@ describe('representative page', () => {
     assert.match(page, /<figure class="portrait"><img src="\/assets\/portraits\/eduskunta\/9001.jpg" width="400" height="520" alt="Aino Esimerkki" decoding="async"><\/figure>/);
     assert.doesNotMatch(page, /<figcaption>/);
     assert.match(page, /data-share-open/);
-    assert.match(page, /value="https:\/\/havain.org\/edustajat\/aino-esimerkki\/" data-copy-source="link"/);
+    assert.match(page, /value="https:\/\/xn--nestykset-u2aa.fi\/edustajat\/aino-esimerkki\/" data-copy-source="link"/);
     // Cite, embed and download beside share; no ballots, no CSV.
     assert.match(page, /<h2 id="share-heading">Jaa edustaja<\/h2>/);
     assert.match(page, /data-open-tab="1"/);
     assert.match(page, /Vahti\. \(\d{4}\)\. <i>Aino Esimerkki<\/i> \[Tietokanta\]/);
-    assert.match(page, /data-embed-url="https:\/\/havain.org\/upota\/edustajat\/aino-esimerkki\/"/);
+    assert.match(page, /data-embed-url="https:\/\/xn--nestykset-u2aa.fi\/upota\/edustajat\/aino-esimerkki\/"/);
     assert.match(page, /value="card" data-height="\d+" checked> Kortti/);
-    assert.match(page, /href="https:\/\/havain.org\/api\/v1\/people\/aino-esimerkki.json"/);
+    assert.match(page, /href="https:\/\/xn--nestykset-u2aa.fi\/api\/v1\/people\/aino-esimerkki.json"/);
     assert.doesNotMatch(page, /aino-esimerkki\.csv/);
   });
 
   it('embeds a representative: the card, or the card and their latest votes', () => {
     const data = { person: aino, ballots: [ballot], portrait: { src: '/assets/portraits/eduskunta/9001.jpg', width: 400, height: 520, credit: '' } };
     const page = renderPerson('fi', data);
-    assert.match(page, /href="https:\/\/havain.org\/api\/v1\/people\/aino-esimerkki.csv"/);
+    assert.match(page, /href="https:\/\/xn--nestykset-u2aa.fi\/api\/v1\/people\/aino-esimerkki.csv"/);
     // Rendered on request: only the view asked for, the card by default.
     const card = renderPersonEmbed('fi', data, 'nonsense');
-    assert.match(card, /<p class="embed-title"><a href="https:\/\/havain.org\/edustajat\/aino-esimerkki\/">Aino Esimerkki<\/a><\/p>/);
+    assert.match(card, /<p class="embed-title"><a href="https:\/\/xn--nestykset-u2aa.fi\/edustajat\/aino-esimerkki\/">Aino Esimerkki<\/a><\/p>/);
     assert.match(card, /<img class="embed-portrait" src="\/assets\/portraits\/eduskunta\/9001.jpg" width="48" height="62" alt="">/);
     assert.match(card, /class="ring"/);
     assert.doesNotMatch(card, /embed-votes|data-embed-view/);
     const votes = renderPersonEmbed('fi', data, 'votes');
-    assert.match(votes, /<ol class="embed-votes">\n<li><span class="embed-date">[^<]+<\/span><a href="https:\/\/havain.org\/kokoukset\/5\/#v1">§ 4 Talousarvio &lt;2026&gt;<\/a><b class="choice-no">Ei<\/b><\/li>/);
+    assert.match(votes, /<ol class="embed-votes">\n<li><span class="embed-date">[^<]+<\/span><a href="https:\/\/xn--nestykset-u2aa.fi\/kokoukset\/5\/#v1">§ 4 Talousarvio &lt;2026&gt;<\/a><b class="choice-no">Ei<\/b><\/li>/);
     // A file (a big page): every view, the script picks one.
     assert.match(renderPersonEmbed('fi', data), /<div data-embed-view="card">[\s\S]*<div data-embed-view="votes" hidden>[\s\S]*<script>/);
   });
@@ -939,11 +939,11 @@ describe('representative page', () => {
       assert.match(page, /<div class="page-end-tools">\n<button type="button" class="share-open" hidden data-share-open>[\s\S]*<a class="page-end-button report-button" href="\/virheilmoitus\/\?sivu=%2Fpuolueet%2Fkok%2F" rel="nofollow" title="[^"]+">/);
       assert.match(page, /<div class="table-panel">\n<div class="peek"[^>]*>\n<form class="vote-filters"/);
       assert.match(page, /<h2 id="share-heading">Jaa puolue<\/h2>/);
-      assert.match(page, /href="https:\/\/havain.org\/api\/v1\/parties\/kok.csv"/);
-      assert.match(page, /data-embed-url="https:\/\/havain.org\/upota\/puolueet\/kok\/"/);
+      assert.match(page, /href="https:\/\/xn--nestykset-u2aa.fi\/api\/v1\/parties\/kok.csv"/);
+      assert.match(page, /data-embed-url="https:\/\/xn--nestykset-u2aa.fi\/upota\/puolueet\/kok\/"/);
       const embed = renderPartyEmbed('fi', kokPage, '/assets/party-logos/kok.svg');
       assert.match(embed, /<meta name="robots" content="noindex">/);
-      assert.match(embed, /<link rel="canonical" href="https:\/\/havain.org\/puolueet\/kok\/">/);
+      assert.match(embed, /<link rel="canonical" href="https:\/\/xn--nestykset-u2aa.fi\/puolueet\/kok\/">/);
       // Both views in the file, the card shown first; a line of script picks ?v=.
       assert.match(embed, /<div data-embed-view="card">[\s\S]*<div data-embed-view="votes" hidden>[\s\S]*<ol class="embed-votes">/);
       assert.match(embed, /<dt>Yhtenäisyys<\/dt><dd>75 %<\/dd>/);

@@ -13,15 +13,20 @@ import { readPyproject, tomlString } from './version.ts';
 /** Set by `wrangler deploy --define VAHTI_SITE:'"https://example.fi"'`; absent under Node. */
 declare const VAHTI_SITE: string | undefined;
 
-/** The [tool.vahti] site: an https origin with no path or trailing slash. */
+/**
+ * The [tool.vahti] site: an https origin with no path or trailing slash.
+ * A domain with letters outside ASCII (https://ääni.fi) may be written as it
+ * reads; it is returned in its ASCII (punycode) form (https://xn--ni-uiaa.fi),
+ * which is what links, the sitemap and Cloudflare's custom domain take.
+ */
 export function parseSite(pyproject: string): string {
   const site = tomlString(pyproject, 'tool.vahti', 'site');
   if (!site) throw new Error('pyproject.toml has no [tool.vahti] site');
   const url = new URL(site);
-  if (url.protocol !== 'https:' || url.origin !== site) {
+  if (url.protocol !== 'https:' || site.endsWith('/') || `${url.origin}/` !== url.href) {
     throw new Error(`[tool.vahti] site must be an origin like https://example.fi, not ${site}`);
   }
-  return site;
+  return url.origin;
 }
 
 function readSite(): string {

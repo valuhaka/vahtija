@@ -150,11 +150,11 @@ ever paused, restore it from the dashboard.
    account home page, right-hand side).
 3. **My Profile > API Tokens > Create Token**, template **Edit Cloudflare
    Workers**. Set Account Resources to your account and Zone Resources to
-   `havain.org`. Copy the token; it is shown once. If a deploy later fails
-   on the domain with a permissions error, edit the token and add
-   **Zone > DNS > Edit** for `havain.org`.
+   `xn--nestykset-u2aa.fi` (äänestykset.fi). Copy the token; it is shown
+   once. If a deploy later fails on the domain with a permissions error,
+   edit the token and add **Zone > DNS > Edit** for that zone.
 
-The first deploy creates the Worker `vahti`, served at `https://havain.org`
+The first deploy creates the Worker `vahti`, served at `https://äänestykset.fi`
 and at `https://vahti.<your-subdomain>.workers.dev`.
 
 Do not connect the GitHub repository to the Worker in Cloudflare
@@ -163,7 +163,7 @@ Actions (`deploy.yml`), which has the database secret; Cloudflare's own
 Git builds would run without it and fail. If it is connected, use
 **Disconnect** there.
 
-### The domain: havain.org
+### The domain: äänestykset.fi
 
 The site's address is written in one place, `site` in the `[tool.vahti]`
 table of the repository's `pyproject.toml`. The pages' canonical, Open
@@ -172,25 +172,30 @@ domain all come from it: `just site deploy` and the deploy workflow pass
 its host to `wrangler deploy --domain` (`site/scripts/site.ts`). To move
 the site, see [Moving to another domain](#moving-to-another-domain).
 
-The deploy makes `havain.org` the Worker's custom domain.
-The deploy creates the DNS record and the certificate itself, but only if
-the domain is already an active zone in the same Cloudflare account, so
-before the first deploy:
+`äänestykset.fi` has letters outside ASCII. DNS, Cloudflare and the links
+the site writes use its ASCII (punycode) form, **`xn--nestykset-u2aa.fi`**;
+`pyproject.toml` may say `https://äänestykset.fi` and the code converts
+it. Where a dashboard asks for the domain, type the punycode form if it
+refuses the other. Browsers show it as `äänestykset.fi`.
 
-1. **Add a domain** in Cloudflare, `havain.org`, free plan. If the
-   registrar is not Cloudflare, change the domain's nameservers at the
+The deploy makes it the Worker's custom domain. The deploy creates the
+DNS record and the certificate itself, but only if the domain is already
+an active zone in the same Cloudflare account, so before the first deploy:
+
+1. **Add a domain** in Cloudflare, `xn--nestykset-u2aa.fi`, free plan. If
+   the registrar is not Cloudflare, change the domain's nameservers at the
    registrar to the two Cloudflare shows, and wait until Cloudflare says
    the domain is active (minutes to a few hours).
-2. Remove any existing `A`, `AAAA` or `CNAME` record for `havain.org`
+2. Remove any existing `A`, `AAAA` or `CNAME` record for the domain
    itself (the apex) in Cloudflare's DNS tab, for example one the import
    copied from the old host; a custom domain cannot be added over one.
    Mail records (`MX`, `TXT`) can stay.
-3. Optional: send `www.havain.org` to the site. In DNS add a proxied
-   `CNAME www -> havain.org`, then **Rules > Redirect Rules > Create**,
-   template "Redirect from WWW to root", status 301.
+3. Optional: send `www.äänestykset.fi` to the site. In DNS add a proxied
+   `CNAME www -> xn--nestykset-u2aa.fi`, then **Rules > Redirect Rules >
+   Create**, template "Redirect from WWW to root", status 301.
 
 4. Send plain http to https: **SSL/TLS > Edge Certificates > Always Use
-   HTTPS**, on. Cloudflare answers `http://havain.org/...` itself, so a
+   HTTPS**, on. Cloudflare answers `http://äänestykset.fi/...` itself, so a
    visitor who types the address or follows an old http link lands on
    https. Static files never reach the Worker, so this setting is what
    redirects them; the Worker redirects only its own rendered pages. Every
@@ -199,12 +204,13 @@ before the first deploy:
    for https by itself after that. Leave **SSL/TLS > Overview** on Full or
    Full (strict); Flexible is for an http origin and the Worker has none.
 
-Once `https://havain.org` works, set `"workers_dev": false` in
+Once `https://äänestykset.fi` works, set `"workers_dev": false` in
 `site/wrangler.jsonc` so the site has one address.
 
 ### Moving to another domain
 
-For example from `havain.org` to `vahti.fi`. The code needs one line
+For example from `havain.org` to `vahti.fi` (the move to äänestykset.fi
+followed these steps). The code needs one line
 changed; the rest is done in a registrar's and Cloudflare's dashboards.
 No hosting is bought: the site stays on the Cloudflare Worker.
 
@@ -258,6 +264,42 @@ No hosting is bought: the site stays on the Cloudflare Worker.
    mail, not the site, so change it only if the mailbox moves) and the
    link preview image (`site/static/og/`, remade with
    `just site og`, which now reads the new address).
+
+### Other domains: aanestykset.fi, votes.fi, havain.org
+
+These answer every address with a 301 to the same path on
+`https://äänestykset.fi`, so the Worker serves one domain and search
+engines see one copy of each page. They are not custom domains of the
+Worker: a redirect rule in each one's own zone answers before anything is
+served.
+
+| Domain | Why | Redirect |
+|--------|-----|----------|
+| `aanestykset.fi` | For those who type without ä | same path |
+| `votes.fi` | English short name | `/` to `/en/`, other paths the same |
+| `havain.org` | The site's address from 19 November to December 2026: old links, search results, embeds | same path; keep it at least a year |
+
+For each domain:
+
+1. Register it (`havain.org` already is) and **Add a domain** in
+   Cloudflare, free plan; set the registrar's nameservers to Cloudflare's.
+2. DNS: a **proxied** `AAAA @ 100::` (an address that goes nowhere; the
+   proxy answers before it would be reached), and the same for `www`.
+   For `havain.org`, once the deploy has moved the Worker to the new
+   domain, check that the apex still has a proxied record, and add this
+   one if the deploy removed the Worker's.
+3. **Rules > Redirect Rules > Create rule**, "All incoming requests":
+   dynamic redirect to
+   `concat("https://xn--nestykset-u2aa.fi", http.request.uri.path)`,
+   status **301**, preserve query string on.
+   For `votes.fi` add, above it, a rule for "URI Path equals `/`": static
+   redirect to `https://xn--nestykset-u2aa.fi/en/`, 301.
+4. **SSL/TLS > Edge Certificates > Always Use HTTPS**, on.
+5. Check: `curl -sI https://aanestykset.fi/haku/?q=x` answers 301 with
+   `location: https://xn--nestykset-u2aa.fi/haku/?q=x`.
+
+The deploy token needs no access to these zones: the deploy never touches
+them.
 
 ## 3. GitHub secrets
 

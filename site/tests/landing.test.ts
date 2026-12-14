@@ -210,6 +210,7 @@ describe('site address', () => {
     assert.throws(() => parseSite('[tool.vahti]\nsite = "https://vahti.fi/"\n'));
     assert.throws(() => parseSite('[tool.vahti]\nsite = "http://vahti.fi"\n'));
     assert.throws(() => parseSite('[tool.vahti]\nsite = "https://vahti.fi/fi"\n'));
+    assert.equal(parseSite('[tool.vahti]\nsite = "https://äänestykset.fi"\n'), 'https://xn--nestykset-u2aa.fi');
   });
 
   it('is not written anywhere else in the site', () => {

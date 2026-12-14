@@ -1,20 +1,20 @@
 # Vahti
 
 How do your representatives vote? Vahti collects the votes of Finland's
-elected bodies and publishes them at **[havain.org](https://havain.org)** in
+elected bodies and publishes them at **[äänestykset.fi](https://äänestykset.fi)** in
 Finnish, Swedish and English: every vote with its counts and named ballots,
 linked to the source minutes, with pages per representative and per party,
 a search over every vote, and open data to download.
 
-<a href="https://havain.org/">
+<a href="https://äänestykset.fi/">
   <img alt="Vahti: Eduskunta's seats by party, and the largest party of each municipality on a map" src="site/static/og/levels.png">
 </a>
 
 | Level | Bodies | Where the votes come from |
 |---|---|---|
-| [Eduskunta](https://havain.org/eduskunta/) | Plenary sessions | Eduskunta's open data API, named ballots as published |
-| [Wellbeing counties](https://havain.org/hyvinvointialueet/) | The councils and regional boards of 15 of the 21 counties (the other six sites refuse crawlers) | Minutes on CloudNC and Dynasty 10 sites, read by an LLM agent |
-| [Municipalities](https://havain.org/kunnat/) | Every municipal council's members; the votes of a pilot (Helsinki, Espoo, Tampere), more on request | The same, plus Helsinki's decision pages ([docs/municipalities/](docs/municipalities/README.md)) |
+| [Eduskunta](https://äänestykset.fi/eduskunta/) | Plenary sessions | Eduskunta's open data API, named ballots as published |
+| [Wellbeing counties](https://äänestykset.fi/hyvinvointialueet/) | The councils and regional boards of 15 of the 21 counties (the other six sites refuse crawlers) | Minutes on CloudNC and Dynasty 10 sites, read by an LLM agent |
+| [Municipalities](https://äänestykset.fi/kunnat/) | Every municipal council's members; the votes of a pilot (Helsinki, Espoo, Tampere), more on request | The same, plus Helsinki's decision pages ([docs/municipalities/](docs/municipalities/README.md)) |
 
 The pipeline (Python, `pipeline/`) downloads the meeting documents, extracts
 their text, finds the agenda items with votes, reads the votes out with an
@@ -166,8 +166,8 @@ out and the adapter finds the body by name on the site's list of bodies.
 
 The code is under the [GNU AGPL 3.0 or later](LICENSE). The data Vahti
 publishes, including the open data files on
-[havain.org/data/](https://havain.org/data/), is under
+[äänestykset.fi/data/](https://äänestykset.fi/data/), is under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): credit "Vahti
-(havain.org)". Party logos, the font and the author's photo keep their own
+(äänestykset.fi)". Party logos, the font and the author's photo keep their own
 terms. [NOTICE.md](NOTICE.md) has the details and the sources' licenses,
 and [CONTRIBUTING.md](CONTRIBUTING.md) the terms for contributions.
