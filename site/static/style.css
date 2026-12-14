@@ -199,10 +199,11 @@ a:hover {
 }
 
 /*
- * Header: the manatee and the name on the left; "About", the language menu and
- * the day / night toggle on the right, the same on every screen. The front
- * page cards and the breadcrumbs lead to the levels, representatives and
- * parties.
+ * Header: the manatee and the name on the left; "About", the search, the
+ * language menu and the day / night toggle on the right. On a phone the name
+ * is in the middle, the search on the right, and the rest in a menu behind
+ * three lines on the left (src/client/menu.ts). The front page cards and the
+ * breadcrumbs lead to the levels, representatives and parties.
  */
 
 .site-header {
@@ -238,11 +239,76 @@ a:hover {
 }
 
 .brand-name {
-  font-family: 'Times New Roman', Times, 'Liberation Serif', serif;
-  font-size: 28px;
-  font-weight: 400;
+  font-size: 24px;
+  font-weight: 600;
   line-height: 1;
-  letter-spacing: 0.01em;
+}
+
+/* On a wide screen the menu's contents sit in the header's row: About, the search, the globe, the theme. */
+.site-menu {
+  display: contents;
+}
+
+.site-header .site-search-open {
+  order: 1;
+  /* 8px to the globe, as between the icons. */
+  margin-right: -6px;
+}
+
+.site-header .header-tools {
+  order: 2;
+}
+
+.site-header .menu-toggle,
+.menu-toggle .icon-close,
+.menu-toggle[aria-expanded='true'] .icon-menu {
+  display: none;
+}
+
+.menu-toggle[aria-expanded='true'] .icon-close {
+  display: block;
+}
+
+@media (max-width: 600px) {
+  .site-header.has-menu .container {
+    display: grid;
+    grid-template-columns: 32px 1fr 32px;
+  }
+
+  .site-header.has-menu .menu-toggle {
+    display: inline-flex;
+  }
+
+  .site-header.has-menu .brand {
+    justify-self: center;
+  }
+
+  .site-header.has-menu .site-search-open {
+    margin-right: 0;
+  }
+
+  .site-header.has-menu .site-menu {
+    display: none;
+  }
+
+  .site-header.has-menu.menu-open .site-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px var(--gutter);
+    border-bottom: 1px solid var(--rule);
+    background: var(--page);
+    box-shadow: 0 12px 24px -16px rgb(0 0 0 / 0.35);
+  }
+
+  .site-header.has-menu .main-nav > ul:first-child {
+    margin-left: 0;
+  }
 }
 
 .main-nav {
