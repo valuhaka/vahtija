@@ -3,6 +3,7 @@
  * share, with `?` placeholders.
  */
 import { inflateSync } from 'node:zlib';
+import { nameOrder } from '../client/collate.ts';
 import { majorityOf } from './majority.ts';
 import { voteUuid } from './vote-uuid.ts';
 import { meetingUuid } from '../ids.ts';
@@ -65,11 +66,13 @@ export async function getOverview(db: SqlClient): Promise<Overview> {
  */
 export async function listRegions(db: SqlClient): Promise<Region[]> {
   if (!(await db.hasTable('organisation'))) return [];
-  return db.all<Region>(
+  // Sorted here, not by the database's collation: Å, Ä and Ö after Z.
+  const collator = nameOrder('fi');
+  const rows = await db.all<Region>(
     `SELECT o.slug, o.name_fi, o.name_sv, o.kind, ${await genitiveColumn(db)} AS genitive_fi
-       FROM organisation o
-      ORDER BY o.name_fi`,
+       FROM organisation o`,
   );
+  return rows.sort((a, b) => collator.compare(a.name_fi, b.name_fi));
 }
 
 /** organisation.genitive_fi, or NULL in a database from before it had the column. */
@@ -604,7 +607,7 @@ export async function listPeople(db: SqlClient): Promise<Person[]> {
     }
   }
 
-  const collator = new Intl.Collator('fi');
+  const collator = nameOrder('fi');
   return [...people.values()]
     .map((p) => ({ ...p, seats: p.seats.sort(bySeatOrder), parties: p.parties.sort(bySeatOrder) }))
     .sort((a, b) => collator.compare(a.sort_key, b.sort_key) || a.id - b.id);

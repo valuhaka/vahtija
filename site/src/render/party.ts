@@ -3,8 +3,8 @@
  * /party/{slug}/ shows one party like a representative's page: its name and
  * figures, its people in Eduskunta and each council, then how it voted.
  */
-import type { Choice } from '../db/index.ts';
-import { authorityName, formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
+import type { Choice, Party } from '../db/index.ts';
+import { authorityName, formatDate, formatNumber, getDictionary, localisedName, nameCollator, type Locale } from '../i18n/index.ts';
 import { cohesion, familyFirst, isParliamentaryGroup, seatCount, type PartyData, type PartyGroup } from '../parties.ts';
 import { LEVELS, levelOf } from '../levels.ts';
 import { recordedTip } from './recorded.ts';
@@ -48,6 +48,8 @@ function membersSection(data: PartyData, locale: Locale): SafeHtml {
   const q = t.party;
   const total = data.groups.reduce((n, g) => n + g.members.length, 0);
   if (total === 0) return html`<section><p class="muted">${q.membersEmpty}</p></section>`;
+  // On the independents' page each member's own list (or none) is a column of its own.
+  const lists = data.party.slug === INDEPENDENTS;
   const rows = data.groups.flatMap((g) => {
     const level = levelOf(g.kind);
     const levelName = level ? t.levels[level].one : '';
@@ -56,11 +58,9 @@ function membersSection(data: PartyData, locale: Locale): SafeHtml {
       const b = m.ballots;
       return html`<tr>
 <td data-sort="${familyFirst(m.name)}">${m.slug ? html`<a href="${personPath(locale, { uuid: m.uuid!, slug: m.slug })}">${m.name}</a>` : m.name}${
-      m.list && html` <abbr class="muted member-list" title="${partyName(m.list, locale)}">${partyAbbreviationShown(m.list, locale) || partyName(m.list, locale)}</abbr>`
-    }${
       m.bodies && m.bodies.length > 0 && html` <span class="muted member-bodies">(${m.bodies.map((b) => localisedName(b, locale).toLowerCase()).join(', ')})</span>`
     }</td>
-<td data-sort="${level ? LEVELS.length - LEVELS.indexOf(level) : 0}">${levelName}</td>
+${lists && html`${listCell(m.list, locale)}\n`}<td data-sort="${level ? LEVELS.length - LEVELS.indexOf(level) : 0}">${levelName}</td>
 <td>${g.organisation_slug ? html`<a href="${regionPath(locale, g.organisation_slug)}">${org}</a>` : org}</td>
 <td class="num" data-label="${q.votes}" data-sort="${b?.votes ?? 0}">${formatNumber(b?.votes ?? 0, locale)}</td>
 <td class="num" data-label="${p.attendance}" data-sort="${b && b.votes > 0 ? b.present / b.votes : -1}">${shareText(b?.present ?? 0, b?.votes ?? 0, locale)}</td>
@@ -73,7 +73,7 @@ function membersSection(data: PartyData, locale: Locale): SafeHtml {
 <table class="sortable party-members">
 <thead><tr>
 <th scope="col" data-type="text">${p.name}</th>
-<th scope="col" data-type="number">${q.level}</th>
+${lists && html`<th scope="col" data-type="text">${q.name}</th>\n`}<th scope="col" data-type="number">${q.level}</th>
 <th scope="col" data-type="text">${q.region}</th>
 <th scope="col" class="num" data-type="number">${q.votes}${recordedTip(locale, 'table')}</th>
 <th scope="col" class="num" data-type="number">${p.attendance}</th>
@@ -86,6 +86,65 @@ ${rows}</tbody>
   return html`<section id="members" aria-labelledby="members-heading">
 <h2 id="members-heading">${q.members} <span class="muted count">${formatNumber(total, locale)}</span></h2>
 ${peek(table, locale, { title: `${partyName(data.party, locale)}: ${q.members}` })}
+</section>
+`;
+}
+
+/** A local list's abbreviation (its name on hover), or "Sit." for an independent with no list. */
+function listCell(list: Party | undefined, locale: Locale): SafeHtml {
+  const q = getDictionary(locale).party;
+  if (!list) return html`<td data-sort="${q.independentShort}" class="muted">${q.independentShort}</td>`;
+  const abbr = partyAbbreviationShown(list, locale) || partyName(list, locale);
+  return html`<td data-sort="${abbr}"><abbr title="${partyName(list, locale)}">${abbr}</abbr></td>`;
+}
+
+/**
+ * On the independents' page: the local lists in it, and the independents
+ * with no list, each with its abbreviation and how many representatives it
+ * has at each level. Most representatives first.
+ */
+function listsSection(data: PartyData, locale: Locale): SafeHtml | false {
+  if (data.party.slug !== INDEPENDENTS) return false;
+  const t = getDictionary(locale);
+  const q = t.party;
+  const rows = new Map<string, { list: Party | undefined; seats: number[] }>();
+  for (const g of data.groups) {
+    const level = levelOf(g.kind);
+    if (!level) continue;
+    for (const m of g.members) {
+      const key = m.list?.slug ?? '';
+      const row = rows.get(key) ?? { list: m.list, seats: LEVELS.map(() => 0) };
+      row.seats[LEVELS.indexOf(level)]! += 1;
+      rows.set(key, row);
+    }
+  }
+  if (rows.size === 0) return false;
+  const total = (r: { seats: number[] }) => r.seats.reduce((a, b) => a + b, 0);
+  const sorted = [...rows.values()].sort((a, b) => total(b) - total(a) || nameCollator(locale).compare(a.list ? partyName(a.list, locale) : '', b.list ? partyName(b.list, locale) : ''));
+  return html`<section id="lists" aria-labelledby="lists-heading">
+<h2 id="lists-heading">${q.indexTitle} <span class="muted count">${formatNumber(rows.size, locale)}</span></h2>
+${peek(
+  html`<div class="scroll">
+<table class="sortable party-lists">
+<thead><tr>
+<th scope="col" data-type="text">${q.name}</th>
+<th scope="col" data-type="text">${q.abbreviation}</th>
+${LEVELS.map((l) => html`<th scope="col" class="num" data-type="number">${breakable(t.levels[l].name)}</th>\n`)}</tr></thead>
+<tbody>
+${sorted.map(({ list, seats }) => {
+  const name = list ? partyName(list, locale) : q.independent;
+  const abbr = list ? partyAbbreviationShown(list, locale) : q.independentShort;
+  return html`<tr>
+<td data-sort="${name}">${name}</td>
+<td data-sort="${abbr}">${abbr}</td>
+${seats.map((n, i) => html`<td class="num" data-label="${t.levels[LEVELS[i]!].name}" data-sort="${n}">${formatNumber(n, locale)}</td>\n`)}</tr>
+`;
+})}</tbody>
+</table>
+</div>`,
+  locale,
+  { title: `${partyName(data.party, locale)}: ${q.indexTitle}` },
+)}
 </section>
 `;
 }
@@ -227,7 +286,7 @@ ${logo && html`<img class="party-logo" src="${logo}" alt="${q.logo}: ${name}">`}
 <dl class="hero-figures" aria-label="${q.figures}">
 ${figures.map(([label, value]) => html`<div><dt>${label}${label === q.votes && recordedTip(locale)}</dt><dd>${value}</dd></div>\n`)}</dl>
 </section>
-${columns(votesSection(data, locale), html`${membersSection(data, locale)}
+${columns(votesSection(data, locale), html`${listsSection(data, locale)}${membersSection(data, locale)}
 ${formerSection(data, locale)}`)}`;
 
   return contentPage({
@@ -316,7 +375,7 @@ const SECTIONS: readonly PartySection[] = ['parliament', 'minor', 'independent']
 /** Most kansanedustajat first, then most seats on the county and municipal councils, then by name. */
 function bySeats(a: PartyData, b: PartyData): number {
   const [sa, sb] = [a, b].map((p) => LEVELS.map((l) => seatCount(p, l))) as [number[], number[]];
-  return sb[0]! - sa[0]! || sb[1]! - sa[1]! || sb[2]! - sa[2]! || partyName(a.party, 'fi').localeCompare(partyName(b.party, 'fi'), 'fi');
+  return sb[0]! - sa[0]! || sb[1]! - sa[1]! || sb[2]! - sa[2]! || nameCollator('fi').compare(partyName(a.party, 'fi'), partyName(b.party, 'fi'));
 }
 
 export function renderParties(locale: Locale, all: readonly PartyData[], logo: (slug: string) => string | null = () => null): string {

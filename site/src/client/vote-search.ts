@@ -20,6 +20,7 @@
  * `root`.
  */
 import { parseQuery, type ParsedQuery, type QueryContext } from './search-query.ts';
+import { nameOrder } from './collate.ts';
 
 export interface PartyInfo {
   slug: string;
@@ -505,7 +506,7 @@ export function voteSearch(opts: VoteSearchOptions): VoteSearch {
       if (mine !== generation) return;
       head.forEach((r, i) => (r.data = data[i]));
       const sign = sort.dir === 'asc' ? 1 : -1;
-      const collator = new Intl.Collator(s.tag, { numeric: true });
+      const collator = nameOrder(s.tag);
       head.sort((a, b) => {
         const x = metaKey(a.data!);
         const y = metaKey(b.data!);

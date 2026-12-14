@@ -139,6 +139,9 @@ export interface LevelCoverage {
   partial: boolean;
   /** The regions with data (organisation slugs). */
   organisations: string[];
+  /** Regions with data up to the last meeting, and how many the level has (null when unknown). */
+  covered: number;
+  expected: number | null;
 }
 
 export function levelCoverage(coverage: Coverage | null | undefined, level: Level): LevelCoverage | null {
@@ -147,5 +150,5 @@ export function levelCoverage(coverage: Coverage | null | undefined, level: Leve
   if (!row || !first) return null;
   // Municipalities have no expected count: only the councils collected so far have data.
   const partial = level === 'municipality' || (row.expected !== null && row.covered < row.expected);
-  return { since: Number(first.from.slice(0, 4)), partial, organisations: row.organisations };
+  return { since: Number(first.from.slice(0, 4)), partial, organisations: row.organisations, covered: row.covered, expected: row.expected };
 }

@@ -1,5 +1,5 @@
 import { otherNames } from '../aliases.ts';
-import { authorityName, formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
+import { authorityName, formatDate, formatNumber, getDictionary, localisedName, nameCollator, type Locale } from '../i18n/index.ts';
 import type { ElectionResult, MeetingSummary, Overview, Party, Region, VoteSummary } from '../db/index.ts';
 import { seatHistory } from './seat-history.ts';
 import { html, raw, type SafeHtml } from './html.ts';
@@ -59,14 +59,14 @@ export interface HomeData {
 }
 
 /**
- * The Finnish municipalities a sentence can name, in the inessive ("in
- * Helsinki"), in the order the banner lists them. A municipality not here
+ * The Finnish municipalities a sentence can name, in the genitive
+ * ("Helsingin valtuusto"), in the order the banner lists them. A municipality not here
  * makes the banner give a count instead.
  */
 const MUNICIPALITY_IN_FI: Record<string, string> = {
-  helsinki: 'Helsingissä',
-  tampere: 'Tampereella',
-  espoo: 'Espoossa',
+  helsinki: 'Helsingin',
+  tampere: 'Tampereen',
+  espoo: 'Espoon',
 };
 
 /** Name at most this many municipalities in the banner; past it, a count. */
@@ -77,7 +77,7 @@ function listOf(names: readonly string[], and: string): string {
   return names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} ${and} ${names.at(-1)}`;
 }
 
-/** Where the municipal data is from: "Helsingissä, Tampereella ja Espoossa", or "in 12 municipalities". */
+/** Whose councils the municipal data is from: "Helsingin, Tampereen ja Espoon", or "of 12 municipalities". */
 function placesPhrase(slugs: readonly string[], regions: readonly Region[], locale: Locale): string {
   const t = getDictionary(locale).levels.coverage;
   const order = Object.keys(MUNICIPALITY_IN_FI);
@@ -106,7 +106,8 @@ export function coverageBanner(data: HomeData, level: Level, locale: Locale): st
   if (level === 'municipality') {
     return t.somePlaces.replace('{places}', placesPhrase(c.organisations, data.regions, locale)).replace('{year}', year);
   }
-  return t.someCounties.replace('{year}', year);
+  if (c.expected === null) return t.since.replace('{year}', year);
+  return t.someCounties.replace('{n}', formatNumber(c.covered, locale)).replace('{total}', formatNumber(c.expected, locale));
 }
 
 function statusLabel(status: string | null, locale: Locale): string {
@@ -162,6 +163,7 @@ function regionSelect(
       selected: current === r.slug || (current === null && inLevel.length === 1),
     };
   });
+  choices.sort((a, b) => nameCollator(locale).compare(a.label, b.label));
   if (inLevel.length > 1) {
     choices.unshift({ href: levelPath(locale, level), label: allLabel, selected: current === null, placeholder: true });
   }
@@ -354,7 +356,7 @@ ${boardAlso(data.counties!.outsiders?.get(region.slug) ?? [], locale)}`
  * (src/client/county-map.ts), and hovering a county its button.
  */
 function regionButtons(regions: readonly Region[], locale: Locale, label: string): SafeHtml {
-  const collator = new Intl.Collator(locale);
+  const collator = nameCollator(locale);
   const sorted = [...regions]
     .map((r) => {
       const name = localisedName(r, locale).trim();

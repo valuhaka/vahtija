@@ -4,6 +4,7 @@
  * (src/render/vote-page.ts), so kept free of Node-only imports.
  */
 import type { Party } from './db/index.ts';
+import { nameOrder } from './client/collate.ts';
 
 /**
  * Party colours, as Finnish election coverage commonly draws them. A party
@@ -81,5 +82,5 @@ export function byMps(mps?: ReadonlyMap<string, number>): (a: Party, b: Party) =
     return i < 0 ? MP_ORDER.length : i;
   };
   return (a, b) =>
-    (mps ? (mps.get(b.slug) ?? 0) - (mps.get(a.slug) ?? 0) : 0) || rank(a.slug) - rank(b.slug) || a.name_fi.localeCompare(b.name_fi, 'fi');
+    (mps ? (mps.get(b.slug) ?? 0) - (mps.get(a.slug) ?? 0) : 0) || rank(a.slug) - rank(b.slug) || nameOrder('fi').compare(a.name_fi, b.name_fi);
 }

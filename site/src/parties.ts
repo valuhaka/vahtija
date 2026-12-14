@@ -9,6 +9,7 @@
  * minutes) takes the party of the person it is linked to, as of the vote.
  */
 import type { Choice, Party, Person, PersonBallot, PersonSeat, Region, VoteBallot, VoteSummary } from './db/index.ts';
+import { nameOrder } from './client/collate.ts';
 import { majorityOf } from './db/majority.ts';
 import { levelOf, type Level } from './levels.ts';
 import { INDEPENDENTS_GROUP, partyGroup } from './party-colours.ts';
@@ -54,7 +55,7 @@ function covers(span: { starts_on: string | null; ends_on: string | null }, day:
 }
 
 /** A ballot with its party worked out and the party's majority in that vote. */
-const FI_COLLATOR = new Intl.Collator('fi');
+const FI_COLLATOR = nameOrder('fi');
 
 /** 'Anna Maria Virtanen' as 'Virtanen Anna Maria', for sorting by family name. */
 export function familyFirst(name: string): string {

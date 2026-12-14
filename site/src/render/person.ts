@@ -1,7 +1,7 @@
 import type { Portrait } from '../portraits.ts';
 import { otherNames } from '../aliases.ts';
 import { fold } from '../client/fold.ts';
-import { authorityName, formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
+import { authorityName, formatDate, formatNumber, getDictionary, localisedName, nameCollator, type Locale } from '../i18n/index.ts';
 import { levelOf, LEVELS } from '../levels.ts';
 import type { Choice, Party, PartySpan, Person, PersonBallot, PersonLink, PersonSeat } from '../db/index.ts';
 import { html, raw, type SafeHtml } from './html.ts';
@@ -577,7 +577,7 @@ export function renderPeople(locale: Locale, people: readonly Person[], ballotsO
       if (d) districts.set(foldName(s.constituency_fi ?? d), d);
     }
   }
-  const collator = new Intl.Collator(locale);
+  const collator = nameCollator(locale);
   const byName = <T,>(entries: Iterable<[string, T]>, name: (v: T) => string) =>
     [...entries].sort((a, b) => collator.compare(name(a[1]), name(b[1])));
   // Parties by their current seats in Eduskunta, most first; the rest by name.
