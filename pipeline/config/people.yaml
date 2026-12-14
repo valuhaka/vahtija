@@ -1709,3 +1709,75 @@ people:
     note: 'just people twins: family name only, same council'
   - person: aluevaalit-2022:03:204
     name: Tiina Thure-Toivanen
+  - person: kuntavaalit-2025:257:162
+    same_as:
+    - aluevaalit-2025:03:2233
+    note: 'just people twins: kirkkonummi is in luvn'
+  - person: kuntavaalit-2025:257:84
+    same_as:
+    - aluevaalit-2025:03:2048
+    note: 'just people twins: kirkkonummi is in luvn'
+  - person: kuntavaalit-2025:257:116
+    same_as:
+    - aluevaalit-2025:03:2131
+    note: 'just people twins: kirkkonummi is in luvn'
+  - person: kuntavaalit-2025:257:231
+    same_as:
+    - aluevaalit-2025:03:2484
+    note: 'just people twins: kirkkonummi is in luvn'
+  - person: kuntavaalit-2025:049:473
+    same_as:
+    - aluevaalit-2025:03:2666
+    note: 'just people twins: espoo is in luvn'
+  - person: kuntavaalit-2025:541:13
+    same_as:
+    - aluevaalit-2025:14:2111
+    note: 'just people twins: nurmes is in siunsote'
+  - person: kuntavaalit-2025:740:48
+    same_as:
+    - aluevaalit-2022:12:299
+    note: 'just people twins: savonlinna is in eloisa'
+  - person: kuntavaalit-2025:710:28
+    same_as:
+    - aluevaalit-2025:03:2660
+    note: 'just people twins: raasepori is in luvn'
+  - person: kuntavaalit-2025:149:20
+    same_as:
+    - aluevaalit-2025:03:2259
+    note: 'just people twins: inkoo is in luvn'
+  - person: kuntavaalit-2025:049:38
+    same_as:
+    - aluevaalit-2025:03:2152
+    note: 'just people twins: espoo is in luvn'
+  - person: kuntavaalit-2025:049:343
+    same_as:
+    - aluevaalit-2025:03:2266
+    note: 'just people twins: espoo is in luvn'
+  - person: kuntavaalit-2025:049:487
+    same_as:
+    - aluevaalit-2025:03:2675
+    note: 'just people twins: espoo is in luvn'
+  - person: kuntavaalit-2025:224:38
+    same_as:
+    - aluevaalit-2025:03:2437
+    note: 'just people twins: karkkila is in luvn'
+  - person: kuntavaalit-2025:049:68
+    same_as:
+    - aluevaalit-2025:03:2176
+    note: 'just people twins: espoo is in luvn'
+  - person: kuntavaalit-2025:165:99
+    same_as:
+    - aluevaalit-2022:07:67
+    note: 'just people twins: janakkala is in omahame'
+  - person: kuntavaalit-2025:049:224
+    same_as:
+    - aluevaalit-2025:03:2518
+    note: 'just people twins: espoo is in luvn'
+  - person: kuntavaalit-2025:927:137
+    same_as:
+    - aluevaalit-2025:03:2425
+    note: 'just people twins: vihti is in luvn'
+  - person: kuntavaalit-2025:049:95
+    same_as:
+    - aluevaalit-2025:03:2205
+    note: 'just people twins: espoo is in luvn'
