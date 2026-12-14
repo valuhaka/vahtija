@@ -96,7 +96,6 @@ function formerSection(data: PartyData, locale: Locale): SafeHtml | false {
   const q = t.party;
   return html`<section aria-labelledby="former-heading">
 <h2 id="former-heading">${q.formerHeading} <span class="muted count">${formatNumber(data.former.length, locale)}</span></h2>
-<p class="muted">${q.formerIntro}</p>
 <div class="scroll">
 <table class="sortable party-former">
 <thead><tr>

@@ -506,7 +506,6 @@ export const sv: Dictionary = {
     figures: 'Siffror',
     membersEmpty: 'Partiets ledamöter har inte importerats ännu.',
     formerHeading: 'Tidigare medlemmar',
-    formerIntro: 'Personer som hörde till partiet och senare gick över till ett annat parti eller en annan grupp.',
     left: 'Lämnade',
     now: 'Parti nu',
     noneNow: 'inget parti',

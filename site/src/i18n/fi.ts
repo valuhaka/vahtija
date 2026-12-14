@@ -510,7 +510,6 @@ export const fi = {
     figures: 'Luvut',
     membersEmpty: 'Puolueen edustajia ei ole vielä tuotu.',
     formerHeading: 'Entiset jäsenet',
-    formerIntro: 'Henkilöt, jotka kuuluivat puolueeseen ja siirtyivät myöhemmin toiseen puolueeseen tai ryhmään.',
     left: 'Lähti',
     now: 'Puolue nyt',
     noneNow: 'ei puoluetta',

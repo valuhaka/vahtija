@@ -507,7 +507,6 @@ export const en: Dictionary = {
     figures: 'Figures',
     membersEmpty: 'The party\'s members have not been imported yet.',
     formerHeading: 'Former members',
-    formerIntro: 'People who belonged to the party and later moved to another party or group.',
     left: 'Left',
     now: 'Party now',
     noneNow: 'none',
