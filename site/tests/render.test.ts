@@ -949,7 +949,7 @@ describe('representative page', () => {
       assert.match(embed, /<dt>Yhtenäisyys<\/dt><dd>75 %<\/dd>/);
       const sv = renderParty('sv', kokPage);
       assert.match(sv, /<h1 id="party-heading">Samlingspartiet<\/h1>/);
-      assert.match(sv, /<p>SAML<\/p>/);
+      assert.match(sv, /<div class="party-ident"><span class="party-chip" style="background-color:#[0-9a-f]{6}">SAML<\/span><p class="homepage">/i);
       assert.match(sv, /<td data-sort="3">Riksdagen<\/td>\n<td><a href="\/sv\/eduskunta\/">Riksdagen<\/a><\/td>/);
     });
 

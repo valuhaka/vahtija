@@ -15,7 +15,8 @@ import { peek } from './card-table.ts';
 import { layout, meetingPath, partiesPath, partyPath, personPath, regionPath, voteHref } from './layout.ts';
 import { partyAbbreviationShown, partyName } from './person.ts';
 import { partyShare } from './page-share.ts';
-import { INDEPENDENTS } from '../party-colours.ts';
+import { INDEPENDENTS, partyColour } from '../party-colours.ts';
+import { isLight } from './search.ts';
 import { CHOICES, outcomeText, voteLabel } from './vote.ts';
 
 function percentText(share: number | null, locale: Locale): string {
@@ -192,6 +193,16 @@ ${rows}</tbody>
 </section>`;
 }
 
+/** The party's abbreviation as its coloured tile (as in the search and on votes), its website to the right. */
+function partyIdent(abbr: string | null, data: PartyData, locale: Locale): SafeHtml | false {
+  const site = homepageLink(locale, homepageOf('party', data.party.slug));
+  if (!abbr && !site) return false;
+  const colour = partyColour(data.party);
+  return html`<div class="party-ident">${
+    abbr && html`<span class="party-chip${isLight(colour) ? ' light' : ''}" style="background-color:${colour}">${abbr}</span>`
+  }${site}</div>`;
+}
+
 /**
  * One party's page. `logo` is the URL of the party's logo when the site has
  * one (static/party-logos/<slug>.svg or .png, see scripts/build.ts).
@@ -209,8 +220,7 @@ export function renderParty(locale: Locale, data: PartyData, logo: string | null
   const body = html`<section class="hero" aria-labelledby="party-heading">
 <div class="hero-text">
 <h1 id="party-heading">${name}</h1>
-${abbr && html`<p>${abbr}</p>`}
-${homepageLink(locale, homepageOf('party', data.party.slug))}
+${partyIdent(abbr, data, locale)}
 ${isParliamentaryGroup(data.party) && html`<p class="muted">${q.groupNote}</p>`}
 </div>
 ${logo && html`<img class="party-logo" src="${logo}" alt="${q.logo}: ${name}">`}

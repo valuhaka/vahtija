@@ -606,13 +606,28 @@ select,
  * Contents box top left, like Wikipedia's or gwern.net's: on a wide screen a
  * column beside the text that stays in view; on a narrow one above the text.
  */
+/* The text in one column at the middle of the page, the contents box in the margin to its left. */
 main > .about-layout {
-  max-width: calc(var(--container) + 240px + 2 * var(--gutter));
+  --about-column: 720px;
+  max-width: none;
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-columns: minmax(200px, 1fr) minmax(0, var(--about-column)) minmax(0, 1fr);
   gap: 40px;
   align-items: start;
   margin-top: 48px;
+}
+
+.about-layout > .toc {
+  justify-self: end;
+  width: 200px;
+}
+
+/* Every table and figure at the column's width; the wide ones open whole in a card. */
+.about-body .scroll,
+.about-body .coverage,
+.about-body .inv-sizes-block,
+.about-body .data-files {
+  max-width: 100%;
 }
 
 .toc {
@@ -697,6 +712,11 @@ main > .about-layout {
 @media (max-width: 900px) {
   main > .about-layout {
     display: block;
+    max-width: calc(var(--about-column) + 2 * var(--gutter));
+  }
+
+  .about-layout > .toc {
+    width: auto;
   }
 
   .toc {
@@ -817,13 +837,69 @@ main > .about-layout {
 .inv-figure.figure-zoom {
   max-width: min(60%, 520px);
   margin: 16px auto 8px;
+}
+
+.figure-zoom {
+  position: relative;
   border-radius: 8px;
   cursor: zoom-in;
 }
 
-.inv-figure.figure-zoom:focus-visible {
+.figure-zoom:focus-visible {
   outline: 2px solid var(--link);
   outline-offset: 4px;
+}
+
+/* The expand mark in the corner of a figure or table that opens in a card. */
+.figure-zoom-mark {
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: var(--page);
+  color: var(--muted);
+  opacity: 0.85;
+  transition: color 120ms, border-color 120ms, opacity 120ms;
+}
+
+.figure-zoom:hover .figure-zoom-mark,
+.figure-zoom:focus-visible .figure-zoom-mark {
+  color: var(--link);
+  border-color: var(--link);
+  opacity: 1;
+}
+
+/* A table or set of small charts in the page: its top-left, fading out below (and to the right when wider). */
+.card-figure {
+  margin: 16px 0 8px;
+}
+
+.card-figure.figure-zoom .figure-zoom-view {
+  max-height: 260px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+
+.card-figure.figure-zoom.wide .figure-zoom-view {
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent), linear-gradient(to right, #000 80%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, #000 55%, transparent), linear-gradient(to right, #000 80%, transparent);
+  mask-composite: intersect;
+}
+
+.card-figure.figure-zoom .figure-zoom-view {
+  pointer-events: none;
+}
+
+.card-figure.figure-zoom .scroll {
+  overflow: hidden;
 }
 
 .inv-figure.figure-zoom .schema-scroll {
@@ -836,9 +912,29 @@ main > .about-layout {
   pointer-events: none;
 }
 
-.figure-card[open] {
+.table-card.figure-card[open] {
   display: block;
   position: relative;
+}
+
+.table-card.figure-card {
+  width: fit-content;
+  max-width: min(1100px, calc(100vw - 32px));
+  height: fit-content;
+  max-height: calc(100dvh - 48px);
+}
+
+.table-card-body.figure-card-body {
+  max-height: calc(100dvh - 48px);
+}
+
+.figure-card-body > .scroll,
+.figure-card-body > .inv-years-grid {
+  padding-right: 32px;
+}
+
+.figure-card-body > .inv-years-grid {
+  width: min(760px, calc(100vw - 112px));
 }
 
 .figure-card-close {
@@ -850,7 +946,6 @@ main > .about-layout {
 }
 
 .figure-card-body {
-  height: 100%;
   padding: 24px;
 }
 
@@ -1973,6 +2068,24 @@ main > .hero {
   flex: none;
   width: 18px;
   height: 18px;
+}
+
+/* A party's abbreviation as its coloured tile, its website to the right (src/render/party.ts). */
+.party-ident {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.party-ident .homepage {
+  margin: 0;
+}
+.party-ident .party-chip {
+  min-width: 40px;
+  padding: 0 7px;
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 24px;
 }
 
 .hero-figures {

@@ -5,6 +5,7 @@ import type { Coverage } from '../coverage.ts';
 import { coverageFigure } from './coverage.ts';
 import type { Inventory } from '../inventory.ts';
 import { inventorySection } from './inventory.ts';
+import { figureCard } from './figure-card.ts';
 import type { SchemaFile } from './schema-figure.ts';
 import { html, raw, type SafeHtml } from './html.ts';
 import { REPOSITORY, aboutPath, layout, regionPath } from './layout.ts';
@@ -216,7 +217,7 @@ ${data.inventory && inventorySection(data.inventory, data.dumps, locale, data.sc
 ${
   data.counties &&
   html`<h3 id="sources">${a.countiesHeading}</h3>
-${sourcesTable(data, data.counties, locale)}
+${figureCard(sourcesTable(data, data.counties, locale), locale, { label: a.countiesHeading, kind: 'table' })}
 <p class="muted table-note">${before}${fileLink}${after ?? ''}</p>
 `
 }<div class="prose">
@@ -238,13 +239,17 @@ ${data.dumps && dataSection(data.dumps, locale)}
 </section>
 <section id="images" aria-labelledby="images-heading">
 <h2 id="images-heading">${a.imagesHeading}</h2>
-<div class="scroll">
+${figureCard(
+  html`<div class="scroll">
 <table class="image-sources">
 <thead><tr>${a.images.columns.map((c) => html`<th scope="col">${c}</th>`)}</tr></thead>
 <tbody>
 ${a.images.rows.map(([what, source]) => html`<tr><td>${what}</td><td>${source}</td></tr>\n`)}</tbody>
 </table>
-</div>
+</div>`,
+  locale,
+  { label: a.imagesHeading, kind: 'table' },
+)}
 </section>
 </article>
 </div>`;
@@ -253,7 +258,7 @@ ${a.images.rows.map(([what, source]) => html`<tr><td>${what}</td><td>${source}</
     title: a.title,
     body,
     description: getDictionary(locale).seo.about,
-    scripts: [...(data.counties ? ['table-sort'] : []), ...(data.inventory && data.schema ? ['figure-card'] : [])],
+    scripts: [...(data.counties ? ['table-sort'] : []), 'figure-card'],
     pathFor: aboutPath,
   });
 }
