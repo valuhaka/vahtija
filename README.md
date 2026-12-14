@@ -1,13 +1,13 @@
-# Vahti
+# äänestykset.fi
 
-How do your representatives vote? Vahti collects the votes of Finland's
+How do your representatives vote? äänestykset.fi collects the votes of Finland's
 elected bodies and publishes them at **[havain.org](https://havain.org)** in
 Finnish, Swedish and English: every vote with its counts and named ballots,
 linked to the source minutes, with pages per representative and per party,
 a search over every vote, and open data to download.
 
 <a href="https://havain.org/">
-  <img alt="Vahti: Eduskunta's seats by party, and the largest party of each municipality on a map" src="site/static/og/levels.png">
+  <img alt="äänestykset.fi: Eduskunta's seats by party, and the largest party of each municipality on a map" src="site/static/og/levels.png">
 </a>
 
 | Level | Bodies | Where the votes come from |
@@ -164,10 +164,9 @@ out and the adapter finds the body by name on the site's list of bodies.
 
 ## License
 
-The code is under the [GNU AGPL 3.0 or later](LICENSE). The data Vahti
+The code is under the [GNU AGPL 3.0 or later](LICENSE). The data äänestykset.fi
 publishes, including the open data files on
 [havain.org/data/](https://havain.org/data/), is under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): credit "Vahti
-(havain.org)". Party logos, the font and the author's photo keep their own
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): credit "äänestykset.fi". Party logos, the font and the author's photo keep their own
 terms. [NOTICE.md](NOTICE.md) has the details and the sources' licenses,
 and [CONTRIBUTING.md](CONTRIBUTING.md) the terms for contributions.
