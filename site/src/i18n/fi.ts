@@ -6,7 +6,7 @@
  */
 export const fi = {
   site: {
-    name: 'äänestykset.fi',
+    name: 'aanestykset.fi',
     tagline: 'Miten päättäjät äänestävät eduskunnassa, hyvinvointialueilla ja kunnissa',
     /** Alt text of the link preview image (static/og/), a screenshot of the front page. */
     previewAlt: 'Eduskunnan istuimet puolueittain ja kuntien suurimmat puolueet kartalla.',

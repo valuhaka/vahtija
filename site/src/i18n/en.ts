@@ -3,7 +3,7 @@ import type { Dictionary } from './fi.ts';
 /** English UI strings. Keys follow fi.ts. */
 export const en: Dictionary = {
   site: {
-    name: 'äänestykset.fi',
+    name: 'aanestykset.fi',
     tagline: 'How decision-makers vote in Parliament, wellbeing services counties and municipalities',
     previewAlt:
       'Parliament’s seats by party, and each municipality’s largest party on the map.',

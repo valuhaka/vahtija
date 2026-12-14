@@ -3,7 +3,7 @@ import type { Dictionary } from './fi.ts';
 /** Swedish UI strings. Keys follow fi.ts. */
 export const sv: Dictionary = {
   site: {
-    name: 'äänestykset.fi',
+    name: 'aanestykset.fi',
     tagline: 'Hur beslutsfattarna röstar i riksdagen, välfärdsområdena och kommunerna',
     previewAlt: 'Riksdagens platser efter parti och kommunernas största partier på kartan.',
   },
