@@ -20,7 +20,7 @@ update:
 eduskunta *args: _contact
     {{ PEOPLE }} eduskunta "$@"
 
-# County councillors and parties from the 2025 county election (just pipeline runs it; --year 2022 for the first term)
+# County councillors and parties from the 2025 county election (--year 2022 for the first term; just pipeline runs both)
 aluevaalit *args: _contact
     {{ PEOPLE }} aluevaalit "$@"
 

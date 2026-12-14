@@ -76,8 +76,9 @@ pipeline *args: _contact _where
     {{ BACKFILL }} "$@" || failed="collect"
     echo; echo "== 2/3 Process: text, agenda items, vote filter"
     {{ PROCESS }} all || exit 1
-    echo; echo "== Members: Eduskunta roster and the 2025 county councils, for step 3"
+    echo; echo "== Members: Eduskunta roster and the county councils of both terms, for step 3"
     {{ PEOPLE }} eduskunta || { echo "(Eduskunta roster not fetched; linking offline)"; {{ PEOPLE }} update || exit 1; }
+    {{ PEOPLE }} aluevaalit --year 2022 || elections="failed"
     {{ PEOPLE }} aluevaalit || elections="failed"
     echo "== Members: the 2025 municipal councils (offline, from docs/municipalities/)"
     {{ PEOPLE }} kuntavaalit || exit 1
@@ -92,10 +93,10 @@ pipeline *args: _contact _where
     if [ -n "${PUBLISH:-}" ]; then echo; {{ just_executable() }} site publish || exit 1; fi
     if [ -n "$elections" ]; then
       echo; echo "!! County election results were NOT imported: county councillors have no party,"
-      echo "!! so party pages count only Eduskunta. Download"
-      echo "!!   https://tulospalvelu.vaalit.fi/AV-2025/av-2025_ehd_maa.csv.zip"
-      echo "!! in a browser, save it as $(realpath -m "{{ DATA_DIR }}")/elections/av-2025_ehd_maa.csv.zip"
-      echo "!! and run this again (or only: just prod people aluevaalit; just site publish)."; exit 1
+      echo "!! so party pages count only Eduskunta. Download, for YEAR 2022 and 2025,"
+      echo "!!   https://tulospalvelu.vaalit.fi/AV-YEAR/av-YEAR_ehd_maa.csv.zip"
+      echo "!! in a browser, save it as $(realpath -m "{{ DATA_DIR }}")/elections/av-YEAR_ehd_maa.csv.zip"
+      echo "!! and run this again (or only: just prod people aluevaalit --year YEAR; just site publish)."; exit 1
     fi
     if [ -n "$failed" ]; then
       echo; echo "Some sources or meetings failed to collect (see above); the next run retries them."; exit 1
