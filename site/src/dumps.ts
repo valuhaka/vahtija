@@ -401,7 +401,7 @@ export async function writeDumps(
   const manifest: Manifest = {
     generated_at: now.toISOString(),
     description:
-      'äänestykset.fi open data: votes, named ballots, meetings, agenda items and representatives as published on havain.org. Regenerated on every publish. Files over 25 MiB are split into parts (the part field). Credit "äänestykset.fi" and, for Parliament\'s votes, Eduskunta.',
+      'äänestykset.fi open data: votes, named ballots, meetings, agenda items and representatives as published on äänestykset.fi. Regenerated on every publish. Files over 25 MiB are split into parts (the part field). Credit "äänestykset.fi" and, for Parliament\'s votes, Eduskunta.',
     license: 'CC-BY-4.0',
     license_url: 'https://creativecommons.org/licenses/by/4.0/',
     files,

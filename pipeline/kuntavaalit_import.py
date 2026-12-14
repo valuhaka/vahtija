@@ -22,7 +22,7 @@ council, so the site can show its councillors:
   Eduskunta), as role ``deputy``, so the 7,700 substitutes who never sit do
   not each get a page.
 
-A row the scouting matched to someone on havain.org who is not in this
+A row the scouting matched to someone on äänestykset.fi who is not in this
 database (a county councillor's or MP's ballots not collected here) gets a
 person made from the municipal identity, so their uuid differs from the
 CSV's. Import the county councillors first (``just people aluevaalit``) to

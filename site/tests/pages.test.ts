@@ -117,7 +117,7 @@ describe('pages rendered on request', () => {
     assert.equal(writer.pageCount, 1);
     const env = { ASSETS: assets(shardsOf(writer)) };
     const locale = DATA_LOCALES.at(-1)!;
-    const res = await handle(new Request(`https://havain.org${localePath(locale)}${PATH.slice(1)}`), env);
+    const res = await handle(new Request(`https://xn--nestykset-u2aa.fi${localePath(locale)}${PATH.slice(1)}`), env);
     assert.equal(res.status, 200);
     assert.match(res.headers.get('content-type') ?? '', /text\/html/);
     assert.match(res.headers.get('strict-transport-security') ?? '', /max-age=\d+/);
@@ -137,7 +137,7 @@ describe('pages rendered on request', () => {
     assert.ok(files['_pages/seats/seats-test.json']);
     // The meeting's own input does not carry them.
     assert.doesNotMatch(files[meetingShardFile(meetingShard(UUID, 1))]!, /Anna A/);
-    const page = await (await handle(new Request(`https://havain.org/kokoukset/${UUID}/seats-test-aluevaltuusto-2025-11-03/`), { ASSETS: assets(files) })).text();
+    const page = await (await handle(new Request(`https://xn--nestykset-u2aa.fi/kokoukset/${UUID}/seats-test-aluevaltuusto-2025-11-03/`), { ASSETS: assets(files) })).text();
     assert.match(page, /<div class="page-end with-aside">/);
     assert.match(page, /href="\/edustajat\/u-a\/anna-a\/"/);
   });
@@ -167,36 +167,36 @@ describe('pages rendered on request', () => {
       ['/upota/pirha/', '/upota/alueet/o-uuid/pirha/'],
     ];
     for (const [from, to] of cases) {
-      const res = await handle(new Request(`https://havain.org${from}`), { ASSETS: assets(files) });
+      const res = await handle(new Request(`https://xn--nestykset-u2aa.fi${from}`), { ASSETS: assets(files) });
       assert.equal(res.status, 301, from);
-      assert.equal(res.headers.get('location'), `https://havain.org${to}`, from);
+      assert.equal(res.headers.get('location'), `https://xn--nestykset-u2aa.fi${to}`, from);
     }
     // A party's own address is its file.
-    const own = await handle(new Request('https://havain.org/puolueet/p-uuid/kok/'), { ASSETS: assets({ ...files, 'puolueet/p-uuid/kok/': 'party' }) });
+    const own = await handle(new Request('https://xn--nestykset-u2aa.fi/puolueet/p-uuid/kok/'), { ASSETS: assets({ ...files, 'puolueet/p-uuid/kok/': 'party' }) });
     assert.equal(await own.text(), 'party');
   });
 
   it('sends a merged person\'s old slug to the page that stays', async () => {
     const writer = new ShardWriter();
     writer.addAlias('person', 'aarno-jarvinen-0b716388', 'u-1/aarno-jarvinen');
-    const res = await handle(new Request('https://havain.org/edustajat/aarno-jarvinen-0b716388/'), { ASSETS: assets(shardsOf(writer)) });
-    assert.equal(res.headers.get('location'), 'https://havain.org/edustajat/u-1/aarno-jarvinen/');
+    const res = await handle(new Request('https://xn--nestykset-u2aa.fi/edustajat/aarno-jarvinen-0b716388/'), { ASSETS: assets(shardsOf(writer)) });
+    assert.equal(res.headers.get('location'), 'https://xn--nestykset-u2aa.fi/edustajat/u-1/aarno-jarvinen/');
   });
 
   it('sends a data page of a language without data pages to the Finnish one', async (t) => {
     if (hasData('sv')) return t.skip('Swedish has data pages (DATA_LOCALES)');
     const env = { ASSETS: assets({}) };
-    const res = await handle(new Request('https://havain.org/sv/kokoukset/17/?x=1'), env);
+    const res = await handle(new Request('https://xn--nestykset-u2aa.fi/sv/kokoukset/17/?x=1'), env);
     assert.equal(res.status, 302);
-    assert.equal(res.headers.get('location'), 'https://havain.org/kokoukset/17/?lang=sv&x=1');
-    const region = await handle(new Request('https://havain.org/en/pirha/'), env);
-    assert.equal(region.headers.get('location'), 'https://havain.org/pirha/?lang=en');
+    assert.equal(res.headers.get('location'), 'https://xn--nestykset-u2aa.fi/kokoukset/17/?lang=sv&x=1');
+    const region = await handle(new Request('https://xn--nestykset-u2aa.fi/en/pirha/'), env);
+    assert.equal(region.headers.get('location'), 'https://xn--nestykset-u2aa.fi/pirha/?lang=en');
     for (const path of ['/sv/', '/en/tietoa/', '/sv/404.html', '/sv/kunnat/']) {
       assert.equal(pausedRedirectOf(path), null, path);
     }
     // The counties and municipalities are tabs of the language's own front page.
-    const tab = await handle(new Request('https://havain.org/en/kunnat/'), env);
-    assert.equal(tab.headers.get('location'), 'https://havain.org/en/#kunnat');
+    const tab = await handle(new Request('https://xn--nestykset-u2aa.fi/en/kunnat/'), env);
+    assert.equal(tab.headers.get('location'), 'https://xn--nestykset-u2aa.fi/en/#kunnat');
   });
 
   it('leaves unknown pages to the static files', async () => {
@@ -204,15 +204,15 @@ describe('pages rendered on request', () => {
     writer.addMeeting(input);
     const files = { ...shardsOf(writer) };
     for (const path of ['/kokoukset/18/', `/kokoukset/${meetingUuid('x')}/x/`, '/edustajat/nobody/', '/puolueet/x/', '/nothing/']) {
-      const res = await handle(new Request(`https://havain.org${path}`), { ASSETS: assets(files) });
+      const res = await handle(new Request(`https://xn--nestykset-u2aa.fi${path}`), { ASSETS: assets(files) });
       assert.equal(res.status, 404, path);
     }
   });
 
   it('sends the old English addresses to the Finnish ones, keeping the rest of the path', async () => {
-    const res = await handle(new Request('https://havain.org/meetings/2869/?x=1'), { ASSETS: assets({}) });
+    const res = await handle(new Request('https://xn--nestykset-u2aa.fi/meetings/2869/?x=1'), { ASSETS: assets({}) });
     assert.equal(res.status, 301);
-    assert.equal(res.headers.get('location'), 'https://havain.org/kokoukset/2869/?x=1');
+    assert.equal(res.headers.get('location'), 'https://xn--nestykset-u2aa.fi/kokoukset/2869/?x=1');
     assert.equal(redirectOf('/sv/person/anna-virtanen/'), '/sv/edustajat/anna-virtanen/');
     assert.equal(redirectOf('/en/party/kok/'), '/en/puolueet/kok/');
     assert.equal(redirectOf('/about/'), '/tietoa/');

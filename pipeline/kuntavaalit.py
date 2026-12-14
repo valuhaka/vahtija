@@ -35,13 +35,13 @@ the identity ``kuntavaalit-2025:<municipality code>:<candidate number>``
 - *County councillors.* The county election was on the same day, so a
   municipal candidate and a county candidate with the same given names,
   family name, sex, age and home municipality are one person. When that
-  county candidate is already on havain.org (as ``aluevaalit-2025:<county>:
+  county candidate is already on äänestykset.fi (as ``aluevaalit-2025:<county>:
   <number>``, or made from ballots in that county under the same name and
   party), the municipal row takes that person's uuid.
 - *MPs.* A candidate the file marks as a sitting MP, with the name and party
-  of exactly one MP on havain.org, takes that MP's uuid.
+  of exactly one MP on äänestykset.fi, takes that MP's uuid.
 
-Existing people come from havain.org's open data (``/data/vahti.sqlite.gz``),
+Existing people come from äänestykset.fi's open data (``/data/vahti.sqlite.gz``),
 so this needs no database. Åland's 16 municipalities vote separately (their
 last election was in October 2023) and are not in these files.
 """
@@ -67,7 +67,7 @@ CANDIDATES_URL = BASE_URL + "kv-2025_ehd_maa.csv.zip"
 PARTIES_URL = BASE_URL + "kv-2025_puo_maa.csv.zip"
 AREAS_URL = BASE_URL + "kv-2025_alu_maa.csv.zip"
 COUNTY_CANDIDATES_URL = "https://tulospalvelu.vaalit.fi/AV-2025/av-2025_ehd_maa.csv.zip"
-VAHTI_DUMP_URL = "https://havain.org/data/vahti.sqlite.gz"
+VAHTI_DUMP_URL = "https://xn--nestykset-u2aa.fi/data/vahti.sqlite.gz"
 ELECTION = "kuntavaalit-2025"
 ELECTION_DAY = "2025-04-13"
 # Councils elected in April 2025 took office on 1 June 2025.
@@ -222,7 +222,7 @@ def party_aliases(path: Path = people.PARTIES_YAML) -> dict[str, str]:
 
 @dataclass
 class Known:
-    """People already on havain.org, from its open data dump."""
+    """People already on äänestykset.fi, from its open data dump."""
 
     by_uuid: dict[str, str]  # uuid -> party slug
     # (county org, name key) -> {(uuid, party)} of people with ballots there
@@ -316,7 +316,7 @@ def build(
             uid = _one(found, party)
             reused = "eduskunta" if uid else ""
         if uid is None and county is not None and county.result == ELECTED:
-            # Not on havain.org yet, but `just people aluevaalit` makes every
+            # Not on äänestykset.fi yet, but `just people aluevaalit` makes every
             # elected county councillor under this id.
             uid, reused = people.person_uuid(county.identity), "county"
         if uid is None:
@@ -422,7 +422,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     parser.add_argument("--contact", default=None, help="email for the User-Agent (VAHTI_CONTACT)")
-    parser.add_argument("--no-reuse", action="store_true", help="skip havain.org's people")
+    parser.add_argument("--no-reuse", action="store_true", help="skip äänestykset.fi's people")
     parser.add_argument("--out", type=Path, default=Path("docs/municipalities"))
     args = parser.parse_args(argv)
     import os

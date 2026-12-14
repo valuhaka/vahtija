@@ -1,7 +1,7 @@
 [project]
-name = "vahtija-pipeline"
+name = "aanestykset-pipeline"
 version = "0.4.2"
-description = "Vahtija: collect municipal and wellbeing-county meeting documents"
+description = "Äänestykset.fi: pysy kärryillä"
 requires-python = ">=3.12"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE", "NOTICE.md"]
@@ -19,8 +19,9 @@ dependencies = [
 # Open Graph and sitemap URLs, the Worker's custom domain and its http ->
 # https redirect all come from here (site/src/origin.ts). To move the site,
 # change this line and follow docs/deploy.md, "Moving to another domain".
+# Written as it reads; the code uses its ASCII form, xn--nestykset-u2aa.fi.
 [tool.vahti]
-site = "https://havain.org"
+site = "https://äänestykset.fi"
 
 [dependency-groups]
 dev = [

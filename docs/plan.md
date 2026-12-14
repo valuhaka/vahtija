@@ -589,6 +589,10 @@ The person's steps (accounts, keys, domain) are in [deploy.md](deploy.md).
   home when needed.
 - **Domain: havain.org** (19 November 2026), a Workers custom domain in
   `site/wrangler.jsonc`; `www` redirects to it with a Cloudflare rule.
+- **Domain: äänestykset.fi** (14 December 2026; punycode
+  `xn--nestykset-u2aa.fi`), set in `pyproject.toml`. `aanestykset.fi`,
+  `votes.fi` and `havain.org` 301 to it with redirect rules in their own
+  zones (docs/deploy.md).
 - **Moving data to Supabase**: `vahti-db import` copies the SQLite file and
   `just db push` the local Postgres (`vahti-db import <postgresql URL>`),
   both into an empty database with ids kept.

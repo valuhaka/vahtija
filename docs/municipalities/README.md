@@ -75,7 +75,7 @@ the first municipalities are in.
   in the 292 mainland municipalities, and their 7,731 substitutes, with
   their party or local list and a Vahti uuid each
   ([councillors-2025.csv](councillors-2025.csv)). 1,486 of them already
-  have a page on havain.org (county councillors and MPs) and keep that uuid.
+  have a page on äänestykset.fi (county councillors and MPs) and keep that uuid.
 - **Boards are partly known.** Boards are elected by the councils, so no
   election file lists them. Their websites named the members of 150 boards
   (1,483 members and 889 deputies, [boards-2025.csv](boards-2025.csv)),
@@ -141,18 +141,18 @@ already has the person (`reused_from`):
   candidate and a county candidate with the same given names, family name,
   sex, age and home municipality are one person (4,741 municipal
   councillors and substitutes also stood for their county council). When
-  that person is on havain.org (made from the county election, or from
+  that person is on äänestykset.fi (made from the county election, or from
   ballots in that county under the same name and party) the row takes
   their uuid; an elected county councillor not there yet takes the uuid
   `just people aluevaalit` will give them. 1,329 rows.
 - **eduskunta**: a candidate who is a sitting MP (the file says so), or who
   matched a county councillor the county import folded into an MP, takes
-  the MP's uuid when exactly one MP on havain.org has that name and party.
+  the MP's uuid when exactly one MP on äänestykset.fi has that name and party.
   157 rows; 10 of the 164 sitting MPs elected to a council were not matched
   (a different form of the name) and have new ids.
 
 The rest, 14,831 rows, are new uuids. Existing people come from
-havain.org's open data dump (`/data/vahti.sqlite.gz`), so the script needs
+äänestykset.fi's open data dump (`/data/vahti.sqlite.gz`), so the script needs
 no database.
 
 ### Boards (kunnanhallitus)

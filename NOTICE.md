@@ -18,7 +18,7 @@ that changed copy under the same license.
 The data äänestykset.fi publishes is under the
 [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/)
 license (CC BY 4.0). That covers the open data files on
-[havain.org/data/](https://havain.org/data/), the site's figure data in
+[äänestykset.fi/data/](https://äänestykset.fi/data/), the site's figure data in
 `site/data/`, the survey tables in `docs/municipalities/` and the
 extraction cases in `eval/`. Credit it as "äänestykset.fi", and for
 Parliament's votes also as "Eduskunta".

@@ -47,7 +47,7 @@ DIR = Path("docs/municipalities")
 USER_AGENT = (
     USER_AGENT_TEMPLATE.format(contact=os.environ["VAHTI_CONTACT"])
     if os.environ.get("VAHTI_CONTACT")
-    else "VahtiBot/0.1 (+https://havain.org/)"
+    else "VahtiBot/0.1 (+https://xn--nestykset-u2aa.fi/)"
 )
 
 # Words in a link's address or text that point to decision-making pages.
