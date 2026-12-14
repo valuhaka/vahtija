@@ -5,7 +5,7 @@ export const sv: Dictionary = {
   site: {
     name: 'äänestykset.fi',
     tagline: 'Hur beslutsfattarna röstar i riksdagen, välfärdsområdena och kommunerna',
-    previewAlt: 'Riksdagens platser efter parti och kommunernas största partier på kartan.',
+    previewAlt: 'En manat i detektivhatt frågar: Hur röstar dina representanter?',
   },
   seo: {
     website: 'äänestykset.fi samlar omröstningarna i riksdagen, välfärdsområdena och kommunerna ur protokollen, och vem som röstade hur.',

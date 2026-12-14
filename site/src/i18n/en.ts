@@ -5,8 +5,7 @@ export const en: Dictionary = {
   site: {
     name: 'äänestykset.fi',
     tagline: 'How decision-makers vote in Parliament, wellbeing services counties and municipalities',
-    previewAlt:
-      'Parliament’s seats by party, and each municipality’s largest party on the map.',
+    previewAlt: 'A manatee in a deerstalker asks: How do your representatives vote?',
   },
   seo: {
     website: 'äänestykset.fi collects the votes in Finland’s Parliament, wellbeing services counties and municipalities from their minutes, and who voted how.',

@@ -293,7 +293,7 @@ describe('search page', () => {
     assert.match(page, /<h2 id="share-heading">Jaa haku<\/h2>/);
     assert.match(page, /data-live-of="Hakutulokset: \{q\}" data-live-none="Hakutulokset"/);
     // The link's preview picture, from the site itself.
-    assert.match(page, /<a class="share-preview"[^>]*><img src="\/assets\/og\/levels.png"/);
+    assert.match(page, /<a class="share-preview"[^>]*><img src="\/assets\/og\/fi.png"/);
     // Citations name the search and follow it; the files are named for it.
     assert.match(page, /äänestykset\.fi\. \(<span data-today-year="\d{4}">\d{4}<\/span>\)\. <i><span data-live-name>Hakutulokset<\/span><\/i> \[Tietokantahaku\]/);
     assert.match(page, /download="vahti-search.bib" data-cite-file="5"/);
