@@ -238,6 +238,11 @@ a:hover {
   height: 40px;
 }
 
+/* The logo is drawn in black; at night it turns to the text's light grey. */
+html.night-mode :is(.brand-logo, .home-mascot) {
+  filter: invert(0.91);
+}
+
 .brand-name {
   font-size: 24px;
   font-weight: 600;
