@@ -7,13 +7,14 @@ import { PartyBook } from '../src/parties.ts';
 import { votePath } from '../src/render/layout.ts';
 import { CITE_STYLES, citations } from '../src/render/share.ts';
 import { blockRows, renderVoteEmbed, renderVotePage, sidesOf, type VoteData } from '../src/render/vote-page.ts';
-import { handle, type Env } from '../src/worker.ts';
+import { forgetShards, handle, type Env } from '../src/worker.ts';
 import { renderMeeting } from '../src/render/meeting.ts';
 
 const UUID = '7fb0bca1-ebfd-57c4-ab26-57e57a57c18e';
 
 const meeting: MeetingSummary = {
   id: 5,
+  uuid: 'm-5',
   held_on: '2025-11-04',
   organisation_slug: 'eduskunta',
   organisation_fi: 'Eduskunta',
@@ -32,6 +33,7 @@ const vote: VoteSummary = {
   id: 2,
   uuid: UUID,
   meeting_id: 5,
+  meeting_uuid: 'm-5',
   agenda_item_id: 9,
   held_on: '2025-11-04',
   organisation_slug: 'eduskunta',
@@ -78,6 +80,7 @@ function data(): VoteData {
 }
 
 function assets(files: Record<string, string>): Env['ASSETS'] {
+  forgetShards();
   return {
     async fetch(request) {
       const path = new URL(request instanceof Request ? request.url : request).pathname.slice(1);
@@ -89,19 +92,19 @@ function assets(files: Record<string, string>): Env['ASSETS'] {
 
 describe('vote pages', () => {
   it('reads vote addresses in every language, with or without a readable name', () => {
-    assert.deepEqual(routeOf(`/aanestykset/${UUID}/`), { kind: 'vote', locale: 'fi', uuid: UUID, slash: true, named: false, embed: false });
-    assert.deepEqual(routeOf(`/sv/aanestykset/${UUID}`), { kind: 'vote', locale: 'sv', uuid: UUID, slash: false, named: false, embed: false });
-    assert.deepEqual(routeOf(`/en/aanestykset/${UUID}/sote-laki`), { kind: 'vote', locale: 'en', uuid: UUID, slash: false, named: true, embed: false });
-    assert.deepEqual(routeOf(`/upota/aanestykset/${UUID}/`), { kind: 'vote', locale: 'fi', uuid: UUID, slash: true, named: false, embed: true });
-    assert.equal(routeOf('/aanestykset/not-a-uuid/'), null);
-    assert.equal(votePath('fi', UUID), `/aanestykset/${UUID}/`);
-    assert.equal(votePath('en', UUID), `/en/aanestykset/${UUID}/`);
+    assert.deepEqual(routeOf(`/aanestykset/${UUID}/`), { kind: 'vote', locale: 'fi', key: UUID, slug: null, embed: false });
+    assert.deepEqual(routeOf(`/sv/aanestykset/${UUID}`), { kind: 'vote', locale: 'sv', key: UUID, slug: null, embed: false });
+    assert.deepEqual(routeOf(`/en/aanestykset/${UUID}/sote-laki`), { kind: 'vote', locale: 'en', key: UUID, slug: 'sote-laki', embed: false });
+    assert.deepEqual(routeOf(`/upota/aanestykset/${UUID}/`), { kind: 'vote', locale: 'fi', key: UUID, slug: null, embed: true });
+    assert.equal(votePath('fi', { uuid: UUID, item_title: 'Talousarvio 2027', question: 'q' }), `/aanestykset/${UUID}/talousarvio-2027/`);
+    assert.equal(votePath('en', { uuid: UUID, item_title: null, question: 'Hyväksytäänkö?' }), `/en/aanestykset/${UUID}/hyvaksytaanko/`);
   });
 
   it('keeps the shard of a uuid fixed, as built and deployed', () => {
     const shard = voteShard(UUID);
     assert.ok(shard >= 0 && shard < VOTE_SHARDS);
-    assert.equal(shardFileOf({ kind: 'vote', locale: 'fi', uuid: UUID, slash: true, named: false, embed: false }), `_pages/votes/${shard}.json`);
+    const manifest = { meetings: 1, aliases: { meeting: 1, person: 1, party: 1, place: 1 } };
+    assert.equal(shardFileOf({ kind: 'vote', locale: 'fi', key: UUID, slug: null, embed: false }, manifest), `_pages/votes/${shard}.json`);
     const spread = new Set(Array.from({ length: 4000 }, (_, i) => voteShard(`${i}-${UUID.slice(4)}`)));
     assert.ok(spread.size > VOTE_SHARDS / 2, 'uuids spread over the shards');
   });
@@ -135,7 +138,7 @@ describe('vote pages', () => {
     assert.doesNotMatch(page, /side-parties|side-badge/);
     assert.match(page, /<div class="vote-side won">[\s\S]*?<div class="seat-squares" aria-hidden="true"><span class="seat-block" style="--cols:\d+"><i[^>]* style="background:#[0-9a-f]{6}"/);
     assert.match(page, /<\/figure>\n[\s\S]*?class="sortable compact ballot-table">/);
-    assert.match(page, /<div class="page-end-tools">\n<button type="button" class="share-open" hidden data-share-open>[\s\S]*<\/dialog>\n<a class="page-end-button report-button"[^>]*>[\s\S]*?<\/a>\n<a class="page-end-button" href="\/kokoukset\/5\/#v2"><svg[\s\S]*?<\/svg><span>Koko kokous Vahdissa<\/span><\/a>\n<a class="page-end-button" href="https:\/\/example\.org\/vote\/55560" target="_blank" rel="external"><svg[\s\S]*?<\/svg><span>Äänestys eduskunnan sivuilla<\/span>/);
+    assert.match(page, /<div class="page-end-tools">\n<button type="button" class="share-open" hidden data-share-open>[\s\S]*<\/dialog>\n<a class="page-end-button report-button"[^>]*>[\s\S]*?<\/a>\n<a class="page-end-button" href="\/kokoukset\/[\w-]+\/[\w-]+\/#v2"><svg[\s\S]*?<\/svg><span>Koko kokous Vahdissa<\/span><\/a>\n<a class="page-end-button" href="https:\/\/example\.org\/vote\/55560" target="_blank" rel="external"><svg[\s\S]*?<\/svg><span>Äänestys eduskunnan sivuilla<\/span>/);
     assert.match(page, new RegExp(`https://havain.org/aanestykset/${UUID}/`));
     assert.match(page, /data:text\/csv/);
   });
@@ -184,7 +187,7 @@ describe('vote pages', () => {
     for (const tab of ['Jaa', 'Viittaa', 'Upota', 'Lataa']) assert.match(page, new RegExp(`role="tab"[^>]*>${tab}</button>`));
     for (const style of CITE_STYLES) assert.match(page, new RegExp(`data-style="\\d">${style}</button>`));
     assert.match(page, /https:\/\/bsky\.app\/intent\/compose\?text=/);
-    assert.match(page, new RegExp(`/upota/aanestykset/${UUID}/\\?v=parties`));
+    assert.match(page, new RegExp(`/upota/aanestykset/${UUID}/sosiaalihuoltolain-muutos/\\?v=parties`));
     assert.match(page, new RegExp(`/api/v1/votes/${UUID}\\.json`));
     assert.match(page, /download="vahti-[^"]+\.bib"/);
     const cites = citations(
@@ -209,7 +212,7 @@ describe('vote pages', () => {
     const writer = new ShardWriter();
     writer.addVote(data());
     const env = { ASSETS: assets(Object.fromEntries(writer.files())) };
-    const res = await handle(new Request(`https://havain.org/upota/aanestykset/${UUID}/?v=result`), env);
+    const res = await handle(new Request(`https://havain.org/upota/aanestykset/${UUID}/sosiaalihuoltolain-muutos/?v=result`), env);
     assert.equal(res.status, 200);
     assert.match(await res.text(), /class="embed-card"/);
     const api = await handle(new Request(`https://havain.org/api/v1/votes/${UUID}.json`), env);
@@ -223,14 +226,14 @@ describe('vote pages', () => {
     const page = renderVotePage('fi', data());
     assert.doesNotMatch(page, /<nav class="breadcrumbs"/);
     assert.match(page, /"@type":"BreadcrumbList"/);
-    assert.match(page, /<div class="crumb-bar with-context"><p class="page-context">.*<a href="\/kokoukset\/\d+\/">[^<]+ · <time datetime="[^"]+">[^<]+<\/time><\/a>/);
+    assert.match(page, /<div class="crumb-bar with-context"><p class="page-context">.*<a href="\/kokoukset\/[\w-]+\/[\w-]+\/">[^<]+ · <time datetime="[^"]+">[^<]+<\/time><\/a>/);
   });
 
   it('links each vote from its item on the meeting page, keeping its old anchor', () => {
     const d = data();
     const item = { id: 9, section_no: '3', title: vote.item_title, text: '', source: 'item_page' as const, source_url: 'https://example.org', minutes_url: null, minutes_page: null, vote_candidate: 1, vote_terms: [] };
     const page = renderMeeting('fi', { meeting, items: [item], votes: [vote], ballots: d.ballots });
-    assert.match(page, new RegExp(`<a id="v2" href="/aanestykset/${UUID}/">Äänestys 1</a>`));
+    assert.match(page, new RegExp(`<a id="v2" href="/aanestykset/${UUID}/sosiaalihuoltolain-muutos/">Äänestys 1</a>`));
     assert.doesNotMatch(page, /ballot-table|ballot-groups/);
   });
 
@@ -238,13 +241,14 @@ describe('vote pages', () => {
     const writer = new ShardWriter();
     writer.addVote(data());
     const env = { ASSETS: assets(Object.fromEntries(writer.files())) };
-    const res = await handle(new Request(`https://havain.org/aanestykset/${UUID}/`), env);
+    const PAGE = `/aanestykset/${UUID}/sosiaalihuoltolain-muutos/`;
+    const res = await handle(new Request(`https://havain.org${PAGE}`), env);
     assert.equal(res.status, 200);
     assert.match(await res.text(), /lang="fi"/);
-    for (const path of [`/aanestykset/${UUID}`, `/aanestykset/${UUID}/sote-laki`]) {
+    for (const path of [`/aanestykset/${UUID}`, `/aanestykset/${UUID}/`, `/aanestykset/${UUID}/sote-laki`, PAGE.slice(0, -1)]) {
       const moved = await handle(new Request(`https://havain.org${path}`), env);
       assert.equal(moved.status, 301, path);
-      assert.equal(new URL(moved.headers.get('location')!, 'https://havain.org').pathname, `/aanestykset/${UUID}/`);
+      assert.equal(new URL(moved.headers.get('location')!, 'https://havain.org').pathname, PAGE);
     }
     const missing = await handle(new Request(`https://havain.org/aanestykset/${UUID.replace('7', '8')}/`), env);
     assert.equal(missing.status, 404);

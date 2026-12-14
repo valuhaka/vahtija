@@ -5185,3 +5185,33 @@ main > .person-hero {
     margin-top: 16px;
   }
 }
+
+/* The 404 page's buttons: home and a search for the address. */
+.not-found-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.not-found-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 50%;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.not-found-button:hover,
+.not-found-button:focus-visible {
+  background: var(--text);
+  color: var(--page);
+}
+
+.not-found-button svg {
+  width: 24px;
+  height: 24px;
+}

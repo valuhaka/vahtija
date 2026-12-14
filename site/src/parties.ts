@@ -180,6 +180,7 @@ export function personBallots(
     const ballot: PersonBallot = {
       vote_id: v.id,
       meeting_id: v.meeting_id,
+      meeting_uuid: v.meeting_uuid,
       held_on: v.held_on,
       organisation_slug: v.organisation_slug,
       body_fi: v.body_fi,
@@ -220,6 +221,8 @@ export interface PartyMember {
   name: string;
   /** Set when the person has a page. */
   slug: string | null;
+  /** The person's uuid, with slug, for their page's address. */
+  uuid?: string | null;
   /** Seats in this organisation, e.g. chair; empty for a plain member or one known only from ballots. */
   roles: string[];
   constituency_fi: string | null;
@@ -255,6 +258,7 @@ export interface PartyGroup {
 export interface FormerMember {
   name: string;
   slug: string;
+  uuid: string;
   /** When they left (the end of their last span in the party), if known. */
   until: string | null;
   /** Their party now, if any. */
@@ -394,6 +398,7 @@ export function partyPages(
           (m = {
             name: person.display_name,
             slug: person.slug,
+            uuid: person.uuid,
             roles: [],
             constituency_fi: seat.constituency_fi,
             constituency_sv: seat.constituency_sv,
@@ -421,6 +426,7 @@ export function partyPages(
       page(book.bySlug.get(was.slug) ?? was).former.push({
         name: person.display_name,
         slug: person.slug,
+        uuid: person.uuid,
         until: f.until,
         now: person.party,
       });
@@ -451,6 +457,7 @@ export function partyPages(
     g.members.push({
       name: b.name,
       slug: b.person_slug,
+      uuid: b.person_uuid ?? null,
       roles: [],
       constituency_fi: null,
       constituency_sv: null,

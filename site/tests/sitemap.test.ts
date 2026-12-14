@@ -6,7 +6,7 @@ import { aboutPath, layout, personPath } from '../src/render/layout.ts';
 import { html } from '../src/render/html.ts';
 
 test('the sitemap lists every page in each language it is in, with its other languages', () => {
-  const files = sitemapFiles([aboutPath, (l) => personPath(l, 'aino-esimerkki')], '2026-12-02');
+  const files = sitemapFiles([aboutPath, (l) => personPath(l, { uuid: 'u-1', slug: 'aino-esimerkki' })], '2026-12-02');
   assert.deepEqual([...files.keys()], ['sitemap-1.xml', 'sitemap.xml']);
   const urls = files.get('sitemap-1.xml')!;
   // About in all three; a data page only in the languages that have data pages (DATA_LOCALES).
