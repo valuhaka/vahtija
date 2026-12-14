@@ -2,7 +2,7 @@
 // files. Addresses with no file go to the Worker in src/worker.ts, which
 // renders most meeting and person pages from the JSON shards in
 // dist/_pages/ (src/pages.ts) and leaves the rest to the 404 pages.
-// Requests for files never start the Worker. `just site deploy` (or the
+// Other requests for files never start the Worker. `just site deploy` (or the
 // deploy workflow) builds dist/ from the database and runs `wrangler
 // deploy` here, which also bundles the Worker.
 // Account and token come from the environment (CLOUDFLARE_ACCOUNT_ID,
@@ -26,10 +26,13 @@
     // Unknown paths the Worker does not render get the nearest 404.html:
     // /sv/... the Swedish one.
     "not_found_handling": "404-page",
-    // The search page goes to the Worker before its file, so a shared
-    // search's link preview names what was searched (src/search-preview.ts,
-    // SEARCH_PREVIEW_PATHS; a test keeps the two in step).
-    "run_worker_first": ["/haku/*", "/sv/haku/*", "/en/haku/*"]
+    // Every address the Worker answers goes to it before the files: the
+    // pages it renders from shards, the API's items, the error report form,
+    // and the search page, so a shared search's link preview names what was
+    // searched. With a list here, any other address that has no file gets
+    // the 404 page without the Worker running, so a page left off it 404s
+    // (src/worker-first.ts WORKER_FIRST_PATHS; a test keeps the two in step).
+    "run_worker_first": ["/haku/*", "/sv/haku/*", "/en/haku/*", "/kokoukset/*", "/edustajat/*", "/aanestykset/*", "/upota/*", "/virheilmoitus*", "/sv/kokoukset/*", "/sv/edustajat/*", "/sv/aanestykset/*", "/sv/upota/*", "/sv/virheilmoitus*", "/en/kokoukset/*", "/en/edustajat/*", "/en/aanestykset/*", "/en/upota/*", "/en/virheilmoitus*", "/api/v1", "/api/v1/", "/api/v1/meetings/*", "/api/v1/people/*", "/api/v1/votes/*"]
   },
   // No "routes" here: the custom domain is the host of [tool.vahti] site in
   // the repository's pyproject.toml, passed as `wrangler deploy --domain`
