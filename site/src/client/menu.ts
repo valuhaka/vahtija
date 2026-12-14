@@ -26,7 +26,6 @@ if (header && toggle) {
     header.classList.toggle('menu-open', open);
     toggle.setAttribute('aria-expanded', String(open));
   };
-  header.classList.add('has-menu');
   toggle.hidden = false;
   toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
   document.addEventListener('keydown', (e) => {

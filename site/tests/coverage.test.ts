@@ -88,15 +88,20 @@ test('each level page says in one line what data it has', () => {
   assert.equal(coverageBanner(data, 'parliament', 'fi'), 'Vain vuoteen 2020 saakka.');
   assert.equal(
     coverageBanner(data, 'county', 'fi'),
-    'Vain osassa hyvinvointialueista, ja niissäkin vain vuoteen 2022 saakka.',
+    'Tällä hetkellä katamme hyvinvointialueista 3/21.',
   );
   assert.equal(
     coverageBanner(data, 'municipality', 'fi'),
-    'Vain Helsingissä, Tampereella ja Espoossa, ja niissäkin vain vuoteen 2023 saakka.',
+    'Tällä hetkellä katamme vain Helsingin, Tampereen ja Espoon valtuustot, ja nekin vain vuoteen 2023 saakka.',
+  );
+  assert.equal(coverageBanner(data, 'county', 'en'), 'We currently cover 3/21 of the wellbeing services counties.');
+  assert.equal(
+    coverageBanner(data, 'municipality', 'en'),
+    'We currently cover only the councils of Helsinki, Tampere and Espoo, and those only from 2023 onward.',
   );
   assert.equal(
     coverageBanner(data, 'municipality', 'sv'),
-    'Bara i Helsingfors, Tammerfors och Esbo, och även där bara från och med 2023.',
+    'För närvarande täcker vi bara fullmäktige i Helsingfors, Tammerfors och Esbo, och även dem bara från och med 2023.',
   );
   // Every county collected: the year only.
   const all = computeCoverage(SPANS, { asOf: '2026-11-27', expected: { county: 2 } });
@@ -107,7 +112,7 @@ test('each level page says in one line what data it has', () => {
   });
   assert.equal(
     coverageBanner({ ...data, dataCoverage: more }, 'municipality', 'fi'),
-    'Vain 4 kunnassa, ja niissäkin vain vuoteen 2023 saakka.',
+    'Tällä hetkellä katamme vain 4 kunnan valtuustot, ja nekin vain vuoteen 2023 saakka.',
   );
   // No data, no banner; and the banner is on the page under the header.
   assert.equal(coverageBanner({ ...data, dataCoverage: null }, 'parliament', 'fi'), null);

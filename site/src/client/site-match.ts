@@ -4,6 +4,7 @@
  * (src/client/search-page.ts): loaded once, and ranked against a query.
  */
 import { fold } from './fold.ts';
+import { nameOrder } from './collate.ts';
 import { nearWord } from './typo.ts';
 
 export type Kind = 'p' | 'r' | 'y' | 'h';
@@ -70,7 +71,7 @@ export function rank(entries: readonly Prepared[], query: string, limit: number)
       a.score - b.score ||
       KIND_ORDER[a.e.hit.kind] - KIND_ORDER[b.e.hit.kind] ||
       a.e.name.length - b.e.name.length ||
-      a.e.name.localeCompare(b.e.name),
+      nameOrder('fi').compare(a.e.name, b.e.name),
   );
   return scored.slice(0, limit).map((x) => x.e.hit);
 }
