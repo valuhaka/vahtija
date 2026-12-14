@@ -23,6 +23,9 @@ import { renderAbout } from '../src/render/about.ts';
 import { closeness, interestScores } from '../src/interest.ts';
 import { councilName, foldName, personParty, renderPeople, renderPerson } from '../src/render/person.ts';
 
+/** The site's name as the header shows it, escaped for a regular expression. */
+const NAME = getDictionary('fi').site.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const vote: VoteSummary = {
   id: 1,
   uuid: null,
@@ -322,7 +325,7 @@ describe('layout', () => {
 
   it('has link preview tags with absolute URLs and the levels image', () => {
     const page = renderLanding('sv');
-    assert.match(page, /<meta property="og:title" content="Hur röstar dina representanter\? · äänestykset.fi">/);
+    assert.match(page, new RegExp(String.raw`<meta property="og:title" content="Hur röstar dina representanter\? · ${NAME}">`));
     assert.ok(page.includes(`<meta property="og:url" content="${SITE_ORIGIN}/sv/">`));
     assert.ok(page.includes(`<meta property="og:image" content="${SITE_ORIGIN}/assets/og/levels.png">`));
     assert.match(page, /<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">/);
@@ -349,7 +352,7 @@ describe('hero and regions', () => {
     const page = renderLanding('fi');
     assert.match(page, /<h1 id="hero-heading" class="home-bubble">Miten edustajasi äänestävät\?<\/h1>/);
     // The name links home; the menu has no separate front page entry.
-    assert.match(page, /<a class="brand" href="\/"><img class="brand-logo" src="\/assets\/logo\.svg" alt="" width="40" height="40"><span class="brand-name">äänestykset\.fi<\/span><\/a>/);
+    assert.match(page, new RegExp(String.raw`<a class="brand" href="\/"><img class="brand-logo" src="\/assets\/logo\.svg" alt="" width="40" height="40"><span class="brand-name">${NAME}<\/span><\/a>`));
     assert.doesNotMatch(page, />Etusivu</);
     assert.doesNotMatch(page, /class="breadcrumbs"/);
   });
@@ -367,7 +370,7 @@ describe('hero and regions', () => {
     // No subtitles and no breadcrumbs.
     assert.doesNotMatch(page, /class="eyebrow"|class="lead"|class="breadcrumbs"/);
     assert.match(page, /<dt>Kokoukset<\/dt><dd>1<\/dd>/);
-    assert.match(page, /<title>Tampere · äänestykset.fi<\/title>/);
+    assert.match(page, new RegExp(String.raw`<title>Tampere · ${NAME}<\/title>`));
     assert.match(page, /href="\/kokoukset\/m-8\/tampere-aluevaltuusto-2025-11-03\/"/);
     assert.doesNotMatch(page, /href="\/kokoukset\/m-7\//);
     // A council's share box at the end: cite, embed and its record; no CSV without votes.
@@ -439,7 +442,7 @@ describe('levels', () => {
 
   it('filters a level page and its drop-down to that level', () => {
     const page = renderHome('fi', data, { kind: 'level', level: 'county' });
-    assert.match(page, /<title>Hyvinvointialueet · äänestykset.fi<\/title>/);
+    assert.match(page, new RegExp(String.raw`<title>Hyvinvointialueet · ${NAME}<\/title>`));
     assert.match(page, /<option value="\/#hyvinvointialueet" selected data-placeholder>Kaikki hyvinvointialueet<\/option>/);
     assert.match(page, /<option value="\/alueet\/[\w-]+\/luvn\/" data-aliases="Västra Nylands välfärdsområde\|LUVN">Länsi-Uudenmaan hyvinvointialue<\/option>/);
     assert.doesNotMatch(page, /<option value="\/eduskunta\/"/);
@@ -694,7 +697,7 @@ describe('representative page', () => {
     // Cite, embed and download beside share; no ballots, no CSV.
     assert.match(page, /<h2 id="share-heading">Jaa edustaja<\/h2>/);
     assert.match(page, /data-open-tab="1"/);
-    assert.match(page, /äänestykset\.fi\. \(\d{4}\)\. <i>Aino Esimerkki<\/i> \[Tietokanta\]/);
+    assert.match(page, new RegExp(String.raw`${NAME}\. \(\d{4}\)\. <i>Aino Esimerkki<\/i> \[Tietokanta\]`));
     assert.match(page, /data-embed-url="https:\/\/xn--nestykset-u2aa.fi\/upota\/edustajat\/[\w-]+\/aino-esimerkki\/"/);
     assert.match(page, /value="card" data-height="\d+" checked> Kortti/);
     assert.match(page, /href="https:\/\/xn--nestykset-u2aa.fi\/api\/v1\/people\/aino-esimerkki.json"/);
