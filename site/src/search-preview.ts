@@ -2,7 +2,7 @@
  * A shared search's link preview: /haku/?q=sote is a static file, the same
  * for every query, so its og:title would say only "Haku · Vahti". The
  * Worker runs first for the search page's addresses (wrangler.jsonc
- * run_worker_first, SEARCH_PREVIEW_PATHS) and, when the address has a
+ * run_worker_first, src/worker-first.ts) and, when the address has a
  * query, names the search in the page's title, og:title, twitter:title and
  * og:url ("Hakutulokset: sote · Vahti"), as the share box does
  * (src/render/share.ts). The picture stays the site's.

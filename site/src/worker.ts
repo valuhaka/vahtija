@@ -57,7 +57,7 @@ async function loadShard(env: Env, origin: string, file: string): Promise<Record
   return shard;
 }
 
-/** The JSON API: a meeting or person (or the person's ballots as CSV) from its shard; the lists and big records are files. */
+/** The JSON API: a meeting or person (or the person's ballots as CSV) from its shard; the lists and big records are files, else a JSON 404. */
 async function handleApi(request: Request, env: Env, url: URL): Promise<Response | null> {
   if (!url.pathname.startsWith(API_PREFIX)) return null;
   const route = apiRouteOf(url.pathname);
@@ -87,7 +87,9 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
       );
     }
   }
-  return json(404, JSON.stringify({ error: 'not found', index: `${url.origin}${API_PREFIX}/index.json` }));
+  // Lists, and items too big for a shard, are files (the Worker runs first for them too, src/worker-first.ts).
+  const file = await env.ASSETS.fetch(request);
+  return file.status === 404 ? json(404, JSON.stringify({ error: 'not found', index: `${url.origin}${API_PREFIX}/index.json` })) : file;
 }
 
 /** A meeting's input with the seats of the body that met, from its organisation's file. */

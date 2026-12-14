@@ -15,7 +15,7 @@ import { RESERVED_SEGMENTS, pausedRedirectOf, redirectOf, searchEmbedPath, searc
 import { renderSearchPage } from '../src/render/search-page.ts';
 import { renderSearchEmbed } from '../src/render/search-embed.ts';
 import { SEARCH_PREVIEW_PATHS, searchPageLocale, withSearchTitle } from '../src/search-preview.ts';
-import { readFileSync } from 'node:fs';
+import { WORKER_FIRST_PATHS } from '../src/worker-first.ts';
 import { siteIndex } from '../src/site-index.ts';
 import type { Party, Person } from '../src/db/index.ts';
 import { getDictionary } from '../src/i18n/index.ts';
@@ -327,9 +327,8 @@ describe('search page', () => {
     assert.equal(withSearchTitle(page, 'fi', '  ', 'x'), page);
     assert.equal(searchPageLocale('/sv/haku/'), 'sv');
     assert.equal(searchPageLocale('/haku/x'), null);
-    // The Worker runs first for exactly these paths (wrangler.jsonc).
-    const wrangler = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
-    assert.equal(/"run_worker_first": (\[[^\]]*\])/.exec(wrangler)?.[1], JSON.stringify(SEARCH_PREVIEW_PATHS).replace(/,/g, ', '));
+    // The Worker runs first for the search page (wrangler.jsonc, src/worker-first.ts).
+    for (const p of SEARCH_PREVIEW_PATHS) assert.ok(WORKER_FIRST_PATHS.includes(p), p);
   });
 
   it('is not sent to Finnish in a language without data pages', () => {
