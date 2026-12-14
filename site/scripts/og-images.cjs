@@ -1,88 +1,53 @@
 /**
- * Makes the link preview image, static/og/levels.png: a transparent 1200×630 picture of
- * Vahti's mascot with two of the site's own figures, each taken from its
- * level page: Eduskunta's hall, and the municipalities coloured by their
- * largest party.
- * The figures carry no words, so one image serves every language. Commit it.
+ * Makes the link preview images, static/og/{fi,sv,en}.png: 1200×630, Vahti's
+ * mascot and the front page's question in that language, nothing else.
+ * Commit them.
  *
- *   just site og [origin]
+ *   just site og
  *
- * The origin defaults to the live site, [tool.vahti] site in pyproject.toml;
- * `just site preview` serves a local build at http://localhost:4321.
- *
- * Needs Playwright's Chromium, which the recipe installs
- * (`npx playwright install chromium`). PNG keeps the flat figures crisp, well under the
- * ~300 KB WhatsApp accepts.
+ * The question is the lander's title (`home.title` in src/i18n/), so the
+ * picture says what the page it is shared from says. Needs Playwright's
+ * Chromium, which the recipe installs (`npx playwright install chromium`).
+ * PNG keeps the flat drawing crisp, well under the ~300 KB WhatsApp accepts.
  */
 const { chromium } = require('playwright');
-const { readFileSync } = require('node:fs');
+const { readFileSync, mkdirSync } = require('node:fs');
 const { join } = require('node:path');
+const { pathToFileURL } = require('node:url');
 
-const ORIGIN =
-  process.argv[2] ??
-  /^site\s*=\s*"([^"]+)"/m.exec(readFileSync(join(__dirname, '..', '..', 'pyproject.toml'), 'utf8').split('[tool.vahti]')[1] ?? '')?.[1];
-if (!ORIGIN) throw new Error('No origin given and no [tool.vahti] site in pyproject.toml');
-// `just site og site::check` hands the next recipe's name in as the origin, since
-// the recipe's argument takes everything after it: run other recipes separately.
-if (!/^https?:\/\/[^/]/.test(ORIGIN)) {
-  console.error(`Not a site address: ${ORIGIN}\nGive one like http://localhost:4321, or nothing for the live site; run other recipes separately.`);
-  process.exit(2);
-}
-const OUT = join(__dirname, '..', 'static', 'og', 'levels.png');
-const STYLE = readFileSync(join(__dirname, '..', 'static', 'style.css'), 'utf8');
+const STATIC = join(__dirname, '..', 'static');
+const LOGO = readFileSync(join(STATIC, 'logo.svg'), 'utf8');
+const STYLE = readFileSync(join(STATIC, 'style.css'), 'utf8');
+// The dictionaries are TypeScript; their titles are plain one-line strings.
+const title = (locale) => {
+  const src = readFileSync(join(__dirname, '..', 'src', 'i18n', `${locale}.ts`), 'utf8');
+  const m = /\bhome:\s*\{[^]*?\btitle:\s*'([^']+)'/.exec(src);
+  if (!m) throw new Error(`No home title in src/i18n/${locale}.ts`);
+  return m[1];
+};
 
-/** Each level page and the figure on it, left to right. */
-const LEVELS = [
-  ['eduskunta', 'figure.seat-figure.hall'],
-  ['kunnat', 'figure.seat-figure.municipalities'],
-];
-
-const LOGO = readFileSync(join(__dirname, '..', 'static', 'logo.svg'), 'utf8');
-
-/**
- * The frame: Vahti's mascot and name, then the two figures, each tilted a
- * little: the hall in the middle, the municipalities on the right.
- */
-const frame = (figures) => `<!doctype html>
-<html lang="fi"><head><meta charset="utf-8"><style>${STYLE}</style><style>
-html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
-body { position: relative; background: transparent; }
-.brand { position: absolute; left: 70px; top: 150px; flex-direction: column; gap: 14px; }
-.brand svg { width: 200px; height: 200px; display: block; }
-.brand-name { font-size: 76px; color: #8a9297; }
-.card { position: absolute; }
-.card.hall { left: 330px; top: 170px; transform: rotate(-4deg); }
-.card .seat-figure { margin: 0 !important; padding: 0 !important; width: auto !important; max-width: none !important; }
-.card .seat:not(.board) { stroke: none !important; }
-.card svg { display: block; margin: 0 !important; max-width: none !important; }
-.card.hall svg { width: 470px !important; height: auto !important; }
-.card.municipalities { left: 845px; top: 35px; transform: rotate(-5deg); }
-.card.municipalities svg { width: auto !important; height: 540px !important; }
+const frame = (locale, text) => `<!doctype html>
+<html lang="${locale}"><head><meta charset="utf-8"><style>${STYLE}</style><style>
+html, body { margin: 0; width: 1200px; height: 630px; min-height: 0; overflow: hidden; }
+body { display: flex; flex-direction: row; align-items: center; gap: 56px; padding: 0 96px 0 80px; box-sizing: border-box; background: var(--page); }
+.face { flex: none; width: 360px; height: 360px; }
+.face svg { width: 100%; height: 100%; display: block; }
+.slogan { margin: 0; font-size: 84px; line-height: 1.08; font-weight: 600; letter-spacing: -0.01em; color: var(--text); text-wrap: balance; hyphens: manual; }
 </style></head>
-<body>
-<div class="brand">${LOGO}<span class="brand-name">äänestykset.fi</span></div>
-${figures.map((f, i) => `<div class="card ${['hall', 'municipalities'][i]}">${f}</div>`).join('\n')}
-</body></html>`;
+<body><div class="face">${LOGO}</div><p class="slogan">${text}</p></body></html>`;
 
 (async () => {
+  mkdirSync(join(STATIC, 'og'), { recursive: true });
   const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1200, height: 630 }, colorScheme: 'light' });
-  const page = await context.newPage();
-  const figures = [];
-  for (const [segment, selector] of LEVELS) {
-    await page.goto(`${ORIGIN}/${segment}/`, { waitUntil: 'networkidle' });
-    figures.push(await page.locator(selector).first().evaluate((f) => f.outerHTML));
+  const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, colorScheme: 'light' });
+  // Served from static/, so the stylesheet's fonts load.
+  await page.goto(pathToFileURL(join(STATIC, 'style.css')).href);
+  for (const locale of ['fi', 'sv', 'en']) {
+    await page.setContent(frame(locale, title(locale)), { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready);
+    const out = join(STATIC, 'og', `${locale}.png`);
+    await page.screenshot({ path: out });
+    console.log(`static/og/${locale}.png`);
   }
-  await page.setContent(frame(figures), { waitUntil: 'load' });
-  // Each figure cropped to what it draws, so the maps' empty corners take no room.
-  await page.evaluate(() => {
-    for (const svg of document.querySelectorAll('.card svg')) {
-      const b = svg.getBBox();
-      const pad = Math.max(b.width, b.height) * 0.01;
-      svg.setAttribute('viewBox', [b.x - pad, b.y - pad, b.width + 2 * pad, b.height + 2 * pad].join(' '));
-    }
-  });
-  await page.screenshot({ path: OUT, omitBackground: true });
   await browser.close();
-  console.log('static/og/levels.png');
 })();

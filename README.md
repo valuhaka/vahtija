@@ -7,7 +7,7 @@ linked to the source minutes, with pages per representative and per party,
 a search over every vote, and open data to download.
 
 <a href="https://havain.org/">
-  <img alt="äänestykset.fi: Eduskunta's seats by party, and the largest party of each municipality on a map" src="site/static/og/levels.png">
+  <img alt="A manatee in a deerstalker asks: How do your representatives vote?" src="site/static/og/en.png">
 </a>
 
 | Level | Bodies | Where the votes come from |

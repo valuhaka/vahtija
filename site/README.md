@@ -54,12 +54,11 @@ dist/
 Every page has Open Graph and Twitter card tags (`socialMeta` in
 `src/render/layout.ts`), with absolute URLs on the site's address (`[tool.vahti] site` in the
 repository's `pyproject.toml`, read by `src/origin.ts`), so links
-shared on WhatsApp, LinkedIn, X and the like show a preview. The image,
-`static/og/levels.png` (1200×630), is the site's mascot with two of the site's own
-figures, taken from the live level pages: Eduskunta's hall and the
-municipalities' map. They carry no words, so one image
-serves every language (WhatsApp skips images over about 300 KB). Make it
-again after the councils change with `just site og`, which installs
+shared on WhatsApp, LinkedIn, X and the like show a preview. The images,
+`static/og/{fi,sv,en}.png` (1200×630), are the site's mascot and the front
+page's question in each language, nothing else; each page links the one in
+its own language (WhatsApp skips images over about 300 KB). Make them
+again after the logo or the question changes with `just site og`, which installs
 Playwright's Chromium on first use.
 
 For search engines, kept plain: each page has its own title and meta

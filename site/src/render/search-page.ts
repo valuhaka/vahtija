@@ -20,7 +20,7 @@ import { getDictionary, localisedName, type Locale } from '../i18n/index.ts';
 import { LEVELS, levelOf } from '../levels.ts';
 import { FLAG_ICON } from './content-page.ts';
 import { html, raw, type SafeHtml } from './html.ts';
-import { MAGNIFIER_ICON, PREVIEW_IMAGE, SITE_ORIGIN, aboutPath, absolute, layout, searchEmbedPath, searchPath } from './layout.ts';
+import { MAGNIFIER_ICON, previewImage, aboutPath, absolute, layout, searchEmbedPath, searchPath } from './layout.ts';
 import { partyAbbreviation, partyName } from './person.ts';
 import { orderedParties, searchStrings, voteResults, type SearchData } from './search.ts';
 import { SEARCH_EMBED_HEIGHT } from './search-embed.ts';
@@ -113,7 +113,7 @@ ${shareBox(locale, {
   title: `${p.results} · ${t.site.name}`,
   heading: p.shareHeading,
   // The site's own copy of the picture, so the box shows it on any host.
-  preview: PREVIEW_IMAGE.slice(SITE_ORIGIN.length),
+  preview: previewImage(locale),
   live: { of: p.resultsOf, none: p.results, suffix: ` · ${t.site.name}` },
   citations: searchCitations(locale, absolute(path), new Date().toISOString().slice(0, 10)),
   citeFile: 'vahti-search',

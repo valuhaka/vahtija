@@ -9,7 +9,7 @@ export const fi = {
     name: 'äänestykset.fi',
     tagline: 'Miten päättäjät äänestävät eduskunnassa, hyvinvointialueilla ja kunnissa',
     /** Alt text of the link preview image (static/og/), a screenshot of the front page. */
-    previewAlt: 'Eduskunnan istuimet puolueittain ja kuntien suurimmat puolueet kartalla.',
+    previewAlt: 'Manaatti salapoliisin hatussa kysyy: Miten edustajasi äänestävät?',
   },
   seo: {
     website: 'äänestykset.fi kokoaa eduskunnan, hyvinvointialueiden ja kuntien pöytäkirjoista äänestykset ja sen, kuka äänesti mitä.',
