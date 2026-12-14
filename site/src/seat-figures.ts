@@ -79,6 +79,8 @@ export interface FigureSeat {
   name: string;
   /** The person's page, when there is one. */
   slug: string | null;
+  /** The person's uuid, with slug, for their page's address. */
+  uuid?: string | null;
   party: Party | null;
   /** Eduskunta's seat number (0 is the Speaker's chair); null in a council. */
   seat: number | null;
@@ -161,6 +163,7 @@ export function parliamentSeats(seating: SeatingFile, people: readonly Person[],
     return {
       name: person?.display_name ?? s.name,
       slug: person?.slug ?? null,
+      uuid: person?.uuid ?? null,
       party: partyGroup(book.find(s.party) ?? person?.party ?? null),
       seat: s.seat,
       board: s.minister,
@@ -235,6 +238,7 @@ function currentSeats(
       const entry: FigureSeat = {
         name: person.display_name,
         slug: person.slug,
+        uuid: person.uuid,
         party: party ? (book.bySlug.get(party.slug) ?? party) : null,
         seat: null,
       };

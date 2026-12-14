@@ -70,7 +70,7 @@ import {
   HSTS,
   RESERVED_SEGMENTS,
   SITE_ORIGIN,
-  personRedirects,
+  placeRedirects,
   redirectRules,
   redirectsFile,
   aboutFile,
@@ -423,8 +423,14 @@ export async function build(): Promise<void> {
       ballots: resolved.get(meeting.id) ?? [],
       region: regionBySlug.get(meeting.organisation_slug),
     };
-    if (meetingRows(input) > STATIC_ROWS) staticMeetings.push({ ...input, seats: meetingSeats(meeting, orgSeats.get(meeting.organisation_slug)) });
-    else shards.addMeeting(input);
+    // Other names of the page, redirected to its address (src/pages.ts): its old id and its slug.
+    const target = meetingPath('fi', meeting).split('/').slice(-3, -1).join('/');
+    shards.addAlias('meeting', String(meeting.id), target);
+    shards.addAlias('meeting', target.split('/')[1]!, target);
+    if (meetingRows(input) > STATIC_ROWS) {
+      staticMeetings.push({ ...input, seats: meetingSeats(meeting, orgSeats.get(meeting.organisation_slug)) });
+      shards.addAlias('meeting', meeting.uuid, target);
+    } else shards.addMeeting(input);
   }
   // Portraits (src/portraits.ts): only the people with one get a frame, and only their files are copied.
   const portraits = loadPortraits(process.env.VAHTI_PORTRAITS_DIR ?? join(SITE, '..', 'data', 'portraits'));
@@ -445,8 +451,23 @@ export async function build(): Promise<void> {
       portrait: found && publicPortrait(found),
       logo: party && partyLogo(party.slug),
     };
-    if (personRows(input) > STATIC_ROWS) staticPeople.push(input);
-    else shards.addPerson(input);
+    // Other names of the page: its slug, and those of people merged into it (pipeline/people.py merge_people).
+    const target = `${person.uuid}/${person.slug}`;
+    shards.addAlias('person', person.slug, target);
+    for (const id of person.identifiers) if (id.scheme === 'slug') shards.addAlias('person', id.value, target);
+    if (personRows(input) > STATIC_ROWS) {
+      staticPeople.push(input);
+      shards.addAlias('person', person.uuid, target);
+    } else shards.addPerson(input);
+  }
+  // Parties and places are files; their uuid alone and their slug lead to them.
+  for (const party of parties) {
+    const target = partyPath('fi', party.party.slug).split('/').slice(-3, -1).join('/');
+    for (const key of target.split('/')) shards.addAlias('party', key, target);
+  }
+  for (const region of data.regions.filter(regionHasOwnPage)) {
+    const target = regionPath('fi', region.slug).split('/').slice(-3, -1).join('/');
+    for (const key of target.split('/')) shards.addAlias('place', key, target);
   }
   // Vote pages, /aanestykset/<uuid>/: every vote with a stored uuid, rendered by the Worker.
   const meetingById = new Map(data.meetings.map((m) => [m.id, m]));
@@ -468,7 +489,7 @@ export async function build(): Promise<void> {
     const meeting = meetingById.get(vote.meeting_id);
     if (!vote.uuid || !meeting) continue;
     const siblings = (votesByItem.get(vote.agenda_item_id) ?? [])
-      .map(({ id, uuid, seq, question, meeting_id }) => ({ id, uuid, seq, question, meeting_id }))
+      .map(({ id, uuid, seq, question, item_title, meeting_id }) => ({ id, uuid, seq, question, item_title, meeting_id }))
       .sort((a, b) => a.seq - b.seq);
     shards.addVote({
       vote,
@@ -586,8 +607,8 @@ export async function build(): Promise<void> {
     await write(personFile(locale, null), renderPeople(locale, data.people, ballotsOf));
     pages += 1;
     for (const input of staticPeople) {
-      const path = personPath(locale, input.person.slug);
-      await write(personFile(locale, input.person.slug), renderPerson(locale, input));
+      const path = personPath(locale, input.person);
+      await write(personFile(locale, input.person), renderPerson(locale, input));
       // The small ones' embeds are rendered on request with their pages (src/worker.ts).
       await write(embedFileOf(path), renderPersonEmbed(locale, input));
       pages += 1;
@@ -601,7 +622,7 @@ export async function build(): Promise<void> {
       pages += 1;
     }
     for (const input of staticMeetings) {
-      await write(meetingFile(locale, input.meeting.id), renderMeeting(locale, input));
+      await write(meetingFile(locale, input.meeting), renderMeeting(locale, input));
       pages += 1;
     }
   }
@@ -621,17 +642,17 @@ export async function build(): Promise<void> {
     ...LEVELS.filter((l) => !LANDING_LEVELS.includes(l)).map((level): PagePath => (l) => levelPath(l, level)),
     ...data.regions.filter(regionHasOwnPage).map((r): PagePath => (l) => regionPath(l, r.slug)),
     peoplePath,
-    ...data.people.filter(hasFullName).map((p): PagePath => (l) => personPath(l, p.slug)),
+    ...data.people.filter(hasFullName).map((p): PagePath => (l) => personPath(l, p)),
     partiesPath,
     ...parties.map((p): PagePath => (l) => partyPath(l, p.party.slug)),
-    ...data.meetings.map((m): PagePath => (l) => meetingPath(l, m.id)),
+    ...data.meetings.map((m): PagePath => (l) => meetingPath(l, m)),
   ];
   for (const [file, xml] of sitemapFiles(sitemapPages, new Date().toISOString().slice(0, 10))) await write(file, xml);
   await write('robots.txt', robotsTxt());
 
-  // The old addresses (/meetings/12/, /party/, /parliament/, /wellbeing-counties/, ...) redirect to the new ones.
-  // People merged into others: their old pages go to the one that stays.
-  await write('_redirects', redirectsFile([...redirectRules(), ...personRedirects(data.people)]));
+  // The old addresses (/meetings/12/, /party/, /parliament/, /wellbeing-counties/, ...) redirect to the new ones,
+  // and the places' old ones (/tampere/) to their pages. Other names of a page are the Worker's (src/pages.ts aliases).
+  await write('_redirects', redirectsFile([...redirectRules(), ...placeRedirects(data.regions.filter(regionHasOwnPage).map((r) => r.slug))]));
 
   // HSTS: once a browser has had a page over https, it asks for https on the site's
   // domain itself and never tries plain http again. Browsers ignore it on http, so the

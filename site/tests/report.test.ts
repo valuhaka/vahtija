@@ -17,6 +17,11 @@ describe('reportSubjectOf', () => {
     assert.equal(reportSubjectOf('/kokoukset/12/')?.kind, 'meeting');
     assert.equal(reportSubjectOf('/sv/edustajat/petteri-orpo/')?.item, 'petteri-orpo');
     assert.equal(reportSubjectOf('/en/puolueet/kok/')?.kind, 'party');
+    assert.deepEqual(reportSubjectOf(`/aanestykset/${UUID}/talousarvio/`)?.item, UUID);
+    assert.deepEqual(reportSubjectOf(`/kokoukset/${UUID}/pirha-2025-01-01/#v3`)?.item, '3');
+    assert.deepEqual(reportSubjectOf(`/edustajat/${UUID}/petteri-orpo/`)?.item, 'petteri-orpo');
+    assert.deepEqual(reportSubjectOf(`/alueet/${UUID}/pirha/`), { kind: 'region', item: 'pirha', page: `/alueet/${UUID}/pirha/` });
+    assert.equal(reportSubjectOf('/puolueet/kok/x/'), null);
   });
 
   it('refuses anything else', () => {
@@ -100,9 +105,9 @@ describe('storeReport', () => {
 describe('the flag', () => {
   it('is in the top right corner of person, party and vote pages, not elsewhere', () => {
     const page = (pathFor: (l: 'fi' | 'sv' | 'en') => string) => layout({ locale: 'fi', title: 't', body: html`<p>x</p>`, pathFor });
-    assert.match(page((l) => personPath(l, 'petteri-orpo')), /<div class="crumb-bar">.*class="report-flag"/s);
-    assert.match(page((l) => partyPath(l, 'kok')), new RegExp(`href="${reportHref('fi', '/puolueet/kok/').replace(/[?]/g, '\\?')}"`));
-    assert.match(page((l) => votePath(l, UUID)), /<div class="crumb-bar">.*class="report-flag"/s);
+    assert.match(page((l) => personPath(l, { uuid: UUID, slug: 'petteri-orpo' })), /<div class="crumb-bar">.*class="report-flag"/s);
+    assert.match(page((l) => partyPath(l, 'kok')), new RegExp(`href="${reportHref('fi', partyPath('fi', 'kok')).replace(/[?]/g, '\\?')}"`));
+    assert.match(page((l) => votePath(l, { uuid: UUID, question: 'q' })), /<div class="crumb-bar">.*class="report-flag"/s);
     assert.doesNotMatch(page(() => '/'), /<div class="crumb-bar">.*class="report-flag"/s);
   });
 });
@@ -123,11 +128,11 @@ describe('the form', () => {
 
   it('is filled in from the address, in each language, without JavaScript', async () => {
     for (const locale of LOCALES) {
-      const res = await handle(new Request(`https://example.org${reportHref(locale, '/kokoukset/12/#v34')}`), { ASSETS: assets });
+      const res = await handle(new Request(`https://example.org${reportHref(locale, `/kokoukset/${UUID}/pirha-2025-01-01/#v34`)}`), { ASSETS: assets });
       assert.equal(res.status, 200, locale);
       const body = await res.text();
       assert.match(body, /<form class="report-form" method="post"/);
-      assert.match(body, /name="sivu" value="\/kokoukset\/12\/#v34"/);
+      assert.match(body, /name="sivu" value="\/kokoukset\/[\w-]+\/[\w-]+\/#v34"/);
       assert.match(body, /noindex/);
       assert.equal(res.headers.get('cache-control'), 'no-store');
     }

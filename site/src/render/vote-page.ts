@@ -45,7 +45,7 @@ export interface VoteData {
   ballots: readonly PartyBallot[];
   meeting: MeetingSummary;
   /** The other votes on the same agenda item, with this one, in order. */
-  siblings: readonly Pick<VoteSummary, 'id' | 'uuid' | 'seq' | 'question' | 'meeting_id'>[];
+  siblings: readonly Pick<VoteSummary, 'id' | 'uuid' | 'seq' | 'question' | 'item_title' | 'meeting_id'>[];
   region?: Region;
 }
 
@@ -168,7 +168,7 @@ function squares(list: readonly PartyBallot[], locale: Locale): SafeHtml | false
         (b) => {
           const square = html`<i${breaksRanks(b) ? html` class="rebel"` : ''} style="background:${partyColour(b.party_row)}" title="${b.name}${b.party_row || b.party ? ` (${shortParty(b, locale)})` : ''}"></i>`;
           // A link for the pointer only: the ballot table under the figure names everyone with the same links.
-          return b.person_slug ? html`<a href="${personPath(locale, b.person_slug)}" tabindex="-1">${square}</a>` : square;
+          return b.person_slug ? html`<a href="${personPath(locale, { uuid: b.person_uuid!, slug: b.person_slug })}" tabindex="-1">${square}</a>` : square;
         },
       )}</span>`,
   )}</div>`;
@@ -218,13 +218,14 @@ export function renderVotePage(locale: Locale, data: VoteData): string {
   const dict = getDictionary(locale);
   const t = dict.votePage;
   const { vote, ballots, meeting } = data;
+  const voteKey = { ...vote, uuid: vote.uuid! };
   const sides = sidesOf(vote);
   const seen = new Set<string>();
   const title = voteTitle(vote);
   const body = localisedName({ name_fi: meeting.body_fi, name_sv: meeting.body_sv }, locale);
   const org = localisedName({ name_fi: meeting.organisation_fi, name_sv: meeting.organisation_sv }, locale);
   const date = formatDate(meeting.held_on, locale);
-  const url = `${SITE_ORIGIN}${votePath(locale, vote.uuid!)}`;
+  const url = `${SITE_ORIGIN}${votePath(locale, voteKey)}`;
 
   const yes = vote.counts.yes;
   const no = vote.counts.no;
@@ -249,7 +250,7 @@ ${squares(ballots.filter((b) => b.choice === c), locale)}
         html`${i > 0 && ' · '}${
           s.id === vote.id
             ? html`<strong aria-current="page">${dict.meeting.vote} ${s.seq}</strong>`
-            : html`<a href="${s.uuid ? votePath(locale, s.uuid) : `${meetingPath(locale, s.meeting_id)}#v${s.id}`}" title="${s.question}">${dict.meeting.vote} ${s.seq}</a>`
+            : html`<a href="${s.uuid ? votePath(locale, { ...s, uuid: s.uuid }) : `${meetingPath(locale, meeting)}#v${s.id}`}" title="${s.question}">${dict.meeting.vote} ${s.seq}</a>`
         }`,
     )}</p>`;
 
@@ -259,14 +260,14 @@ ${squares(ballots.filter((b) => b.choice === c), locale)}
     ...(data.region && level !== 'parliament'
       ? [{ href: regionPath(locale, data.region.slug), label: localisedName(data.region, locale) }]
       : []),
-    { href: meetingPath(locale, meeting.id), label: `${body} ${date}` },
+    { href: meetingPath(locale, meeting), label: `${body} ${date}` },
     { href: '', label: `${dict.meeting.vote} ${vote.seq}` },
   ];
 
   const context = html`${
     org !== body && level !== 'parliament' &&
     html`${data.region ? html`<a href="${regionPath(locale, data.region.slug)}">${org}</a>` : org} · `
-  }<a href="${meetingPath(locale, meeting.id)}">${body} · <time datetime="${meeting.held_on.slice(0, 10)}">${date}</time></a>${
+  }<a href="${meetingPath(locale, meeting)}">${body} · <time datetime="${meeting.held_on.slice(0, 10)}">${date}</time></a>${
     vote.section_no && html` · § ${vote.section_no}`
   }`;
   const page = html`<article class="vote-page">
@@ -298,7 +299,7 @@ ${siblings}
 
   return contentPage({
     links: [
-      { href: `${meetingPath(locale, meeting.id)}#v${vote.id}`, label: t.meetingLink, icon: MEETING_ICON },
+      { href: `${meetingPath(locale, meeting)}#v${vote.id}`, label: t.meetingLink, icon: MEETING_ICON },
       { href: vote.source_url, label: vote.extracted_by === 'source' ? t.sourceVote : t.sourceMinutes, icon: SOURCE_ICON, external: true },
     ],
     share: {
@@ -306,7 +307,7 @@ ${siblings}
     title: `${title}, ${dict.share.vote} ${vote.seq}`,
     heading: dict.share.heading,
     cite: { org, body, date: meeting.held_on.slice(0, 10), title, seq: vote.seq, uuid: vote.uuid!, url },
-    embed: { url: `${SITE_ORIGIN}${voteEmbedPath(locale, vote.uuid!)}`, views: voteEmbedViews(locale) },
+    embed: { url: `${SITE_ORIGIN}${voteEmbedPath(locale, voteKey)}`, views: voteEmbedViews(locale) },
     downloads: [
       ...(ballots.length > 0
         ? [{ label: dict.share.ballots, links: [{ label: 'CSV', href: csvHref(ballots, locale), download: `vahti-${vote.uuid}.csv` }] }]
@@ -323,7 +324,7 @@ ${siblings}
     breadcrumbs,
     context,
     section: level ?? undefined,
-    pathFor: (l) => votePath(l, vote.uuid!),
+    pathFor: (l) => votePath(l, voteKey),
   });
 }
 
@@ -338,9 +339,10 @@ export function renderVoteEmbed(locale: Locale, data: VoteData, view: string | n
   const t = dict.votePage;
   const shown: EmbedView = EMBED_VIEWS.includes(view as EmbedView) ? (view as EmbedView) : 'parties';
   const { vote, ballots, meeting } = data;
+  const voteKey = { ...vote, uuid: vote.uuid! };
   const sides = sidesOf(vote);
   const seen = new Set<string>();
-  const page = `${SITE_ORIGIN}${votePath(locale, vote.uuid!)}`;
+  const page = `${SITE_ORIGIN}${votePath(locale, voteKey)}`;
   const body = localisedName({ name_fi: meeting.body_fi, name_sv: meeting.body_sv }, locale);
   const org = localisedName({ name_fi: meeting.organisation_fi, name_sv: meeting.organisation_sv }, locale);
   const date = formatDate(meeting.held_on, locale);

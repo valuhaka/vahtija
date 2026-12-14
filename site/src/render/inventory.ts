@@ -19,6 +19,7 @@ import {
 } from '../inventory.ts';
 import { formatNumber, getDictionary, type Locale } from '../i18n/index.ts';
 import { html, type SafeHtml } from './html.ts';
+import { figureCard } from './figure-card.ts';
 import { schemaFigure, type SchemaFile, type TableFacts } from './schema-figure.ts';
 
 type Words = ReturnType<typeof getDictionary>['about']['inventory'];
@@ -230,21 +231,21 @@ export function inventorySection(inv: Inventory, dumps: Manifest | null | undefi
 <h4 id="coverage-structure">${words.structureHeading}</h4>
 <p>${words.structureIntro}</p>
 </div>
-${schema && html`<figure class="inv-figure" data-figure-card data-close="${getDictionary(locale).votes.close}">${schemaFigure(schema, tableFacts(inv, words), locale, words.structureHeading)}</figure>`}
+${schema && figureCard(schemaFigure(schema, tableFacts(inv, words), locale, words.structureHeading), locale, { label: words.structureHeading, kind: 'drawing' })}
 <div class="prose">
 <h4 id="coverage-amounts">${words.amountsHeading}</h4>
 <p>${words.amountsIntro}</p>
 </div>
-${amountsTable(inv, locale, words)}
+${figureCard(amountsTable(inv, locale, words), locale, { label: words.amountsHeading, kind: 'table' })}
 ${
   measures.length > 0 &&
   html`<div class="prose">
 <h4 id="coverage-years">${words.yearsHeading}</h4>
 <p>${words.yearsIntro}</p>
 </div>
-<div class="inv-years-grid">
+${figureCard(html`<div class="inv-years-grid">
 ${measures.map((m) => yearChart(inv, m, locale, words))}
-</div>
+</div>`, locale, { label: words.yearsHeading, kind: 'table' })}
 `
 }<div class="prose">
 <h4 id="coverage-sizes">${words.sizesHeading}</h4>

@@ -199,10 +199,11 @@ a:hover {
 }
 
 /*
- * Header: the manatee and the name on the left; "About", the language menu and
- * the day / night toggle on the right, the same on every screen. The front
- * page cards and the breadcrumbs lead to the levels, representatives and
- * parties.
+ * Header: the manatee and the name on the left; "About", the search, the
+ * language menu and the day / night toggle on the right. On a phone the name
+ * is in the middle, the search on the right, and the rest in a menu behind
+ * three lines on the left (src/client/menu.ts). The front page cards and the
+ * breadcrumbs lead to the levels, representatives and parties.
  */
 
 .site-header {
@@ -238,11 +239,76 @@ a:hover {
 }
 
 .brand-name {
-  font-family: 'Times New Roman', Times, 'Liberation Serif', serif;
-  font-size: 28px;
-  font-weight: 400;
+  font-size: 24px;
+  font-weight: 600;
   line-height: 1;
-  letter-spacing: 0.01em;
+}
+
+/* On a wide screen the menu's contents sit in the header's row: About, the search, the globe, the theme. */
+.site-menu {
+  display: contents;
+}
+
+.site-header .site-search-open {
+  order: 1;
+  /* 8px to the globe, as between the icons. */
+  margin-right: -6px;
+}
+
+.site-header .header-tools {
+  order: 2;
+}
+
+.site-header .menu-toggle,
+.menu-toggle .icon-close,
+.menu-toggle[aria-expanded='true'] .icon-menu {
+  display: none;
+}
+
+.menu-toggle[aria-expanded='true'] .icon-close {
+  display: block;
+}
+
+@media (max-width: 600px) {
+  .site-header.has-menu .container {
+    display: grid;
+    grid-template-columns: 32px 1fr 32px;
+  }
+
+  .site-header.has-menu .menu-toggle {
+    display: inline-flex;
+  }
+
+  .site-header.has-menu .brand {
+    justify-self: center;
+  }
+
+  .site-header.has-menu .site-search-open {
+    margin-right: 0;
+  }
+
+  .site-header.has-menu .site-menu {
+    display: none;
+  }
+
+  .site-header.has-menu.menu-open .site-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px var(--gutter);
+    border-bottom: 1px solid var(--rule);
+    background: var(--page);
+    box-shadow: 0 12px 24px -16px rgb(0 0 0 / 0.35);
+  }
+
+  .site-header.has-menu .main-nav > ul:first-child {
+    margin-left: 0;
+  }
 }
 
 .main-nav {
@@ -606,13 +672,28 @@ select,
  * Contents box top left, like Wikipedia's or gwern.net's: on a wide screen a
  * column beside the text that stays in view; on a narrow one above the text.
  */
+/* The text in one column at the middle of the page, the contents box in the margin to its left. */
 main > .about-layout {
-  max-width: calc(var(--container) + 240px + 2 * var(--gutter));
+  --about-column: 720px;
+  max-width: none;
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-columns: minmax(200px, 1fr) minmax(0, var(--about-column)) minmax(0, 1fr);
   gap: 40px;
   align-items: start;
   margin-top: 48px;
+}
+
+.about-layout > .toc {
+  justify-self: end;
+  width: 200px;
+}
+
+/* Every table and figure at the column's width; the wide ones open whole in a card. */
+.about-body .scroll,
+.about-body .coverage,
+.about-body .inv-sizes-block,
+.about-body .data-files {
+  max-width: 100%;
 }
 
 .toc {
@@ -697,6 +778,11 @@ main > .about-layout {
 @media (max-width: 900px) {
   main > .about-layout {
     display: block;
+    max-width: calc(var(--about-column) + 2 * var(--gutter));
+  }
+
+  .about-layout > .toc {
+    width: auto;
   }
 
   .toc {
@@ -817,13 +903,69 @@ main > .about-layout {
 .inv-figure.figure-zoom {
   max-width: min(60%, 520px);
   margin: 16px auto 8px;
+}
+
+.figure-zoom {
+  position: relative;
   border-radius: 8px;
   cursor: zoom-in;
 }
 
-.inv-figure.figure-zoom:focus-visible {
+.figure-zoom:focus-visible {
   outline: 2px solid var(--link);
   outline-offset: 4px;
+}
+
+/* The expand mark in the corner of a figure or table that opens in a card. */
+.figure-zoom-mark {
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: var(--page);
+  color: var(--muted);
+  opacity: 0.85;
+  transition: color 120ms, border-color 120ms, opacity 120ms;
+}
+
+.figure-zoom:hover .figure-zoom-mark,
+.figure-zoom:focus-visible .figure-zoom-mark {
+  color: var(--link);
+  border-color: var(--link);
+  opacity: 1;
+}
+
+/* A table or set of small charts in the page: its top-left, fading out below (and to the right when wider). */
+.card-figure {
+  margin: 16px 0 8px;
+}
+
+.card-figure.figure-zoom .figure-zoom-view {
+  max-height: 260px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+
+.card-figure.figure-zoom.wide .figure-zoom-view {
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent), linear-gradient(to right, #000 80%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, #000 55%, transparent), linear-gradient(to right, #000 80%, transparent);
+  mask-composite: intersect;
+}
+
+.card-figure.figure-zoom .figure-zoom-view {
+  pointer-events: none;
+}
+
+.card-figure.figure-zoom .scroll {
+  overflow: hidden;
 }
 
 .inv-figure.figure-zoom .schema-scroll {
@@ -836,9 +978,29 @@ main > .about-layout {
   pointer-events: none;
 }
 
-.figure-card[open] {
+.table-card.figure-card[open] {
   display: block;
   position: relative;
+}
+
+.table-card.figure-card {
+  width: fit-content;
+  max-width: min(1100px, calc(100vw - 32px));
+  height: fit-content;
+  max-height: calc(100dvh - 48px);
+}
+
+.table-card-body.figure-card-body {
+  max-height: calc(100dvh - 48px);
+}
+
+.figure-card-body > .scroll,
+.figure-card-body > .inv-years-grid {
+  padding-right: 32px;
+}
+
+.figure-card-body > .inv-years-grid {
+  width: min(760px, calc(100vw - 112px));
 }
 
 .figure-card-close {
@@ -850,7 +1012,6 @@ main > .about-layout {
 }
 
 .figure-card-body {
-  height: 100%;
   padding: 24px;
 }
 
@@ -1973,6 +2134,24 @@ main > .hero {
   flex: none;
   width: 18px;
   height: 18px;
+}
+
+/* A party's abbreviation as its coloured tile, its website to the right (src/render/party.ts). */
+.party-ident {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.party-ident .homepage {
+  margin: 0;
+}
+.party-ident .party-chip {
+  min-width: 40px;
+  padding: 0 7px;
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 24px;
 }
 
 .hero-figures {
@@ -5071,4 +5250,34 @@ main > .person-hero {
   main:not(:has(> .home-head, > .search-page-top)) :is(.scroll, .peek):not(:first-child) {
     margin-top: 16px;
   }
+}
+
+/* The 404 page's buttons: home and a search for the address. */
+.not-found-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.not-found-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 50%;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.not-found-button:hover,
+.not-found-button:focus-visible {
+  background: var(--text);
+  color: var(--page);
+}
+
+.not-found-button svg {
+  width: 24px;
+  height: 24px;
 }

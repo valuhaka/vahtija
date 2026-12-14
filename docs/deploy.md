@@ -1,4 +1,4 @@
-# Deploying Vahti: Supabase and Cloudflare
+# Deploying äänestykset.fi: Supabase and Cloudflare
 
 How the public site is hosted, and the steps only you can do (accounts,
 keys, DNS). Everything else is in the repository.

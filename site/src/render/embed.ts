@@ -23,7 +23,7 @@ import { cohesion, seatCount, type PartyData } from '../parties.ts';
 import { partyColour } from '../party-colours.ts';
 import type { FigureSeat } from '../seat-figures.ts';
 import { html, raw, type SafeHtml } from './html.ts';
-import { SITE_ORIGIN, THEME_BOOT, meetingPath, partyPath, personPath, regionPath, voteHref } from './layout.ts';
+import { SITE_ORIGIN, THEME_BOOT, meetingOf, meetingPath, partyPath, personPath, regionPath, voteHref } from './layout.ts';
 import { EMBED_KINDS, embedView, type EmbedKind } from './page-share.ts';
 import { personCharts } from './person-charts.ts';
 import {
@@ -106,7 +106,7 @@ function latestHeading(locale: Locale): SafeHtml {
 /** A representative: portrait, name, party and seats; the two rings; in the votes view their latest votes too. */
 export function renderPersonEmbed(locale: Locale, data: PersonData, shown: string | null = null): string {
   const { person, ballots } = data;
-  const page = personPath(locale, person.slug);
+  const page = personPath(locale, person);
   const party = personParty(person);
   const head = html`<div class="embed-head">
 ${data.portrait && html`<img class="embed-portrait" src="${data.portrait.src}" width="48" height="${Math.round((48 * data.portrait.height) / data.portrait.width)}" alt="">`}
@@ -123,7 +123,7 @@ ${data.logo && html`<img class="embed-logo" src="${data.logo}" alt="">`}
     html`${latestHeading(locale)}
 <ol class="embed-votes">
 ${latest.map(
-  (b: PersonBallot) => html`<li><span class="embed-date">${formatDate(b.held_on, locale)}</span><a href="${SITE_ORIGIN}${meetingPath(locale, b.meeting_id)}#v${b.vote_id}">${b.section_no ? `§ ${b.section_no} ` : ''}${b.question}</a><b class="choice-${b.choice}">${choiceLabel(b.choice, locale)}</b></li>
+  (b: PersonBallot) => html`<li><span class="embed-date">${formatDate(b.held_on, locale)}</span><a href="${SITE_ORIGIN}${meetingPath(locale, meetingOf(b))}#v${b.vote_id}">${b.section_no ? `§ ${b.section_no} ` : ''}${b.question}</a><b class="choice-${b.choice}">${choiceLabel(b.choice, locale)}</b></li>
 `,
 )}</ol>`;
   return embedDoc(

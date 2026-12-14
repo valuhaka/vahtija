@@ -5,6 +5,7 @@
 import { inflateSync } from 'node:zlib';
 import { majorityOf } from './majority.ts';
 import { voteUuid } from './vote-uuid.ts';
+import { meetingUuid } from '../ids.ts';
 import type { SqlClient } from './client.ts';
 import type {
   AgendaItem,
@@ -88,7 +89,7 @@ const meetingColumns = (genitive: string) => `m.id,
             m.source_url,
             m.listed_status`;
 
-type MeetingRow = Omit<MeetingSummary, 'items' | 'vote_candidates' | 'votes' | 'missing_files'> & {
+type MeetingRow = Omit<MeetingSummary, 'uuid' | 'items' | 'vote_candidates' | 'votes' | 'missing_files'> & {
   items: number | string | null;
   vote_candidates: number | string | null;
   votes: number | string | null;
@@ -100,6 +101,7 @@ function toMeeting(row: MeetingRow): MeetingSummary {
   const missing = Number(missing_files ?? 0);
   return {
     ...rest,
+    uuid: meetingUuid(row.source_url),
     items: Number(row.items ?? 0),
     vote_candidates: Number(row.vote_candidates ?? 0),
     votes: Number(row.votes ?? 0),
@@ -280,7 +282,7 @@ function groupBy<R, K, V>(rows: readonly R[], key: (r: R) => K, value: (r: R) =>
 
 const CHOICES: readonly Choice[] = ['yes', 'no', 'blank', 'absent'];
 
-type VoteRow = Omit<VoteSummary, 'tally' | 'counts' | 'outcome' | 'problems' | 'ballots'> & {
+type VoteRow = Omit<VoteSummary, 'meeting_uuid' | 'tally' | 'counts' | 'outcome' | 'problems' | 'ballots'> & {
   problems: string | null;
   ballots: number;
   tally_yes: number;
@@ -296,7 +298,7 @@ export function outcomeOf(counts: Record<Choice, number | null>): VoteSummary['o
   return yes > no ? 'yes' : no > yes ? 'no' : 'tie';
 }
 
-function toVote(row: VoteRow): VoteSummary {
+function toVote(row: VoteRow): Omit<VoteSummary, 'meeting_uuid'> {
   const { tally_yes, tally_no, tally_blank, tally_absent, problems, ...rest } = row;
   const tally: Record<Choice, number> = {
     yes: Number(tally_yes),
@@ -396,9 +398,10 @@ export async function listVotes(db: SqlClient): Promise<VoteSummary[]> {
   );
   const collator = new Intl.Collator('fi', { numeric: true });
   return rows
-    .map(({ external_id, meeting_url, ...row }) =>
-      toVote(row.uuid ? row : { ...row, uuid: voteUuid(external_id, meeting_url, row.section_no, Number(row.seq)) }),
-    )
+    .map(({ external_id, meeting_url, ...row }) => ({
+      ...toVote(row.uuid ? row : { ...row, uuid: voteUuid(external_id, meeting_url, row.section_no, Number(row.seq)) }),
+      meeting_uuid: meetingUuid(meeting_url),
+    }))
     .sort(
     (a, b) =>
       b.held_on.localeCompare(a.held_on) ||
@@ -421,8 +424,8 @@ async function queryBallots(db: SqlClient, meetingId: number | null): Promise<(V
     `SELECT ai.meeting_id, x.vote_id, x.name, x.party, x.choice,
             ${
               linked
-                ? "x.person_id, p.slug AS person_slug, p.family_name || ' ' || COALESCE(p.calling_name, p.given_names, '') AS sort_name"
-                : 'NULL AS person_id, NULL AS person_slug, NULL AS sort_name'
+                ? "x.person_id, p.slug AS person_slug, p.uuid AS person_uuid, p.family_name || ' ' || COALESCE(p.calling_name, p.given_names, '') AS sort_name"
+                : 'NULL AS person_id, NULL AS person_slug, NULL AS person_uuid, NULL AS sort_name'
             }
        FROM ballot x
        JOIN vote v ON v.id = x.vote_id

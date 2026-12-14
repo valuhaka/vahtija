@@ -25,6 +25,8 @@ export interface VoteSummary {
   /** The vote's public id and address (/aanestykset/<uuid>/); null in a database from before votes had one. */
   uuid: string | null;
   meeting_id: number;
+  /** The meeting's public id (src/ids.ts meetingUuid), for its address. */
+  meeting_uuid: string;
   agenda_item_id: number;
   held_on: string;
   /** organisation.slug: which region the row belongs to. */
@@ -77,6 +79,8 @@ export interface VoteBallot {
   /** The person the ballot is linked to (pipeline/people.py), and their page's slug. */
   person_id: number | null;
   person_slug: string | null;
+  /** The linked person's uuid, for their page's address; absent or null when unlinked. */
+  person_uuid?: string | null;
   /** The linked person's 'Family Given' name, for sorting; absent or null when unlinked. */
   sort_name?: string | null;
 }
@@ -84,6 +88,8 @@ export interface VoteBallot {
 /** A meeting with its step 2 counts, for the meeting list. */
 export interface MeetingSummary {
   id: number;
+  /** Public id, uuid5 of the meeting's source_url (src/ids.ts), for its address. */
+  uuid: string;
   held_on: string;
   /** organisation.slug: which region the row belongs to. */
   organisation_slug: string;
@@ -253,6 +259,7 @@ export interface Person {
 export interface PersonBallot {
   vote_id: number;
   meeting_id: number;
+  meeting_uuid: string;
   held_on: string;
   organisation_slug: string;
   body_fi: string;

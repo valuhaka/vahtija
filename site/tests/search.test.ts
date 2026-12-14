@@ -11,7 +11,7 @@ const party: Party = {
   abbreviation_fi: 'KESK',
   abbreviation_sv: 'C',
 };
-import { RESERVED_SEGMENTS, pausedRedirectOf, redirectOf, searchEmbedPath, searchPath } from '../src/render/layout.ts';
+import { RESERVED_SEGMENTS, pausedRedirectOf, redirectOf, regionPath, searchEmbedPath, searchPath } from '../src/render/layout.ts';
 import { renderSearchPage } from '../src/render/search-page.ts';
 import { renderSearchEmbed } from '../src/render/search-embed.ts';
 import { SEARCH_PREVIEW_PATHS, searchPageLocale, withSearchTitle } from '../src/search-preview.ts';
@@ -27,6 +27,7 @@ import { encodeSplits, partySide, partySplits, searchRecord, searchRecords } fro
 const vote: VoteSummary = {
   id: 34,
   uuid: null,
+  meeting_uuid: 'm-1',
   meeting_id: 12,
   agenda_item_id: 1,
   held_on: '2025-11-03',
@@ -64,7 +65,7 @@ const eduskunta: Region = { slug: 'eduskunta', name_fi: 'Eduskunta', name_sv: 'R
 describe('search records', () => {
   it('index the text a reader would search for, and link to the vote', () => {
     const r = searchRecord(vote, pirha);
-    assert.equal(r.url, '/kokoukset/12/#v34');
+    assert.equal(r.url, '/kokoukset/m-1/pirha-aluevaltuusto-2025-11-03/#v34');
     assert.equal(r.language, 'fi');
     for (const text of ['Talousarvio 2026', 'Kouluverkon muutosesitys', 'Virtasen ehdotus', 'Aluevaltuusto', 'Pirkanmaan hyvinvointialue', 'Birkalands']) {
       assert.ok(r.content.includes(text), text);
@@ -294,7 +295,7 @@ describe('search page', () => {
     // The link's preview picture, from the site itself.
     assert.match(page, /<a class="share-preview"[^>]*><img src="\/assets\/og\/levels.png"/);
     // Citations name the search and follow it; the files are named for it.
-    assert.match(page, /Vahti\. \(<span data-today-year="\d{4}">\d{4}<\/span>\)\. <i><span data-live-name>Hakutulokset<\/span><\/i> \[Tietokantahaku\]/);
+    assert.match(page, /äänestykset\.fi\. \(<span data-today-year="\d{4}">\d{4}<\/span>\)\. <i><span data-live-name>Hakutulokset<\/span><\/i> \[Tietokantahaku\]/);
     assert.match(page, /download="vahti-search.bib" data-cite-file="5"/);
     // One embed view, the search's results.
     assert.match(page, /data-embed-url="https:\/\/[^"]*\/upota\/haku\/"[^>]*data-embed-height="480"/);
@@ -320,9 +321,9 @@ describe('search page', () => {
   it('names a shared search in its link preview', () => {
     const page = renderSearchPage('fi', {});
     const named = withSearchTitle(page, 'fi', 'sote "uudistus"', 'https://xn--nestykset-u2aa.fi/haku/?q=sote');
-    assert.match(named, /<title>Hakutulokset: sote &quot;uudistus&quot; · Vahti<\/title>/);
-    assert.match(named, /<meta property="og:title" content="Hakutulokset: sote &quot;uudistus&quot; · Vahti">/);
-    assert.match(named, /<meta name="twitter:title" content="Hakutulokset: sote &quot;uudistus&quot; · Vahti">/);
+    assert.match(named, /<title>Hakutulokset: sote &quot;uudistus&quot; · äänestykset.fi<\/title>/);
+    assert.match(named, /<meta property="og:title" content="Hakutulokset: sote &quot;uudistus&quot; · äänestykset.fi">/);
+    assert.match(named, /<meta name="twitter:title" content="Hakutulokset: sote &quot;uudistus&quot; · äänestykset.fi">/);
     assert.match(named, /<meta property="og:url" content="https:\/\/xn--nestykset-u2aa.fi\/haku\/\?q=sote">/);
     assert.equal(withSearchTitle(page, 'fi', '  ', 'x'), page);
     assert.equal(searchPageLocale('/sv/haku/'), 'sv');
@@ -348,9 +349,10 @@ describe('header search', () => {
     }
   });
 
-  it('lists pages, regions, parties and people, people by slug', () => {
+  it('lists pages, regions, parties and people, people by uuid and slug', () => {
     const person = {
       slug: 'aino-esimerkki',
+      uuid: 'u-1',
       display_name: 'Aino Esimerkki',
       names: ['Aino Esimerkki', 'Aino Maria Esimerkki'],
       party,
@@ -361,13 +363,14 @@ describe('header search', () => {
     const kinds = index.entries.map((e) => e[0]);
     assert.deepEqual([...new Set(kinds)], ['p', 'r', 'y', 'h']);
     const region = index.entries.find((e) => e[0] === 'r')!;
-    assert.equal(region[2], '/pirha/');
+    assert.equal(region[2], regionPath('sv', 'pirha'));
+    assert.match(region[2], /^\/alueet\/[0-9a-f-]{36}\/pirha\/$/);
     const p = index.entries.find((e) => e[0] === 'y')!;
     assert.equal(p[1], 'Centern i Finland');
     assert.equal(p[3], 'C');
     assert.match(p[4], /keskusta/);
     const h = index.entries.find((e) => e[0] === 'h')!;
-    assert.deepEqual(h.slice(0, 4), ['h', 'Aino Esimerkki', 'aino-esimerkki', 'C']);
+    assert.deepEqual(h.slice(0, 4), ['h', 'Aino Esimerkki', 'u-1/aino-esimerkki', 'C']);
     assert.equal(h[4], 'aino maria esimerkki');
     assert.ok(index.entries.some((e) => e[0] === 'p' && e[2] === '/sv/haku/'));
   });

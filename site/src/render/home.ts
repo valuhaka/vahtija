@@ -196,7 +196,7 @@ function meetingsTable(meetings: readonly MeetingSummary[], locale: Locale, orga
 <tbody>
 ${meetings.map(
   (m) => html`<tr>
-<td data-sort="${m.held_on}"><a href="${meetingPath(locale, m.id)}">${formatDate(m.held_on, locale)}</a></td>
+<td data-sort="${m.held_on}"><a href="${meetingPath(locale, m)}">${formatDate(m.held_on, locale)}</a></td>
 <td>${
     (organisation && authorityName(m, locale)) ||
     html`${localisedName({ name_fi: m.body_fi, name_sv: m.body_sv }, locale)}${

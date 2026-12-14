@@ -204,7 +204,7 @@ function partyGroups(ballots: readonly PartyBallot[]): PartyBallot[][] | null {
 
 /** A member's name, linked to their page when known. */
 function memberName(b: PartyBallot, locale: Locale): SafeHtml | string {
-  return b.person_slug ? html`<a href="${personPath(locale, b.person_slug)}">${b.name}</a>` : b.name;
+  return b.person_slug ? html`<a href="${personPath(locale, { uuid: b.person_uuid!, slug: b.person_slug })}">${b.name}</a>` : b.name;
 }
 
 /**

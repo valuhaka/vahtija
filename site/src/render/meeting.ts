@@ -261,7 +261,7 @@ ${table}
     ...(authority ? [{ href: authority, label: org, icon: AUTHORITY_ICON, iconOnly: true }] : []),
     { href: meeting.source_url, label: t.source, icon: SOURCE_ICON, external: true },
   ];
-  const url = `${SITE_ORIGIN}${meetingPath(locale, meeting.id)}`;
+  const url = `${SITE_ORIGIN}${meetingPath(locale, meeting)}`;
 
   return contentPage({
     locale,
@@ -285,7 +285,7 @@ ${table}
     breadcrumbs,
     context,
     section: level ?? undefined,
-    pathFor: (l) => meetingPath(l, meeting.id),
+    pathFor: (l) => meetingPath(l, meeting),
   });
 }
 

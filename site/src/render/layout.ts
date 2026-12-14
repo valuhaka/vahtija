@@ -37,6 +37,12 @@ export const SEGMENT = {
 export const VOTE_SEGMENT = 'aanestykset';
 /** The segment before a vote's address for its embed page, /upota/aanestykset/<uuid>/ (src/render/share.ts). */
 export const EMBED_SEGMENT = 'upota';
+/**
+ * The segment of a place's page (a wellbeing services county or a
+ * municipality), /alueet/<uuid>/<slug>/. Places had their slug at the top
+ * (/tampere/); dist/_redirects sends those on (placeRedirects).
+ */
+export const PLACE_SEGMENT = 'alueet';
 
 /**
  * The English segments these pages had before. Links to them are shared, so
@@ -54,6 +60,17 @@ import { VERSION } from '../version.ts';
 import { SITE_ORIGIN } from '../origin.ts';
 import { REPORT_SEGMENT, reportFormPath, reportHref, reportSubjectOf } from '../report.ts';
 import { reportFlag } from './report-flag.ts';
+import { meetingSlug, organisationUuid, partyUuid, voteSlug, type MeetingKey, type VoteKey } from '../ids.ts';
+
+/** A page's address segments after its kind: /<uuid>/<slug>/ (src/ids.ts). */
+function idSegments(uuid: string, slug: string): string {
+  return `${uuid}/${slug}/`;
+}
+
+/** Where a page's file goes, relative to dist/, from its address. */
+function fileOf(path: string): string {
+  return `${path.slice(1)}index.html`;
+}
 
 /** URL path of a locale's root: Finnish at /, the others under /sv/ and /en/. */
 export function localePath(locale: Locale): string {
@@ -65,19 +82,24 @@ export function localeFile(locale: Locale): string {
   return locale === 'fi' ? 'index.html' : `${locale}/index.html`;
 }
 
-/** URL path of a meeting page in a locale, e.g. /sv/kokoukset/12/. */
-export function meetingPath(locale: Locale, id: number): string {
-  return `${localePath(dataLocale(locale))}${SEGMENT.meetings}/${id}/`;
+/** URL path of a meeting page in a locale, e.g. /kokoukset/<uuid>/tampere-kaupunginvaltuusto-2026-03-02/. */
+export function meetingPath(locale: Locale, meeting: MeetingKey): string {
+  return `${localePath(dataLocale(locale))}${SEGMENT.meetings}/${idSegments(meeting.uuid, meetingSlug(meeting))}`;
 }
 
-/** URL path of a vote's own page, e.g. /sv/aanestykset/7fb0bca1-ebfd-57c4-ab26-57e57a57c18e/. */
-export function votePath(locale: Locale, uuid: string): string {
-  return `${localePath(locale)}${VOTE_SEGMENT}/${uuid}/`;
+/** The meeting a vote or ballot row belongs to, for meetingPath. */
+export function meetingOf(row: { meeting_uuid: string; organisation_slug: string; body_fi: string; held_on: string }): MeetingKey {
+  return { uuid: row.meeting_uuid, organisation_slug: row.organisation_slug, body_fi: row.body_fi, held_on: row.held_on };
 }
 
-/** URL path of a vote's embed page, e.g. /upota/aanestykset/7fb0bca1-ebfd-57c4-ab26-57e57a57c18e/. */
-export function voteEmbedPath(locale: Locale, uuid: string): string {
-  return `${localePath(locale)}${EMBED_SEGMENT}/${VOTE_SEGMENT}/${uuid}/`;
+/** URL path of a vote's own page, e.g. /sv/aanestykset/7fb0bca1-ebfd-57c4-ab26-57e57a57c18e/talousarvio-2027/. */
+export function votePath(locale: Locale, vote: VoteKey): string {
+  return `${localePath(locale)}${VOTE_SEGMENT}/${idSegments(vote.uuid, voteSlug(vote))}`;
+}
+
+/** URL path of a vote's embed page, e.g. /upota/aanestykset/7fb0bca1-ebfd-57c4-ab26-57e57a57c18e/talousarvio-2027/. */
+export function voteEmbedPath(locale: Locale, vote: VoteKey): string {
+  return embedPathOf(votePath(locale, vote));
 }
 
 /** URL path of the search's embed page, e.g. /sv/upota/haku/?q=sote (src/render/search-embed.ts). */
@@ -109,23 +131,41 @@ export function embedFileOf(pagePath: string): string {
  * Where to link a vote: its own page when it has a uuid, else (a database
  * from before votes had one) the vote on its meeting page.
  */
-export function voteHref(locale: Locale, vote: { uuid?: string | null; meeting_id: number; id: number }): string {
-  return vote.uuid ? votePath(locale, vote.uuid) : `${meetingPath(locale, vote.meeting_id)}#v${vote.id}`;
+export function voteHref(
+  locale: Locale,
+  vote: { uuid?: string | null; item_title?: string | null; question: string; id: number; meeting_uuid: string; organisation_slug: string; body_fi: string; held_on: string },
+): string {
+  return vote.uuid ? votePath(locale, { ...vote, uuid: vote.uuid }) : `${meetingPath(locale, meetingOf(vote))}#v${vote.id}`;
 }
 
 /** Where a meeting page goes, relative to dist/. */
-export function meetingFile(locale: Locale, id: number): string {
-  return `${locale === 'fi' ? '' : `${locale}/`}${SEGMENT.meetings}/${id}/index.html`;
+export function meetingFile(locale: Locale, meeting: MeetingKey): string {
+  return fileOf(meetingPath(locale, meeting));
 }
 
-/** URL path of a region page, e.g. /pirha/ or /sv/pirha/. */
+/**
+ * URL path of a place's page, e.g. /alueet/<uuid>/pirha/. Eduskunta's page
+ * is its level page, /eduskunta/.
+ */
 export function regionPath(locale: Locale, slug: string): string {
-  return `${localePath(dataLocale(locale))}${slug}/`;
+  if (slug === LEVEL_SEGMENT.parliament) return levelPath(locale, 'parliament');
+  return `${localePath(dataLocale(locale))}${PLACE_SEGMENT}/${idSegments(organisationUuid(slug), slug)}`;
 }
 
 /** Where a region page goes, relative to dist/. */
 export function regionFile(locale: Locale, slug: string): string {
-  return `${locale === 'fi' ? '' : `${locale}/`}${slug}/index.html`;
+  return `${locale === 'fi' ? '' : `${locale}/`}${PLACE_SEGMENT}/${organisationUuid(slug)}/${slug}/index.html`;
+}
+
+/**
+ * dist/_redirects lines from the places' old addresses, /tampere/, to their
+ * pages (/alueet/<uuid>/tampere/), with and without the slash. The old
+ * embeds, /upota/tampere/, go through the Worker (src/worker.ts).
+ */
+export function placeRedirects(slugs: readonly string[]): string[] {
+  return slugs
+    .filter((slug) => slug !== LEVEL_SEGMENT.parliament)
+    .flatMap((slug) => [`/${slug} ${regionPath('fi', slug)} 301`, `/${slug}/ ${regionPath('fi', slug)} 301`]);
 }
 
 /** URL path of a level page, e.g. /hyvinvointialueet/ or /sv/kunnat/. */
@@ -145,25 +185,15 @@ export function peoplePath(locale: Locale): string {
   return `${localePath(dataLocale(locale))}${SEGMENT.people}/`;
 }
 
-/** URL path of a representative's page, e.g. /edustajat/petteri-orpo/. */
-export function personPath(locale: Locale, slug: string): string {
-  return `${peoplePath(locale)}${slug}/`;
+/** What a representative's address is made of. */
+export interface PersonKey {
+  uuid: string;
+  slug: string;
 }
 
-/**
- * dist/_redirects lines from the addresses of people merged into others: a
- * merge (pipeline/people.py merge_people) keeps the page that stays and
- * records each address that went away as a 'slug' identifier.
- */
-export function personRedirects(people: { slug: string; identifiers: { scheme: string; value: string }[] }[]): string[] {
-  const lines = new Set<string>();
-  for (const person of people) {
-    for (const id of person.identifiers) {
-      if (id.scheme !== 'slug' || id.value === person.slug) continue;
-      for (const locale of LOCALES) lines.add(`${personPath(locale, id.value)} ${personPath(locale, person.slug)} 301`);
-    }
-  }
-  return [...lines];
+/** URL path of a representative's page, e.g. /edustajat/<uuid>/petteri-orpo/. */
+export function personPath(locale: Locale, person: PersonKey): string {
+  return `${peoplePath(locale)}${idSegments(person.uuid, person.slug)}`;
 }
 
 /**
@@ -180,9 +210,9 @@ export function redirectsFile(lines: readonly string[]): string {
   return `${ordered.join('\n')}\n`;
 }
 
-/** Where the representatives index (slug null) or a representative's page goes, relative to dist/. */
-export function personFile(locale: Locale, slug: string | null): string {
-  return `${locale === 'fi' ? '' : `${locale}/`}${SEGMENT.people}/${slug === null ? '' : `${slug}/`}index.html`;
+/** Where the representatives index (null) or a representative's page goes, relative to dist/. */
+export function personFile(locale: Locale, person: PersonKey | null): string {
+  return `${locale === 'fi' ? '' : `${locale}/`}${SEGMENT.people}/${person === null ? '' : idSegments(person.uuid, person.slug)}index.html`;
 }
 
 /** URL path of the parties index, e.g. /sv/puolueet/. */
@@ -196,12 +226,12 @@ export function partiesPath(locale: Locale): string {
  */
 export function partyPath(locale: Locale, party: string | Pick<Party, 'slug' | 'kind'>): string {
   const slug = typeof party === 'string' ? party : party.kind === 'local' ? INDEPENDENTS : party.slug;
-  return `${partiesPath(locale)}${slug}/`;
+  return `${partiesPath(locale)}${idSegments(partyUuid(slug), slug)}`;
 }
 
 /** Where the parties index (slug null) or a party's page goes, relative to dist/. */
 export function partyFile(locale: Locale, slug: string | null): string {
-  return `${locale === 'fi' ? '' : `${locale}/`}${SEGMENT.parties}/${slug === null ? '' : `${slug}/`}index.html`;
+  return `${locale === 'fi' ? '' : `${locale}/`}${SEGMENT.parties}/${slug === null ? '' : idSegments(partyUuid(slug), slug)}index.html`;
 }
 
 /** URL path of the About page, e.g. /sv/tietoa/. */
@@ -304,6 +334,7 @@ export const RESERVED_SEGMENTS: readonly string[] = [
   ...Object.values(SEGMENT),
   VOTE_SEGMENT,
   EMBED_SEGMENT,
+  PLACE_SEGMENT,
   ...Object.values(OLD_SEGMENT),
   ...LOCALES,
   ...Object.values(LEVEL_SEGMENT),
@@ -478,6 +509,12 @@ function siteSearch(locale: Locale): SafeHtml {
   return html`<a class="icon-btn site-search-open" href="${searchPath(locale)}" aria-label="${t.nav.search}" title="${t.nav.search}" aria-haspopup="dialog" data-site-search="${siteIndexPath(locale)}" data-votes="${localePath(locale)}" data-placeholder="${t.siteSearch.placeholder}" data-all-votes="${t.siteSearch.allVotes}" data-none="${t.siteSearch.none}">${MAGNIFIER_ICON}</a>`;
 }
 
+/** The phone menu's icons (Lucide's menu and x, ISC): three lines, a cross while open. */
+const MENU_ICONS = raw(
+  '<svg class="icon-menu" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>' +
+    '<svg class="icon-close" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/></svg>',
+);
+
 /** The language menu's icon (Lucide's globe, ISC). */
 const GLOBE_ICON = raw(
   '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></g></svg>',
@@ -607,19 +644,22 @@ ${data.map(jsonLd)}${allScripts.map(
 <a class="skip" href="#main">${t.nav.skipToContent}</a>
 <header class="site-header">
 <div class="container">
+<button type="button" class="icon-btn menu-toggle" hidden aria-expanded="false" aria-controls="site-menu" aria-label="${t.nav.menu}" title="${t.nav.menu}">${MENU_ICONS}</button>
 <a class="brand" href="${localePath(locale)}"><img class="brand-logo" src="/assets/logo.svg" alt="" width="40" height="40"><span class="brand-name">${t.site.name}</span></a>
+<div class="site-menu" id="site-menu">
 <nav class="main-nav" aria-label="${t.nav.main}">
 <ul>
 <li><a href="${aboutPath(locale)}"${current === 'about' ? raw(' aria-current="page"') : ''}>${t.nav.about}</a></li>
 </ul>
 </nav>
 <div class="header-tools">
-${siteSearch(locale)}
 ${languageMenu(locale, languages)}
 <button type="button" id="theme-toggle" class="icon-btn" hidden aria-label="${t.theme.toDark}" title="${t.theme.toDark}" data-to-dark="${t.theme.toDark}" data-to-light="${
     t.theme.toLight
   }">${THEME_ICONS}</button>
 </div>
+</div>
+${siteSearch(locale)}
 </div>
 </header>
 ${pageNotes(locale, self, languages)}${
