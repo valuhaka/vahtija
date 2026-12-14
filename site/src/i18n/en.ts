@@ -225,7 +225,7 @@ export const en: Dictionary = {
     data: 'Everything on the site can be downloaded at once: the votes, every representative\'s vote, the meetings, the agenda items with their text, and the representatives. The files are made again every time the site is updated.',
     dataFormats: 'The CSV files are UTF-8 and gzipped; the SQLite file has every table in one database. The columns are described in {index}.',
     dataRows: 'rows',
-    dataLicense: 'The data is published under the {license} license: you may reuse it freely if you credit Vahti (äänestykset.fi).',
+    dataLicense: 'The data is published under the {license} license: you may reuse it freely if you credit äänestykset.fi.',
     api: 'We are also working on a public API, so the data can be fetched straight into your own programs.',
   },
   parliament: {

@@ -20,7 +20,7 @@ The data Vahti publishes is under the
 license (CC BY 4.0). That covers the open data files on
 [äänestykset.fi/data/](https://äänestykset.fi/data/), the site's figure data in
 `site/data/`, the survey tables in `docs/municipalities/` and the
-extraction cases in `eval/`. Credit it as "Vahti (äänestykset.fi)", and for
+extraction cases in `eval/`. Credit it as "äänestykset.fi", and for
 Parliament's votes also as "Eduskunta".
 
 Where the data comes from, and on what terms:
