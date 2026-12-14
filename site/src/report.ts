@@ -36,7 +36,7 @@ export interface ReportSubject {
 }
 
 const SUBJECT = new RegExp(
-  '^/(?:(?:sv|en)/)?(kokoukset|edustajat|puolueet|aanestykset)/([a-z0-9-]{1,100})/(?:#v([0-9]{1,12}))?$',
+  '^/(?:(?:sv|en)/)?(kokoukset|edustajat|puolueet|aanestykset|alueet)/([a-z0-9-]{1,100})/(?:([a-z0-9-]{1,120})/)?(?:#v([0-9]{1,12}))?$',
 );
 /** A region's page, /pirha/, or Eduskunta's, /eduskunta/: one segment, not one of NOT_REGION. */
 const REGION = /^\/(?:(?:sv|en)\/)?([a-z0-9-]{1,100})\/$/;
@@ -51,7 +51,7 @@ const REGION = /^\/(?:(?:sv|en)\/)?([a-z0-9-]{1,100})\/$/;
 export const NOT_REGION: ReadonlySet<string> = new Set([
   'api', 'assets', 'data', 'pagefind',
   'kokoukset', 'edustajat', 'puolueet', 'tietoa', 'haku',
-  'aanestykset', 'upota',
+  'aanestykset', 'upota', 'alueet',
   'meetings', 'person', 'party', 'about', 'search',
   'fi', 'sv', 'en',
   'hyvinvointialueet', 'kunnat',
@@ -64,13 +64,18 @@ const KIND_OF: Record<string, ReportKind> = {
   edustajat: 'person',
   puolueet: 'party',
   aanestykset: 'vote',
+  alueet: 'region',
 };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /**
  * The subject of a page that can be reported, or null: a meeting
- * (/kokoukset/12/, or one of its votes, /kokoukset/12/#v34), a person
- * (/edustajat/<slug>/), a party (/puolueet/<slug>/), a vote's own page
- * (/aanestykset/<uuid>/) or a region (/pirha/, /eduskunta/).
+ * (/kokoukset/<uuid>/<slug>/, or one of its votes, .../#v34), a person
+ * (/edustajat/<uuid>/<slug>/), a party (/puolueet/<uuid>/<slug>/), a vote's
+ * own page (/aanestykset/<uuid>/<slug>/) or a region (/alueet/<uuid>/<slug>/,
+ * /eduskunta/). The item is a vote's or meeting's uuid, else the slug. The
+ * older addresses (/kokoukset/12/, /edustajat/<slug>/, /pirha/) still count.
  */
 export function reportSubjectOf(page: string): ReportSubject | null {
   if (page.length > 300) return null;
@@ -79,9 +84,12 @@ export function reportSubjectOf(page: string): ReportSubject | null {
   const m = SUBJECT.exec(page);
   if (!m) return null;
   const kind = KIND_OF[m[1]!]!;
-  if (m[3]) return kind === 'meeting' ? { kind: 'vote', item: m[3], page } : null;
-  if (kind === 'meeting' && !/^[0-9]+$/.test(m[2]!)) return null;
-  return { kind, item: m[2]!, page };
+  const [, , first, slug, voteId] = m;
+  if (slug && !UUID.test(first!)) return null;
+  if (voteId) return kind === 'meeting' ? { kind: 'vote', item: voteId, page } : null;
+  if (kind === 'meeting' && !/^[0-9]+$/.test(first!) && !UUID.test(first!)) return null;
+  if (kind === 'region' && !slug) return null;
+  return { kind, item: kind === 'vote' || kind === 'meeting' ? first! : (slug ?? first!), page };
 }
 
 /** A report from the footer's link, about no page in particular. */

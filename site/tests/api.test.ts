@@ -4,19 +4,29 @@ import { apiBallot, apiHeadersRule, apiListFiles, apiRouteOf, API_PREFIX, meetin
 import { RESERVED_SEGMENTS } from '../src/render/layout.ts';
 import type { MeetingData } from '../src/render/meeting.ts';
 import type { PartyBallot } from '../src/parties.ts';
-import { handle, type Env } from '../src/worker.ts';
-import { meetingShardFile, meetingShard, personShardFile, personShard } from '../src/pages.ts';
+import { forgetShards, handle, type Env } from '../src/worker.ts';
+import { ShardWriter } from '../src/pages.ts';
 import type { MeetingSummary, Party, Person, VoteSummary } from '../src/db/index.ts';
 
-const meeting = { id: 12, held_on: '2025-06-01', organisation_slug: 'pirha', body_fi: 'Aluevaltuusto' } as MeetingSummary;
+const meeting = { id: 12, uuid: 'm-12', held_on: '2025-06-01', organisation_slug: 'pirha', body_fi: 'Aluevaltuusto' } as MeetingSummary;
 const person = { slug: 'maija-meikalainen', uuid: 'u-1', display_name: 'Maija Meikäläinen', party: null, ballot_count: 3 } as unknown as Person;
 
 /** ASSETS with one meeting shard and one person shard; everything else 404. */
 function assets(seen: string[] = []): Env {
-  const files: Record<string, unknown> = {
-    [`/${meetingShardFile(meetingShard(12))}`]: { '12': { meeting, items: [], votes: [], ballots: [] } },
-    [`/${personShardFile(personShard(person.slug))}`]: { [person.slug]: { person, ballots: [] } },
-  };
+  return shardAssets([{ meeting, items: [], votes: [], ballots: [] }], seen);
+}
+
+/** ASSETS with the shards and aliases of these meetings and `person`; everything else 404. */
+function shardAssets(meetings: MeetingData[], seen: string[] = []): Env {
+  const writer = new ShardWriter();
+  for (const m of meetings) {
+    writer.addMeeting(m);
+    writer.addAlias('meeting', String(m.meeting.id), `${m.meeting.uuid}/x`);
+  }
+  writer.addPerson({ person, ballots: [] });
+  writer.addAlias('person', person.slug, `${person.uuid}/${person.slug}`);
+  const files: Record<string, unknown> = Object.fromEntries([...writer.files()].map(([f, json]) => [`/${f}`, JSON.parse(json)]));
+  forgetShards();
   return {
     ASSETS: {
       fetch: async (input) => {
@@ -49,7 +59,7 @@ test('a meeting is answered from its shard, as JSON anyone may fetch', async () 
   assert.equal(body.api, 'v1');
   assert.equal(body.meeting.id, 12);
   assert.deepEqual(body.items, []);
-  assert.match(body.page, /\/12\/$/);
+  assert.match(body.page, /\/kokoukset\/m-12\/pirha-aluevaltuusto-2025-06-01\/$/);
 });
 
 test('a person is answered from its shard', async () => {
@@ -206,14 +216,7 @@ test('a person record has the person, their ballots and the page address', () =>
 
 test('a meeting from a shard has slug parties, as the files do', async () => {
   const data = session(800, 1, 3);
-  const env: Env = {
-    ASSETS: {
-      fetch: async (input) => {
-        const path = new URL(input instanceof Request ? input.url : String(input)).pathname;
-        return path === `/${meetingShardFile(meetingShard(800))}` ? Response.json({ '800': data }) : new Response('', { status: 404 });
-      },
-    },
-  };
+  const env = shardAssets([data]);
   const res = await handle(new Request(`https://example.org${API_PREFIX}/meetings/800.json`), env);
   const body = (await res.json()) as { ballots: { party_slug: string }[]; parties: Record<string, Party> };
   assert.equal(body.ballots[0]!.party_slug, 'kok');

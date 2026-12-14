@@ -41,12 +41,13 @@ test('the Worker runs first for every address it renders, as wrangler.jsonc says
     `/aanestykset/${uuid}/`, `/aanestykset/${uuid}/a-name/`, `/upota/aanestykset/${uuid}/`, '/en/upota/edustajat/x/',
     '/api/v1', '/api/v1/', '/api/v1/meetings/12.json', '/api/v1/people/x.csv', `/api/v1/votes/${uuid}.json`,
     '/virheilmoitus/', '/virheilmoitus', '/sv/virheilmoitus/',
+    '/puolueet/kok/', `/puolueet/${uuid}/kok/`, `/alueet/${uuid}/pirha/`, '/upota/pirha/', `/kokoukset/${uuid}/x/`, `/edustajat/${uuid}/x/`,
   ];
   for (const p of worker) {
     assert.ok(routeOf(p) || apiRouteOf(p) || reportLocaleOf(p), `${p} is a Worker address`);
     assert.ok(isWorkerFirst(p), `${p} runs the Worker first`);
   }
-  for (const p of ['/', '/helsinki/', '/puolueet/kok/', '/api/v1/index.json', '/assets/style.css', '/_pages/meetings/1.json']) {
+  for (const p of ['/', '/helsinki/', '/api/v1/index.json', '/assets/style.css', '/_pages/meetings/1.json']) {
     assert.ok(!isWorkerFirst(p), `${p} is a file`);
   }
 });

@@ -54,7 +54,7 @@ function membersSection(data: PartyData, locale: Locale): SafeHtml {
     return g.members.map((m) => {
       const b = m.ballots;
       return html`<tr>
-<td data-sort="${familyFirst(m.name)}">${m.slug ? html`<a href="${personPath(locale, m.slug)}">${m.name}</a>` : m.name}${
+<td data-sort="${familyFirst(m.name)}">${m.slug ? html`<a href="${personPath(locale, { uuid: m.uuid!, slug: m.slug })}">${m.name}</a>` : m.name}${
       m.list && html` <abbr class="muted member-list" title="${partyName(m.list, locale)}">${partyAbbreviationShown(m.list, locale) || partyName(m.list, locale)}</abbr>`
     }${
       m.bodies && m.bodies.length > 0 && html` <span class="muted member-bodies">(${m.bodies.map((b) => localisedName(b, locale).toLowerCase()).join(', ')})</span>`
@@ -106,7 +106,7 @@ function formerSection(data: PartyData, locale: Locale): SafeHtml | false {
 <tbody>
 ${data.former.map(
   (m) => html`<tr>
-<td><a href="${personPath(locale, m.slug)}">${m.name}</a></td>
+<td><a href="${personPath(locale, { uuid: m.uuid!, slug: m.slug })}">${m.name}</a></td>
 <td data-sort="${m.until ?? ''}">${m.until ? formatDate(m.until, locale) : ''}</td>
 <td>${m.now ? html`<a href="${partyPath(locale, m.now)}">${partyName(m.now, locale)}</a>` : html`<span class="muted">${q.noneNow}</span>`}</td>
 </tr>

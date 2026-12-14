@@ -1,7 +1,8 @@
 // Cloudflare Workers static assets: the built site in dist/ served as plain
-// files. Addresses with no file go to the Worker in src/worker.ts, which
-// renders most meeting and person pages from the JSON shards in
-// dist/_pages/ (src/pages.ts) and leaves the rest to the 404 pages.
+// files. The Worker in src/worker.ts runs first for the addresses below: it
+// renders most vote, meeting and person pages from the JSON shards in
+// dist/_pages/ (src/pages.ts), redirects every other name of a page to its
+// /<uuid>/<slug>/ address, and leaves the rest to the files and 404 pages.
 // Other requests for files never start the Worker. `just site deploy` (or the
 // deploy workflow) builds dist/ from the database and runs `wrangler
 // deploy` here, which also bundles the Worker.
@@ -32,7 +33,7 @@
     // searched. With a list here, any other address that has no file gets
     // the 404 page without the Worker running, so a page left off it 404s
     // (src/worker-first.ts WORKER_FIRST_PATHS; a test keeps the two in step).
-    "run_worker_first": ["/haku/*", "/sv/haku/*", "/en/haku/*", "/kokoukset/*", "/edustajat/*", "/aanestykset/*", "/upota/*", "/virheilmoitus*", "/sv/kokoukset/*", "/sv/edustajat/*", "/sv/aanestykset/*", "/sv/upota/*", "/sv/virheilmoitus*", "/en/kokoukset/*", "/en/edustajat/*", "/en/aanestykset/*", "/en/upota/*", "/en/virheilmoitus*", "/api/v1", "/api/v1/", "/api/v1/meetings/*", "/api/v1/people/*", "/api/v1/votes/*"]
+    "run_worker_first": ["/haku/*", "/sv/haku/*", "/en/haku/*", "/kokoukset/*", "/edustajat/*", "/aanestykset/*", "/puolueet/*", "/alueet/*", "/upota/*", "/virheilmoitus*", "/sv/kokoukset/*", "/sv/edustajat/*", "/sv/aanestykset/*", "/sv/puolueet/*", "/sv/alueet/*", "/sv/upota/*", "/sv/virheilmoitus*", "/en/kokoukset/*", "/en/edustajat/*", "/en/aanestykset/*", "/en/puolueet/*", "/en/alueet/*", "/en/upota/*", "/en/virheilmoitus*", "/api/v1", "/api/v1/", "/api/v1/meetings/*", "/api/v1/people/*", "/api/v1/votes/*"]
   },
   // No "routes" here: the custom domain is the host of [tool.vahti] site in
   // the repository's pyproject.toml, passed as `wrangler deploy --domain`

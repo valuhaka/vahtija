@@ -156,8 +156,8 @@ describe('sources', () => {
       [sourceKey('a', 'Aluehallitus'), 23],
     ]);
     const page = renderAbout('fi', { counties, meetings, regions: new Set(['a']) });
-    assert.match(page, /<td><a href="\/a\/">A:n hyvinvointialue<\/a><\/td>\n<td>Aluevaltuusto<\/td>/);
-    assert.match(page, /<td><a href="\/a\/">A:n hyvinvointialue<\/a><\/td>\n<td>Aluehallitus<\/td>/);
+    assert.match(page, /<td><a href="\/alueet\/[\w-]+\/a\/">A:n hyvinvointialue<\/a><\/td>\n<td>Aluevaltuusto<\/td>/);
+    assert.match(page, /<td><a href="\/alueet\/[\w-]+\/a\/">A:n hyvinvointialue<\/a><\/td>\n<td>Aluehallitus<\/td>/);
     assert.match(page, /<td class="num" data-sort="23">23<\/td>/);
     assert.match(renderAbout('en', { counties, meetings, regions: new Set(['a']) }), /<td>Regional board<\/td>/);
     assert.match(page, /<a href="https:\/\/b\.tweb\.fi:8443" target="_blank" rel="external">b\.tweb\.fi:8443<\/a>/);

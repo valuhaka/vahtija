@@ -1,12 +1,14 @@
 /**
  * The Cloudflare Worker in front of the static site (site/wrangler.jsonc).
  *
- * Cloudflare serves every file in dist/ itself; this Worker runs only for an
- * address that has no file. If the address is a meeting or person page
- * whose input the build put in a shard (src/pages.ts), it reads the shard
- * from the site's own files and renders the page with the same functions
- * the build uses. Anything else goes back to the static files, which answer
- * with the right language's 404 page. An old address (src/render/layout.ts
+ * Cloudflare serves every file in dist/ itself; this Worker runs first for
+ * the addresses in src/worker-first.ts. If the address is a vote, meeting
+ * or person page whose input the build put in a shard (src/pages.ts), it
+ * reads the shard from the site's own files and renders the page with the
+ * same functions the build uses. Any other name of a page (its uuid or slug
+ * alone, an old slug or id) is redirected to the page's address,
+ * /<segment>/<uuid>/<slug>/ (src/ids.ts). Anything else goes back to the
+ * static files, which answer with the right language's 404 page. An old address (src/render/layout.ts
  * redirectOf) is sent to its new one. The search page runs the Worker first,
  * so a shared search's link preview names it (src/search-preview.ts). The JSON API (src/api.ts) answers a
  * meeting or person from the same shards.
@@ -19,9 +21,19 @@ import { pausedRedirectOf } from './render/layout.ts';
 import { meetingSeats, renderMeeting, type MeetingData, type OrganisationSeats } from './render/meeting.ts';
 import { renderPerson, type PersonData } from './render/person.ts';
 import { renderPersonEmbed } from './render/embed.ts';
-import { routeOf, seatsShardFile, shardFileOf, shardKeyOf, type PageRoute } from './pages.ts';
+import {
+  MANIFEST_FILE,
+  aliasShardFile,
+  pagePathOf,
+  routeOf,
+  seatsShardFile,
+  shardFileOf,
+  type AliasKind,
+  type PageRoute,
+  type ShardManifest,
+} from './pages.ts';
 import { renderVoteEmbed, renderVotePage, type VoteData } from './render/vote-page.ts';
-import { HSTS, SITE_ORIGIN, redirectOf, voteEmbedPath, votePath } from './render/layout.ts';
+import { HSTS, SITE_ORIGIN, embedPathOf, meetingPath, personPath, redirectOf, voteEmbedPath, votePath } from './render/layout.ts';
 import { SITE_HOST } from './origin.ts';
 import { searchPageLocale, withSearchTitle } from './search-preview.ts';
 // The API's imports stand apart from the page routes' above.
@@ -44,6 +56,11 @@ const CACHE_CONTROL = 'public, max-age=300';
 const shards = new Map<string, Promise<Record<string, unknown> | null>>();
 const MAX_CACHED_SHARDS = 64;
 
+/** Drops the parsed shards, for tests that serve different files under the same names. */
+export function forgetShards(): void {
+  shards.clear();
+}
+
 async function loadShard(env: Env, origin: string, file: string): Promise<Record<string, unknown> | null> {
   let shard = shards.get(file);
   if (!shard) {
@@ -57,6 +74,18 @@ async function loadShard(env: Env, origin: string, file: string): Promise<Record
   return shard;
 }
 
+async function loadManifest(env: Env, origin: string): Promise<ShardManifest | null> {
+  return (await loadShard(env, origin, MANIFEST_FILE)) as ShardManifest | null;
+}
+
+/** A page's "<uuid>/<slug>" by another of its names (src/pages.ts ShardWriter.addAlias), or null. */
+async function aliasOf(env: Env, origin: string, manifest: ShardManifest | null, kind: AliasKind, key: string): Promise<string | null> {
+  if (!manifest) return null;
+  const file = await loadShard(env, origin, aliasShardFile(kind, key, manifest.aliases[kind]));
+  const target = file?.[key];
+  return typeof target === 'string' ? target : null;
+}
+
 /** The JSON API: a meeting or person (or the person's ballots as CSV) from its shard; the lists and big records are files, else a JSON 404. */
 async function handleApi(request: Request, env: Env, url: URL): Promise<Response | null> {
   if (!url.pathname.startsWith(API_PREFIX)) return null;
@@ -65,14 +94,22 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
     new Response(request.method === 'HEAD' ? null : body, { status, headers: API_HEADERS });
   if (route?.kind === 'index') return Response.redirect(`${url.origin}${API_PREFIX}/index.json`, 302);
   if (route && (request.method === 'GET' || request.method === 'HEAD')) {
+    // The API names meetings by id and people by slug; their shards are by uuid.
+    const manifest = route.kind === 'vote' ? null : await loadManifest(env, url.origin);
+    const key =
+      route.kind === 'vote'
+        ? route.uuid
+        : (await aliasOf(env, url.origin, manifest, route.kind, route.kind === 'meeting' ? String(route.id) : route.slug))?.split('/')[0];
     const file =
-      route.kind === 'meeting'
-        ? meetingShardFile(meetingShard(route.id))
-        : route.kind === 'vote'
-          ? voteShardFile(voteShard(route.uuid))
-          : personShardFile(personShard(route.slug));
-    const shard = await loadShard(env, url.origin, file);
-    const input = shard?.[route.kind === 'meeting' ? String(route.id) : route.kind === 'vote' ? route.uuid : route.slug];
+      key === undefined
+        ? null
+        : route.kind === 'meeting'
+          ? manifest && meetingShardFile(meetingShard(key, manifest.meetings))
+          : route.kind === 'vote'
+            ? voteShardFile(voteShard(key))
+            : personShardFile(personShard(key));
+    const shard = file ? await loadShard(env, url.origin, file) : null;
+    const input = key === undefined ? undefined : shard?.[key];
     if (input && route.kind === 'person' && route.csv) {
       return new Response(request.method === 'HEAD' ? null : personCsv(input as PersonData, url.origin), { headers: CSV_HEADERS });
     }
@@ -98,6 +135,20 @@ async function withSeats(env: Env, origin: string, input: MeetingData): Promise<
   const org = (await loadShard(env, origin, seatsShardFile(input.meeting.organisation_slug))) as OrganisationSeats | null;
   const seats = meetingSeats(input.meeting, org);
   return seats ? { ...input, seats } : input;
+}
+
+/** The address of a page rendered from its shard input. */
+function canonicalOf(route: PageRoute, input: unknown): string {
+  if (route.kind === 'vote') {
+    const { vote } = input as VoteData;
+    const key = { ...vote, uuid: vote.uuid! };
+    return route.embed ? voteEmbedPath(route.locale, key) : votePath(route.locale, key);
+  }
+  if (route.kind === 'person') {
+    const path = personPath(route.locale, (input as PersonData).person);
+    return route.embed ? embedPathOf(path) : path;
+  }
+  return meetingPath(route.locale, (input as MeetingData).meeting);
 }
 
 function renderRoute(route: PageRoute, input: unknown, url: URL): string {
@@ -149,16 +200,13 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   if (search) return search;
   const route = request.method === 'GET' || request.method === 'HEAD' ? routeOf(url.pathname) : null;
   if (route) {
-    const shard = await loadShard(env, url.origin, shardFileOf(route));
-    const input = shard?.[shardKeyOf(route)];
+    const manifest = await loadManifest(env, url.origin);
+    const file = manifest && shardFileOf(route, manifest);
+    const input = file ? (await loadShard(env, url.origin, file))?.[route.key] : undefined;
     if (input) {
-      // A vote's address is its uuid; words after it (a readable link) lead to the uuid alone.
-      if (route.kind === 'vote') {
-        const canonical = (route.embed ? voteEmbedPath : votePath)(route.locale, route.uuid);
-        if (route.named || url.pathname !== canonical) return Response.redirect(`${url.origin}${canonical}${url.search}`, 301);
-      }
-      // The same trailing-slash rule as the static pages (wrangler.jsonc).
-      if (!route.slash) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 307);
+      // A page's address is /<uuid>/<slug>/: the uuid alone, an old slug or no slash lead there.
+      const canonical = canonicalOf(route, input);
+      if (url.pathname !== canonical) return Response.redirect(`${url.origin}${canonical}${url.search}`, 301);
       // A meeting page's corner shows its body's seats, kept once per organisation.
       const page =
         route.kind === 'meeting'
@@ -172,6 +220,14 @@ export async function handle(request: Request, env: Env): Promise<Response> {
           ...(url.protocol === 'https:' ? { 'strict-transport-security': HSTS } : {}),
         },
       });
+    }
+    // A page written as a file, or another name of a page: its address from the aliases.
+    // Votes are all rendered, and meetings have no embed.
+    const aliased = route.kind !== 'vote' && !(route.embed && route.kind === 'meeting');
+    const target = aliased ? await aliasOf(env, url.origin, manifest, route.kind as AliasKind, route.key) : null;
+    if (target) {
+      const canonical = pagePathOf(route.kind, route.locale, route.embed, target);
+      if (url.pathname !== canonical) return Response.redirect(`${url.origin}${canonical}${url.search}`, 301);
     }
   }
   return env.ASSETS.fetch(request);

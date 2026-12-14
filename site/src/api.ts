@@ -37,7 +37,7 @@ import type { PartyBallot, PartyData } from './parties.ts';
 import type { FigureSeat } from './seat-figures.ts';
 import type { PersonData } from './render/person.ts';
 import type { VoteData } from './render/vote-page.ts';
-import { meetingPath, partyPath, personPath, regionPath, voteHref, votePath } from './render/layout.ts';
+import { meetingOf, meetingPath, partyPath, personPath, regionPath, voteHref, votePath } from './render/layout.ts';
 
 export const API_VERSION = 'v1';
 export const API_DIR = `api/${API_VERSION}`;
@@ -140,7 +140,7 @@ function meetingRecord(data: MeetingData, origin: string) {
   const ballots = data.ballots ?? [];
   return {
     api: API_VERSION,
-    page: `${origin}${meetingPath('fi', data.meeting.id)}`,
+    page: `${origin}${meetingPath('fi', data.meeting)}`,
     meeting: data.meeting,
     region: data.region ?? null,
     items: data.items,
@@ -225,7 +225,7 @@ export function meetingFiles(data: MeetingData, origin: string, maxBytes: number
 export function voteJson(data: VoteData, origin: string): string {
   return JSON.stringify({
     api: API_VERSION,
-    page: `${origin}${votePath('fi', data.vote.uuid!)}`,
+    page: `${origin}${votePath('fi', { ...data.vote, uuid: data.vote.uuid! })}`,
     meeting_url: `${origin}${API_PREFIX}/meetings/${data.meeting.id}.json`,
     vote: data.vote,
     meeting: data.meeting,
@@ -240,7 +240,7 @@ export function voteJson(data: VoteData, origin: string): string {
 export function personJson(data: PersonData, origin: string): string {
   return JSON.stringify({
     api: API_VERSION,
-    page: `${origin}${personPath('fi', data.person.slug)}`,
+    page: `${origin}${personPath('fi', data.person)}`,
     person: data.person,
     ballots: data.ballots,
   });
@@ -269,7 +269,7 @@ export function personCsv(data: PersonData, origin: string): string {
       b.party_majority,
       b.outcome,
       b.status,
-      `${origin}${meetingPath('fi', b.meeting_id)}#v${b.vote_id}`,
+      `${origin}${meetingPath('fi', meetingOf(b))}#v${b.vote_id}`,
       b.source_url,
     ]),
   );

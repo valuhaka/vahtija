@@ -9,7 +9,7 @@ import { peek } from './card-table.ts';
 import { personCharts } from './person-charts.ts';
 import { recordedTip } from './recorded.ts';
 import { columns, contentPage, tablePanel } from './content-page.ts';
-import { absolute, layout, meetingPath, partyPath, peoplePath, personPath, regionPath } from './layout.ts';
+import { absolute, layout, meetingOf, meetingPath, partyPath, peoplePath, personPath, regionPath } from './layout.ts';
 import { formerParties } from '../parties.ts';
 import { partyGroup } from '../party-colours.ts';
 import { personShare } from './page-share.ts';
@@ -264,7 +264,7 @@ function votesSection(ballots: readonly PersonBallot[], locale: Locale, title: s
     (b) => html`<tr data-body="${bodyName(b, locale)}" data-choice="${b.choice}" data-against="${against(b) ? '1' : '0'}" data-text="${b.question.toLowerCase()}">
 <td class="nowrap meta" data-sort="${b.held_on}">${formatDate(b.held_on, locale)}</td>
 <td class="meta">${bodyName(b, locale)}</td>
-<td class="vote-name"><a href="${meetingPath(locale, b.meeting_id)}">${b.section_no ? `§ ${b.section_no} ` : ''}${b.question}</a>${
+<td class="vote-name"><a href="${meetingPath(locale, meetingOf(b))}">${b.section_no ? `§ ${b.section_no} ` : ''}${b.question}</a>${
       b.status === 'needs_review' && html` <span class="muted">(${p.inReview})</span>`
     }</td>
 <td data-label="${p.choice}"><strong>${choiceLabel(b.choice, locale)}</strong></td>
@@ -500,7 +500,7 @@ ${columns(
 
   const seo = getDictionary(locale).seo;
   return contentPage({
-    share: personShare(locale, person.slug, person.display_name, ballots.length),
+    share: personShare(locale, person, person.display_name, ballots.length),
     wide: true,
     locale,
     title: person.display_name,
@@ -510,7 +510,7 @@ ${columns(
       {
         '@type': 'Person',
         name: person.display_name,
-        url: absolute(personPath(locale, person.slug)),
+        url: absolute(personPath(locale, person)),
         ...(person.given_names ? { givenName: person.given_names } : {}),
         familyName: person.family_name,
         ...(shownParty ? { affiliation: { '@type': 'Organization', name: partyName(shownParty, locale) } } : {}),
@@ -524,7 +524,7 @@ ${columns(
       { href: peoplePath(locale), label: p.indexTitle },
       { href: '', label: person.display_name },
     ],
-    pathFor: (l) => personPath(l, person.slug),
+    pathFor: (l) => personPath(l, person),
     // A name of one word ('Uusitalo') is a misread or an unresolved ballot,
     // not a page to offer search engines (vahti-db check person-name-suspect).
     noindex: !hasFullName(person),
@@ -622,7 +622,7 @@ export function renderPeople(locale: Locale, people: readonly Person[], ballotsO
     const seatDistricts = [...new Set(person.seats.map((s) => s.constituency_fi && foldName(s.constituency_fi)).filter(Boolean))];
     const headline = current ? headlineSeats(person) : [];
     return html`<tr data-search="${searchText}" data-party="${partyGroup(party)?.slug ?? ''}" data-areas="${seatAreas.join(' ')}" data-levels="${seatLevels.join(' ')}" data-districts="${seatDistricts.join('|')}" data-current="${current ? '1' : '0'}">
-<td data-sort="${person.sort_key}"><a href="${personPath(locale, person.slug)}">${person.display_name}</a></td>
+<td data-sort="${person.sort_key}"><a href="${personPath(locale, person)}">${person.display_name}</a></td>
 <td>${party ? html`<a href="${partyPath(locale, party)}"><abbr title="${partyName(party, locale)}">${partyAbbreviation(party, locale)}</abbr></a>` : ''}</td>
 <td>${headline.length > 0 ? headline.map((s, i) => html`${i > 0 && html`<br>`}${seatSummary(s, locale)}`) : html`<span class="muted">${p.former}</span>`}</td>
 <td data-sort="${person.ballot_count}" class="num">${formatNumber(person.ballot_count, locale)}</td>

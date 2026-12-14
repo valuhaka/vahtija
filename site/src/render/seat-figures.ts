@@ -71,7 +71,7 @@ function seatTitle(s: FigureSeat, locale: Locale, noParty?: string, role?: strin
 }
 
 const linked = (s: FigureSeat, locale: Locale, inner: SafeHtml): SafeHtml =>
-  s.slug ? html`<a href="${personPath(locale, s.slug)}">${inner}</a>` : inner;
+  s.slug ? html`<a href="${personPath(locale, { uuid: s.uuid!, slug: s.slug })}">${inner}</a>` : inner;
 
 /**
  * Eduskunta's plenary hall, one circle per seat in seat-number order, in
@@ -301,7 +301,7 @@ export function boardAlso(outsiders: readonly FigureSeat[], locale: Locale, noPa
   if (outsiders.length === 0) return html``;
   const t = getDictionary(locale).seats;
   return html`<p class="board-also small">${t.boardAlso}: ${outsiders.map(
-    (s, i) => html`${i > 0 && ', '}${s.slug ? html`<a href="${personPath(locale, s.slug)}">${s.name}</a>` : s.name} (${partyLabel(s.party, locale, noParty)})`,
+    (s, i) => html`${i > 0 && ', '}${s.slug ? html`<a href="${personPath(locale, { uuid: s.uuid!, slug: s.slug })}">${s.name}</a>` : s.name} (${partyLabel(s.party, locale, noParty)})`,
   )}</p>`;
 }
 

@@ -1,25 +1,28 @@
 import assert from 'node:assert/strict';
 import { DATA_LOCALES, hasData } from '../src/i18n/index.ts';
 import { localePath, pausedRedirectOf } from '../src/render/layout.ts';
-import { personRedirects, redirectOf, redirectRules, redirectsFile } from '../src/render/layout.ts';
+import { placeRedirects, redirectOf, redirectRules, redirectsFile } from '../src/render/layout.ts';
+import { meetingUuid, organisationUuid } from '../src/ids.ts';
 import { describe, it } from 'node:test';
 import type { MeetingSummary } from '../src/db/index.ts';
 import type { MeetingData } from '../src/render/meeting.ts';
 import {
-  MEETINGS_PER_SHARD,
   PERSON_SHARDS,
   STATIC_ROWS,
   ShardWriter,
   meetingRows,
+  meetingShard,
   meetingShardFile,
   personShard,
   routeOf,
+  shardCount,
   shardFileOf,
 } from '../src/pages.ts';
-import { handle, type Env } from '../src/worker.ts';
+import { forgetShards, handle, type Env } from '../src/worker.ts';
 
 const meeting: MeetingSummary = {
   id: 17,
+  uuid: meetingUuid('https://example.org/meeting/17'),
   held_on: '2025-11-03',
   organisation_slug: 'pirha',
   organisation_fi: 'Pirkanmaan hyvinvointialue',
@@ -56,6 +59,7 @@ const input: MeetingData = {
 
 /** dist/ as an ASSETS binding: the given files, and a 404 for anything else. */
 function assets(files: Record<string, string>): Env['ASSETS'] {
+  forgetShards();
   return {
     async fetch(request) {
       const path = new URL(request instanceof Request ? request.url : request).pathname.slice(1);
@@ -69,27 +73,36 @@ function shardsOf(writer: ShardWriter): Record<string, string> {
   return Object.fromEntries(writer.files());
 }
 
+const UUID = meetingUuid(meeting.source_url);
+const PATH = `/kokoukset/${UUID}/pirha-aluevaltuusto-2025-11-03/`;
+
 describe('pages rendered on request', () => {
-  it('reads meeting and person addresses in every language', () => {
-    assert.deepEqual(routeOf('/kokoukset/17/'), { kind: 'meeting', locale: 'fi', id: 17, slash: true });
-    assert.deepEqual(routeOf('/sv/kokoukset/17'), { kind: 'meeting', locale: 'sv', id: 17, slash: false });
-    assert.deepEqual(routeOf('/en/edustajat/anna-virtanen/'), { kind: 'person', locale: 'en', slug: 'anna-virtanen', slash: true, embed: false });
-    assert.deepEqual(routeOf('/upota/edustajat/anna-virtanen/'), { kind: 'person', locale: 'fi', slug: 'anna-virtanen', slash: true, embed: true });
-    assert.equal(routeOf('/upota/kokoukset/12/'), null);
+  it('reads page addresses in every language', () => {
+    assert.deepEqual(routeOf(PATH), { kind: 'meeting', locale: 'fi', embed: false, key: UUID, slug: 'pirha-aluevaltuusto-2025-11-03' });
+    assert.deepEqual(routeOf('/sv/kokoukset/17'), { kind: 'meeting', locale: 'sv', embed: false, key: '17', slug: null });
+    assert.deepEqual(routeOf('/en/edustajat/anna-virtanen/'), { kind: 'person', locale: 'en', embed: false, key: 'anna-virtanen', slug: null });
+    assert.deepEqual(routeOf('/upota/edustajat/anna-virtanen/'), { kind: 'person', locale: 'fi', embed: true, key: 'anna-virtanen', slug: null });
+    assert.deepEqual(routeOf('/puolueet/kok/'), { kind: 'party', locale: 'fi', embed: false, key: 'kok', slug: null });
+    assert.deepEqual(routeOf('/alueet/x/pirha/'), { kind: 'place', locale: 'fi', embed: false, key: 'x', slug: 'pirha' });
+    // A place's old embed, from before places had a segment.
+    assert.deepEqual(routeOf('/upota/pirha/'), { kind: 'place', locale: 'fi', embed: true, key: 'pirha', slug: null });
+    assert.equal(routeOf('/upota/haku/'), null);
     assert.equal(routeOf('/kokoukset/'), null);
-    assert.equal(routeOf('/kokoukset/abc/'), null);
     assert.equal(routeOf('/de/kokoukset/17/'), null);
-    assert.equal(routeOf('/kokoukset/17/extra'), null);
+    assert.equal(routeOf('/kokoukset/17/a/b/'), null);
     assert.equal(routeOf('/pirha/'), null);
   });
 
-  it('finds a shard from the address alone', () => {
-    assert.equal(shardFileOf({ kind: 'meeting', locale: 'fi', id: 17, slash: true }), `_pages/meetings/${Math.floor(17 / MEETINGS_PER_SHARD)}.json`);
+  it('finds a shard from the uuid alone', () => {
+    const manifest = { meetings: 4, aliases: { meeting: 1, person: 1, party: 1, place: 1 } };
+    assert.equal(shardFileOf(routeOf(PATH)!, manifest), meetingShardFile(meetingShard(UUID, 4)));
+    assert.equal(shardFileOf(routeOf('/kokoukset/17/')!, manifest), null);
     // The hash is part of the deployed contract between build and Worker: keep it stable.
-    assert.equal(personShard('anna-virtanen'), personShard('anna-virtanen'));
-    assert.ok(personShard('anna-virtanen') < PERSON_SHARDS);
-    const spread = new Set(Array.from({ length: 2000 }, (_, i) => personShard(`person-${i}`)));
-    assert.ok(spread.size > PERSON_SHARDS / 2, 'slugs spread over the shards');
+    assert.ok(personShard(UUID) < PERSON_SHARDS);
+    const spread = new Set(Array.from({ length: 2000 }, (_, i) => personShard(meetingUuid(`person-${i}`))));
+    assert.ok(spread.size > PERSON_SHARDS / 2, 'uuids spread over the shards');
+    assert.equal(shardCount(0, 8), 1);
+    assert.equal(shardCount(17, 8), 4);
   });
 
   it('keeps big pages static', () => {
@@ -104,7 +117,7 @@ describe('pages rendered on request', () => {
     assert.equal(writer.pageCount, 1);
     const env = { ASSETS: assets(shardsOf(writer)) };
     const locale = DATA_LOCALES.at(-1)!;
-    const res = await handle(new Request(`https://havain.org${localePath(locale)}kokoukset/17/`), env);
+    const res = await handle(new Request(`https://havain.org${localePath(locale)}${PATH.slice(1)}`), env);
     assert.equal(res.status, 200);
     assert.match(res.headers.get('content-type') ?? '', /text\/html/);
     assert.match(res.headers.get('strict-transport-security') ?? '', /max-age=\d+/);
@@ -118,15 +131,56 @@ describe('pages rendered on request', () => {
     const writer = new ShardWriter();
     const own = { ...input, meeting: { ...meeting, id: 33, organisation_slug: 'seats-test' } };
     writer.addMeeting(own);
-    const seat = { name: 'Anna A', slug: 'anna-a', party: null, seat: null };
+    const seat = { name: 'Anna A', slug: 'anna-a', uuid: 'u-a', party: null, seat: null };
     writer.addSeats('seats-test', { council: [seat, { ...seat, name: 'Bo B', slug: 'bo-b' }] });
     const files = shardsOf(writer);
     assert.ok(files['_pages/seats/seats-test.json']);
     // The meeting's own input does not carry them.
-    assert.doesNotMatch(files[meetingShardFile(Math.floor(33 / MEETINGS_PER_SHARD))]!, /Anna A/);
-    const page = await (await handle(new Request('https://havain.org/kokoukset/33/'), { ASSETS: assets(files) })).text();
+    assert.doesNotMatch(files[meetingShardFile(meetingShard(UUID, 1))]!, /Anna A/);
+    const page = await (await handle(new Request(`https://havain.org/kokoukset/${UUID}/seats-test-aluevaltuusto-2025-11-03/`), { ASSETS: assets(files) })).text();
     assert.match(page, /<div class="page-end with-aside">/);
-    assert.match(page, /href="\/edustajat\/anna-a\/"/);
+    assert.match(page, /href="\/edustajat\/u-a\/anna-a\/"/);
+  });
+
+  it('sends every other name of a page to its address', async () => {
+    const writer = new ShardWriter();
+    writer.addMeeting(input);
+    const target = `${UUID}/pirha-aluevaltuusto-2025-11-03`;
+    writer.addAlias('meeting', '17', target);
+    writer.addAlias('meeting', 'pirha-aluevaltuusto-2025-11-03', target);
+    writer.addAlias('party', 'kok', 'p-uuid/kok');
+    writer.addAlias('party', 'p-uuid', 'p-uuid/kok');
+    writer.addAlias('place', 'pirha', 'o-uuid/pirha');
+    const files = shardsOf(writer);
+    const cases: [string, string][] = [
+      ['/kokoukset/17/?x=1', `${PATH}?x=1`],
+      ['/kokoukset/17', PATH],
+      [`/kokoukset/${UUID}/`, PATH],
+      [`/kokoukset/${UUID.toUpperCase()}`, PATH],
+      [`/kokoukset/${UUID}/old-name/`, PATH],
+      [PATH.slice(0, -1), PATH],
+      ['/kokoukset/pirha-aluevaltuusto-2025-11-03/', PATH],
+      ['/puolueet/kok/', '/puolueet/p-uuid/kok/'],
+      ['/puolueet/p-uuid', '/puolueet/p-uuid/kok/'],
+      ['/upota/puolueet/kok/', '/upota/puolueet/p-uuid/kok/'],
+      ['/alueet/pirha/', '/alueet/o-uuid/pirha/'],
+      ['/upota/pirha/', '/upota/alueet/o-uuid/pirha/'],
+    ];
+    for (const [from, to] of cases) {
+      const res = await handle(new Request(`https://havain.org${from}`), { ASSETS: assets(files) });
+      assert.equal(res.status, 301, from);
+      assert.equal(res.headers.get('location'), `https://havain.org${to}`, from);
+    }
+    // A party's own address is its file.
+    const own = await handle(new Request('https://havain.org/puolueet/p-uuid/kok/'), { ASSETS: assets({ ...files, 'puolueet/p-uuid/kok/': 'party' }) });
+    assert.equal(await own.text(), 'party');
+  });
+
+  it('sends a merged person\'s old slug to the page that stays', async () => {
+    const writer = new ShardWriter();
+    writer.addAlias('person', 'aarno-jarvinen-0b716388', 'u-1/aarno-jarvinen');
+    const res = await handle(new Request('https://havain.org/edustajat/aarno-jarvinen-0b716388/'), { ASSETS: assets(shardsOf(writer)) });
+    assert.equal(res.headers.get('location'), 'https://havain.org/edustajat/u-1/aarno-jarvinen/');
   });
 
   it('sends a data page of a language without data pages to the Finnish one', async (t) => {
@@ -145,20 +199,11 @@ describe('pages rendered on request', () => {
     assert.equal(tab.headers.get('location'), 'https://havain.org/en/#kunnat');
   });
 
-  it('adds the trailing slash like the static pages', async () => {
-    const writer = new ShardWriter();
-    writer.addMeeting(input);
-    const res = await handle(new Request('https://havain.org/kokoukset/17?x=1'), { ASSETS: assets(shardsOf(writer)) });
-    assert.equal(res.status, 307);
-    assert.equal(res.headers.get('location'), 'https://havain.org/kokoukset/17/?x=1');
-  });
-
   it('leaves unknown pages to the static files', async () => {
     const writer = new ShardWriter();
     writer.addMeeting(input);
     const files = { ...shardsOf(writer) };
-    assert.ok(files[meetingShardFile(Math.floor(17 / MEETINGS_PER_SHARD))]);
-    for (const path of ['/kokoukset/18/', '/edustajat/nobody/', '/nothing/']) {
+    for (const path of ['/kokoukset/18/', `/kokoukset/${meetingUuid('x')}/x/`, '/edustajat/nobody/', '/puolueet/x/', '/nothing/']) {
       const res = await handle(new Request(`https://havain.org${path}`), { ASSETS: assets(files) });
       assert.equal(res.status, 404, path);
     }
@@ -189,12 +234,9 @@ describe('pages rendered on request', () => {
     assert.ok(rules.filter((r) => r.includes('*')).length <= 100);
   });
 
-  it('writes static rules before dynamic ones, so hundreds of people fit', () => {
-    const people = Array.from({ length: 400 }, (_, n) => ({
-      slug: `person-${n}`,
-      identifiers: [{ scheme: 'slug', value: `person-${n}-0b716388` }],
-    }));
-    const lines = redirectsFile([...redirectRules(), ...personRedirects(people)]).trimEnd().split('\n');
+  it('writes static rules before dynamic ones, so hundreds of places fit', () => {
+    const places = Array.from({ length: 400 }, (_, n) => `place-${n}`);
+    const lines = redirectsFile([...redirectRules(), ...placeRedirects(places)]).trimEnd().split('\n');
     const isDynamic = (l: string) => /[*:]/.test(l.split(' ')[0] ?? '');
     const first = lines.findIndex(isDynamic);
     // Cloudflare counts every line from the first dynamic one as dynamic.
@@ -203,19 +245,9 @@ describe('pages rendered on request', () => {
     assert.ok(lines.length <= 2100);
   });
 
-  it('sends a merged person\'s old address to the page that stays', () => {
-    const lines = personRedirects([
-      {
-        slug: 'aarno-jarvinen',
-        identifiers: [
-          { scheme: 'slug', value: 'aarno-jarvinen-0b716388' },
-          { scheme: 'slug', value: 'aarno-jarvinen' },
-          { scheme: 'eduskunta', value: '1' },
-        ],
-      },
-    ]);
-    assert.ok(lines.includes('/edustajat/aarno-jarvinen-0b716388/ /edustajat/aarno-jarvinen/ 301'));
-    assert.ok(lines.every((l) => l.endsWith(' 301') && !l.startsWith('/edustajat/aarno-jarvinen/ ')));
-    assert.equal(new Set(lines).size, lines.length);
+  it('sends the places\' old addresses to their pages', () => {
+    const lines = placeRedirects(['pirha', 'eduskunta']);
+    const page = `/alueet/${organisationUuid('pirha')}/pirha/`;
+    assert.deepEqual(lines, [`/pirha ${page} 301`, `/pirha/ ${page} 301`]);
   });
 });

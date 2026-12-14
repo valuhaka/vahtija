@@ -54,7 +54,7 @@ export interface SiteIndexData {
 }
 
 export interface SiteIndex {
-  /** The representatives' address before their slug. */
+  /** The representatives' address before their "<uuid>/<slug>". */
   people: string;
   entries: SiteEntry[];
 }
@@ -82,7 +82,7 @@ export function siteIndex(locale: Locale, data: SiteIndexData): SiteIndex {
   const people = data.people.map((p): SiteEntry => {
     const party = personParty(p);
     const extra = [party && partyAbbreviation(party, locale), personPlace(p, locale)].filter(Boolean).join(' · ');
-    return ['h', p.display_name, p.slug, extra, aliasesOf(p.names, p.display_name)];
+    return ['h', p.display_name, `${p.uuid}/${p.slug}`, extra, aliasesOf(p.names, p.display_name)];
   });
   return { people: peoplePath(locale), entries: [...pages, ...regions, ...parties, ...people] };
 }

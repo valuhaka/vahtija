@@ -51,9 +51,10 @@ function box(locale: Locale, kind: EmbedKind, path: string, title: string, key: 
   };
 }
 
-export function personShare(locale: Locale, slug: string, name: string, ballots: number): ShareBox {
+export function personShare(locale: Locale, person: { uuid: string; slug: string }, name: string, ballots: number): ShareBox {
   const t = getDictionary(locale).share;
-  return box(locale, 'person', personPath(locale, slug), name, slug, t.headingPerson, downloads(locale, (ext) => apiPersonFile(slug, ext), ballots > 0));
+  const { slug } = person;
+  return box(locale, 'person', personPath(locale, person), name, slug, t.headingPerson, downloads(locale, (ext) => apiPersonFile(slug, ext), ballots > 0));
 }
 
 export function partyShare(locale: Locale, party: string | Pick<Party, 'slug' | 'kind'>, name: string, votes: number): ShareBox {
