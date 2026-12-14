@@ -1012,6 +1012,38 @@ def complete_name(db: Connection, pid: int, full_name: str) -> bool:
     return rename(db, pid, full_name)
 
 
+def ballots_between(
+    db: Connection, pid: int, first: str | None = None, last: str | None = None
+) -> list[tuple[int, int]]:
+    """(roster id, position) of the council ballots of ``pid`` whose every
+    vote was taken from ``first`` to ``last`` (ISO days, inclusive; None is
+    open). Votes with the same voters share a roster, so a roster used on
+    both sides of ``first`` belongs to neither."""
+    rows = db.execute(
+        "SELECT rm.roster_id, rm.position, MIN(m.held_on), MAX(m.held_on) FROM roster_member rm"
+        " JOIN vote v ON v.roster_id = rm.roster_id"
+        " JOIN agenda_item ai ON ai.id = v.agenda_item_id JOIN meeting m ON m.id = ai.meeting_id"
+        " WHERE rm.person_id = ? AND rm.person_external_id IS NULL"
+        " GROUP BY rm.roster_id, rm.position",
+        (pid,),
+    ).fetchall()
+    return sorted(
+        (r[0], r[1])
+        for r in rows
+        if (first is None or r[2] >= first) and (last is None or r[3] <= last)
+    )
+
+
+def move_ballots(db: Connection, ballots: Iterable[tuple[int, int]], pid: int) -> None:
+    """Give ``ballots`` ((roster id, position)) to ``pid``; a person left
+    with none is removed by ``drop_unused``. Does not commit."""
+    db.executemany(
+        "UPDATE roster_member SET person_id = ?, match = 'family'"
+        " WHERE roster_id = ? AND position = ?",
+        [(pid, r, p) for r, p in ballots],
+    )
+
+
 def apply_overrides(db: Connection, path: Path = PEOPLE_YAML) -> dict[str, int]:
     """people.yaml: join identities (same_as), set the name, add aliases,
     identifiers, links."""
