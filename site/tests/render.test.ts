@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import type { AgendaItem, MeetingSummary, Party, Person, PersonBallot, Region, VoteBallot, VoteSummary } from '../src/db/index.ts';
-import { LOCALES } from '../src/i18n/index.ts';
+import { getDictionary, LOCALES } from '../src/i18n/index.ts';
 // Every language's data pages, as if all were built (DATA_LOCALES).
 import './all-languages.ts';
 import { levelOf } from '../src/levels.ts';
@@ -414,7 +414,7 @@ describe('levels', () => {
     assert.equal(levelOf('joint_authority'), null);
   });
 
-  it('has the same header on every screen: About, the language menu and the theme toggle, no menu button', () => {
+  it('has About, the search, the language menu and the theme toggle, folded behind a menu button on a phone', () => {
     for (const locale of ['fi', 'sv', 'en'] as const) {
       const page = renderLanding(locale);
       const nav = page.slice(page.indexOf('class="main-nav"'), page.indexOf('</nav>', page.indexOf('class="main-nav"')));
@@ -422,7 +422,9 @@ describe('levels', () => {
       assert.match(nav, new RegExp(`<a href="${aboutPath(locale)}">`));
       assert.match(page, /<details class="lang-menu">/);
       assert.match(page, /id="theme-toggle"/);
-      assert.doesNotMatch(page, /menu-toggle|menu-only/);
+      assert.match(page, new RegExp(`<button type="button" class="icon-btn menu-toggle" hidden aria-expanded="false" aria-controls="site-menu" aria-label="${getDictionary(locale).nav.menu}"`));
+      const menu = page.slice(page.indexOf('<div class="site-menu" id="site-menu">'), page.indexOf('site-search-open'));
+      assert.match(menu, /class="main-nav"[\s\S]*class="lang-menu"[\s\S]*id="theme-toggle"/);
     }
     assert.match(renderAbout('fi', { counties: null, meetings: null, regions: new Set() }), /<a href="\/tietoa\/" aria-current="page">Tietoa<\/a>/);
     // The front page cards lead to the levels.
