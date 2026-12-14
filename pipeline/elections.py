@@ -267,13 +267,28 @@ def import_results(index: Index, data: bytes, election: Election = LATEST) -> di
                 people.merge_people(db, mp, pid)
                 counts["mps_merged"] += 1
                 pid = mp
+            # Minutes that print the family name alone ("Blum") made a person
+            # of it: the one candidate of that family is who voted in this
+            # term. A family name alone can stand for one person in the first
+            # term and another in the second ("Laakso"), so only this term's
+            # ballots are theirs.
+            short, short_ballots = None, []
+            if families[people.fold(c.family_name)] == 1:
+                short = scope.family_only(c.family_name)
+            if short is not None:
+                short_ballots = people.ballots_between(
+                    db, short, election.term_starts, election.term_ends
+                )
+                if not short_ballots:
+                    short = None
             if pid is None:
                 found = scope.match(c.name)
-                if not found and families[people.fold(c.family_name)] == 1:
-                    # Minutes that print the family name alone ("Blum"): the
-                    # one candidate of that family is the person.
-                    short = scope.family_only(c.family_name)
-                    found = (short, "family") if short is not None else None
+                if (
+                    not found
+                    and short is not None
+                    and len(short_ballots) == len(people.ballots_between(db, short))
+                ):
+                    found = (short, "family")
                 if mp is not None:
                     if found and found[0] != mp:
                         people.merge_people(db, mp, found[0])
@@ -287,7 +302,7 @@ def import_results(index: Index, data: bytes, election: Election = LATEST) -> di
                         "UPDATE person SET given_names = ? WHERE id = ? AND source = 'ballot'",
                         (c.given_names or None, pid),
                     )
-                elif c.result == ELECTED:
+                elif c.result == ELECTED or short is not None:
                     pid = people.create_person(
                         db,
                         identity,
@@ -300,6 +315,11 @@ def import_results(index: Index, data: bytes, election: Election = LATEST) -> di
                     continue
                 people.add_identifier(db, pid, *identity)
                 people.add_names(db, pid, people.name_variants(c.given_names, None, c.family_name))
+            if short is not None and short != pid:
+                # Known before (an earlier import, or the other term): this
+                # term's ballots of the family name move to them.
+                people.move_ballots(db, short_ballots, pid)
+                counts["family_only_ballots_moved"] += len(short_ballots)
             # Minutes that print no given name made the person "Blum"; the
             # election file has the full name.
             if people.complete_name(db, pid, c.name):

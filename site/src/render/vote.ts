@@ -3,7 +3,7 @@
  * the counts, what yes and no meant, the result, the source quote, how each
  * party voted and the named ballots in a sortable table.
  */
-import { authorityName, formatDate, formatNumber, getDictionary, localisedName, type Locale } from '../i18n/index.ts';
+import { authorityName, formatDate, formatNumber, getDictionary, localisedName, nameCollator, type Locale } from '../i18n/index.ts';
 import type { Choice, Party, VoteSummary } from '../db/index.ts';
 import { breaksRanks, type PartyBallot } from '../parties.ts';
 import { html, raw, type SafeHtml } from './html.ts';
@@ -171,15 +171,8 @@ const CHEVRON = raw(
 );
 
 /** Ballots in choice order, then by name: the order of both views. */
-const collators = new Map<Locale, Intl.Collator>();
-
 function inChoiceOrder(ballots: readonly PartyBallot[], locale: Locale): PartyBallot[] {
-  // One collator per locale: making one per call was a tenth of a build's rendering.
-  let collator = collators.get(locale);
-  if (!collator) {
-    collator = new Intl.Collator(locale);
-    collators.set(locale, collator);
-  }
+  const collator = nameCollator(locale);
   return [...ballots].sort(
     (a, b) => CHOICES.indexOf(a.choice) - CHOICES.indexOf(b.choice) || collator.compare(a.name, b.name),
   );

@@ -2,6 +2,7 @@ import { en } from './en.ts';
 import { fi, type Dictionary } from './fi.ts';
 import { DEFAULT_LOCALE, LOCALE_TAGS, isLocale, type Locale } from './locales.ts';
 import { sv } from './sv.ts';
+import { nameOrder, type NameOrder } from '../client/collate.ts';
 
 export * from './locales.ts';
 export type { Dictionary } from './fi.ts';
@@ -87,6 +88,11 @@ export function formatDate(isoDate: string, locale: Locale): string {
     formattedDates.set(key, text);
   }
   return text;
+}
+
+/** Name order for a locale (src/client/collate.ts): Å, Ä, Ö after Z, W as V. */
+export function nameCollator(locale: Locale): NameOrder {
+  return nameOrder(locale);
 }
 
 export function formatNumber(value: number, locale: Locale): string {

@@ -269,45 +269,75 @@ a:hover {
   display: block;
 }
 
+/*
+ * The phone layout follows html.js (set in the head, before the first paint),
+ * not the menu script, so the header never shows its wide row first. The
+ * menu button and the search keep to their halves, however narrow the screen:
+ * the name shrinks instead.
+ */
 @media (max-width: 600px) {
-  .site-header.has-menu .container {
+  .js .site-header .container {
     display: grid;
-    grid-template-columns: 32px 1fr 32px;
+    grid-template-columns: minmax(32px, 1fr) auto minmax(32px, 1fr);
+    gap: 8px;
   }
 
-  .site-header.has-menu .menu-toggle {
+  .js .site-header .menu-toggle {
     display: inline-flex;
+    justify-self: start;
   }
 
-  .site-header.has-menu .brand {
+  .js .site-header .brand {
     justify-self: center;
+    min-width: 0;
   }
 
-  .site-header.has-menu .site-search-open {
+  .js .site-header .brand-name {
+    overflow: hidden;
+    font-size: clamp(18px, 6.4vw, 24px);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .js .site-header .site-search-open {
+    justify-self: end;
     margin-right: 0;
   }
 
-  .site-header.has-menu .site-menu {
+  .js .site-header .site-menu {
     display: none;
   }
 
-  .site-header.has-menu.menu-open .site-menu {
+  .js .site-header.menu-open .site-menu {
     position: absolute;
     top: 100%;
     right: 0;
     left: 0;
     z-index: 40;
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     align-items: center;
-    justify-content: space-between;
+    gap: 8px;
     padding: 12px var(--gutter);
     border-bottom: 1px solid var(--rule);
     background: var(--page);
     box-shadow: 0 12px 24px -16px rgb(0 0 0 / 0.35);
   }
 
-  .site-header.has-menu .main-nav > ul:first-child {
+  .js .site-header .main-nav {
+    justify-self: start;
+  }
+
+  .js .site-header .main-nav ul {
+    flex-wrap: nowrap;
+  }
+
+  .js .site-header .main-nav > ul:first-child {
     margin-left: 0;
+  }
+
+  .js .site-header .header-tools {
+    justify-self: end;
   }
 }
 
@@ -1526,7 +1556,6 @@ html.card-open {
   margin: 18px auto 0;
   padding: 6px 4px;
   color: var(--muted);
-  font-size: 16px;
   text-decoration: none;
 }
 
@@ -2296,6 +2325,12 @@ main > .hero {
   letter-spacing: -0.01em;
 }
 
+/* The front page reads in one size: the body's. Only the bubble stands out.
+   Figures keep their own label sizes. */
+main:has(> .home-head) *:not(.home-bubble, svg *) {
+  font-size: inherit;
+}
+
 .home-bubble::before {
   content: '';
   position: absolute;
@@ -2359,7 +2394,6 @@ main > .hero {
   border: 0;
   outline: 0;
   background: none;
-  font-size: 20px;
 }
 
 /*
@@ -2464,7 +2498,6 @@ main > .hero {
   background: none;
   color: var(--muted);
   font: inherit;
-  font-size: 19px;
   text-align: left;
   cursor: pointer;
 }
@@ -2510,7 +2543,6 @@ main > .hero {
 .explorer-note {
   margin: 12px 0 0;
   color: var(--muted);
-  font-size: 15px;
 }
 
 .explorer-go {
@@ -2642,7 +2674,6 @@ main > .hero {
   padding-top: 20px;
   padding-bottom: 28px;
   text-align: center;
-  font-size: 17px;
 }
 
 .home-links a {

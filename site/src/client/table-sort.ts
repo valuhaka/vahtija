@@ -14,6 +14,7 @@
  * After sorting, the table gets a `table-sorted` event.
  */
 import { setTableRows, tableRows } from './table-rows.ts';
+import { nameOrder } from './collate.ts';
 
 type Direction = 'ascending' | 'descending';
 
@@ -25,7 +26,7 @@ function sortKey(row: HTMLTableRowElement, column: number): string {
 function sortTable(table: HTMLTableElement, column: number, numeric: boolean, direction: Direction): void {
   const body = table.tBodies[0];
   if (!body) return;
-  const collator = new Intl.Collator(document.documentElement.lang, { numeric: true });
+  const collator = nameOrder(document.documentElement.lang);
   const sign = direction === 'ascending' ? 1 : -1;
   const order = (rows: HTMLTableRowElement[]) =>
     rows.sort((a, b) => {

@@ -11,6 +11,7 @@
  * 2025 county election results (pipeline/elections.py).
  */
 import { existsSync, readFileSync } from 'node:fs';
+import { nameOrder } from './client/collate.ts';
 import type { Party, Person } from './db/index.ts';
 import type { PartyBook } from './parties.ts';
 import { PARTY_ORDER, partyGroup } from './party-colours.ts';
@@ -98,7 +99,7 @@ export function byParty(seats: readonly FigureSeat[]): FigureSeat[] {
     const i = PARTY_ORDER.indexOf(p.slug);
     return i < 0 ? PARTY_ORDER.length : i;
   };
-  const collator = new Intl.Collator('fi');
+  const collator = nameOrder('fi');
   return [...seats].sort(
     (a, b) =>
       rank(a.party) - rank(b.party) ||

@@ -723,6 +723,58 @@ def test_family_names_printed_alone_get_the_full_name_from_the_election(tmp_path
     index.close()
 
 
+def test_family_names_printed_alone_join_councillors_known_before(tmp_path):
+    from pipeline import elections
+
+    # LUVN: Nina af Hällström was imported from the election before her
+    # family-name-only ballots were linked; "Laakso" was Ville Laakso in the
+    # first term and Mikko Laakso, a substitute, in the second.
+    index = council_index(
+        tmp_path,
+        [("2024-05-06", [("af Hällström", None, "no"), ("Laakso", None, "yes")]),
+         ("2025-12-01", [("af Hällström", None, "yes"), ("Laakso", None, "no"),
+                         ("Virtanen", None, "no")])],
+    )  # fmt: skip
+    db = index.db
+    people.update(db)
+    people.create_person(
+        db, ("aluevaalit-2022", "08:13"), family_name="af Hällström", given_names="Nina",
+        source="election",
+    )  # fmt: skip
+    y2022 = [
+        result_line("08", "R", "13", "Nina", "af Hällström", "RKP", "1"),
+        result_line("08", "R", "14", "Ville", "Laakso", "SDP", "1"),
+    ]
+    y2025 = [
+        result_line("08", "R", "13", "Nina", "af Hällström", "RKP", "1"),
+        result_line("08", "R", "14", "Mikko", "Laakso", "KOK", "2"),
+    ]
+    stats = elections.import_results(
+        index, "\n".join(y2022).encode("iso-8859-1"), elections.ELECTIONS["2022"]
+    )
+    assert stats["family_only_ballots_moved"] == 2
+    elections.import_results(index, "\n".join(y2025).encode("iso-8859-1"))
+    people.update(db)
+    rows = db.execute(
+        "SELECT p.display_name, m.held_on FROM ballot b JOIN person p ON p.id = b.person_id"
+        " JOIN vote v ON v.id = b.vote_id JOIN agenda_item ai ON ai.id = v.agenda_item_id"
+        " JOIN meeting m ON m.id = ai.meeting_id WHERE p.display_name <> 'Virtanen'"
+        " ORDER BY m.held_on, p.display_name"
+    ).fetchall()
+    assert [tuple(r) for r in rows] == [
+        ("Nina af Hällström", "2024-05-06"),
+        ("Ville Laakso", "2024-05-06"),
+        ("Mikko Laakso", "2025-12-01"),
+        ("Nina af Hällström", "2025-12-01"),
+    ]
+    names = {r[0] for r in db.execute("SELECT display_name FROM person")}
+    assert names == {"Nina af Hällström", "Ville Laakso", "Mikko Laakso", "Virtanen"}
+    # A rerun changes nothing.
+    stats = elections.import_results(index, "\n".join(y2025).encode("iso-8859-1"))
+    assert "family_only_ballots_moved" not in stats
+    index.close()
+
+
 def _councillors(index, lines):
     from pipeline import elections
 
