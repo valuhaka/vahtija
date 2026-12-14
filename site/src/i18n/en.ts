@@ -31,7 +31,6 @@ export const en: Dictionary = {
     parties: 'Parties',
     about: 'About',
     search: 'Search',
-    menu: 'Menu',
   },
   theme: {
     toDark: 'Night mode',

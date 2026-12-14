@@ -30,7 +30,6 @@ export const sv: Dictionary = {
     parties: 'Partier',
     about: 'Om',
     search: 'Sök',
-    menu: 'Meny',
   },
   theme: {
     toDark: 'Mörkt läge',

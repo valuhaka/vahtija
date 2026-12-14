@@ -34,7 +34,6 @@ export const fi = {
     parties: 'Puolueet',
     about: 'Tietoa',
     search: 'Hae',
-    menu: 'Valikko',
   },
   theme: {
     toDark: 'Yötila',

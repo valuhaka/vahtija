@@ -478,12 +478,6 @@ function siteSearch(locale: Locale): SafeHtml {
   return html`<a class="icon-btn site-search-open" href="${searchPath(locale)}" aria-label="${t.nav.search}" title="${t.nav.search}" aria-haspopup="dialog" data-site-search="${siteIndexPath(locale)}" data-votes="${localePath(locale)}" data-placeholder="${t.siteSearch.placeholder}" data-all-votes="${t.siteSearch.allVotes}" data-none="${t.siteSearch.none}">${MAGNIFIER_ICON}</a>`;
 }
 
-/** The phone menu's icons (Lucide's menu and x, ISC): three lines, a cross while open. */
-const MENU_ICONS = raw(
-  '<svg class="icon-menu" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>' +
-    '<svg class="icon-close" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/></svg>',
-);
-
 /** The language menu's icon (Lucide's globe, ISC). */
 const GLOBE_ICON = raw(
   '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></g></svg>',
@@ -613,22 +607,19 @@ ${data.map(jsonLd)}${allScripts.map(
 <a class="skip" href="#main">${t.nav.skipToContent}</a>
 <header class="site-header">
 <div class="container">
-<button type="button" class="icon-btn menu-toggle" hidden aria-expanded="false" aria-controls="site-menu" aria-label="${t.nav.menu}" title="${t.nav.menu}">${MENU_ICONS}</button>
 <a class="brand" href="${localePath(locale)}"><img class="brand-logo" src="/assets/logo.svg" alt="" width="40" height="40"><span class="brand-name">${t.site.name}</span></a>
-<div class="site-menu" id="site-menu">
 <nav class="main-nav" aria-label="${t.nav.main}">
 <ul>
 <li><a href="${aboutPath(locale)}"${current === 'about' ? raw(' aria-current="page"') : ''}>${t.nav.about}</a></li>
 </ul>
 </nav>
 <div class="header-tools">
+${siteSearch(locale)}
 ${languageMenu(locale, languages)}
 <button type="button" id="theme-toggle" class="icon-btn" hidden aria-label="${t.theme.toDark}" title="${t.theme.toDark}" data-to-dark="${t.theme.toDark}" data-to-light="${
     t.theme.toLight
   }">${THEME_ICONS}</button>
 </div>
-</div>
-${siteSearch(locale)}
 </div>
 </header>
 ${pageNotes(locale, self, languages)}${
