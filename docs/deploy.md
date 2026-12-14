@@ -256,8 +256,8 @@ No hosting is bought: the site stays on the Cloudflare Worker.
 7. **Leftovers.** The README's links, the contact address on the About
    page (`site/src/i18n/*.ts`, `luka [at] havain [dot] org`, which is
    mail, not the site, so change it only if the mailbox moves) and the
-   link preview image (`site/static/og/`, remade with
-   `just site og`, which now reads the new address).
+   link preview images (`site/static/og/`) carry no address, so they
+   stay as they are.
 
 ## 3. GitHub secrets
 
