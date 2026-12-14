@@ -320,7 +320,7 @@ describe('layout', () => {
 
   it('has link preview tags with absolute URLs and the levels image', () => {
     const page = renderLanding('sv');
-    assert.match(page, /<meta property="og:title" content="Hur röstar dina representanter\? · äänestykset.fi">/);
+    assert.match(page, /<meta property="og:title" content="Hur röstar dina representanter\? · Vahti">/);
     assert.ok(page.includes(`<meta property="og:url" content="${SITE_ORIGIN}/sv/">`));
     assert.ok(page.includes(`<meta property="og:image" content="${SITE_ORIGIN}/assets/og/levels.png">`));
     assert.match(page, /<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">/);
@@ -347,7 +347,7 @@ describe('hero and regions', () => {
     const page = renderLanding('fi');
     assert.match(page, /<h1 id="hero-heading" class="home-bubble">Miten edustajasi äänestävät\?<\/h1>/);
     // The name links home; the menu has no separate front page entry.
-    assert.match(page, /<a class="brand" href="\/"><img class="brand-logo" src="\/assets\/logo\.svg" alt="" width="40" height="40"><span class="brand-name">äänestykset\.fi<\/span><\/a>/);
+    assert.match(page, /<a class="brand" href="\/"><img class="brand-logo" src="\/assets\/logo\.svg" alt="" width="40" height="40"><span class="brand-name">Vahti<\/span><\/a>/);
     assert.doesNotMatch(page, />Etusivu</);
     assert.doesNotMatch(page, /class="breadcrumbs"/);
   });
@@ -365,7 +365,7 @@ describe('hero and regions', () => {
     // No subtitles and no breadcrumbs.
     assert.doesNotMatch(page, /class="eyebrow"|class="lead"|class="breadcrumbs"/);
     assert.match(page, /<dt>Kokoukset<\/dt><dd>1<\/dd>/);
-    assert.match(page, /<title>Tampere · äänestykset.fi<\/title>/);
+    assert.match(page, /<title>Tampere · Vahti<\/title>/);
     assert.match(page, /href="\/kokoukset\/8\/"/);
     assert.doesNotMatch(page, /href="\/kokoukset\/7\/"/);
     // A council's share box at the end: cite, embed and its record; no CSV without votes.
@@ -435,7 +435,7 @@ describe('levels', () => {
 
   it('filters a level page and its drop-down to that level', () => {
     const page = renderHome('fi', data, { kind: 'level', level: 'county' });
-    assert.match(page, /<title>Hyvinvointialueet · äänestykset.fi<\/title>/);
+    assert.match(page, /<title>Hyvinvointialueet · Vahti<\/title>/);
     assert.match(page, /<option value="\/#hyvinvointialueet" selected data-placeholder>Kaikki hyvinvointialueet<\/option>/);
     assert.match(page, /<option value="\/luvn\/" data-aliases="Västra Nylands välfärdsområde\|LUVN">Länsi-Uudenmaan hyvinvointialue<\/option>/);
     assert.doesNotMatch(page, /<option value="\/eduskunta\/"/);
@@ -689,7 +689,7 @@ describe('representative page', () => {
     // Cite, embed and download beside share; no ballots, no CSV.
     assert.match(page, /<h2 id="share-heading">Jaa edustaja<\/h2>/);
     assert.match(page, /data-open-tab="1"/);
-    assert.match(page, /äänestykset\.fi\. \(\d{4}\)\. <i>Aino Esimerkki<\/i> \[Tietokanta\]/);
+    assert.match(page, /Vahti\. \(\d{4}\)\. <i>Aino Esimerkki<\/i> \[Tietokanta\]/);
     assert.match(page, /data-embed-url="https:\/\/xn--nestykset-u2aa.fi\/upota\/edustajat\/aino-esimerkki\/"/);
     assert.match(page, /value="card" data-height="\d+" checked> Kortti/);
     assert.match(page, /href="https:\/\/xn--nestykset-u2aa.fi\/api\/v1\/people\/aino-esimerkki.json"/);
@@ -742,7 +742,7 @@ describe('representative page', () => {
     assert.match(page, /<details class="person-ids">\n<summary><svg[\s\S]*?<\/svg>Tunnisteet<\/summary>\n<dl class="contact">\n<div><dt>Eduskunnan henkilönumero<\/dt><dd>9001<\/dd>[\s\S]*<\/dl>\n<\/details>\n<\/div>\n<\/section>/);
     assert.doesNotMatch(page, /<details class="person-ids" open/);
     assert.doesNotMatch(page, /identity-heading/);
-    assert.match(page, /<dt>äänestykset\.fi-ID<\/dt><dd class="vahtija-id">6f1c1a52-0000-5000-8000-000000000007<\/dd>/);
+    assert.match(page, /<dt>Vahtija-ID<\/dt><dd class="vahtija-id">6f1c1a52-0000-5000-8000-000000000007<\/dd>/);
     assert.doesNotMatch(page, /<details class="more">/);
     assert.match(page, /ensimmäinen ja viimeinen havaittu äänestys/);
     assert.doesNotMatch(page, /class="mock-note"/);
@@ -1120,7 +1120,7 @@ describe('About contents', () => {
     ]);
     assert.match(page, /<section id="author"/);
     assert.match(page, /luka \[at\] havain \[dot\] org/);
-    assert.match(page, /<a href="https:\/\/luka\.ainias\.net" target="_blank" rel="external">äänestykset\.fi:n tekee Luka Ainias\.<\/a>/);
+    assert.match(page, /<a href="https:\/\/luka\.ainias\.net" target="_blank" rel="external">Vahdin tekee Luka Ainias\.<\/a>/);
     assert.doesNotMatch(page, /class="breadcrumbs"/);
   });
 });

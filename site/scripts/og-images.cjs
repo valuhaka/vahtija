@@ -60,7 +60,7 @@ body { position: relative; background: transparent; }
 .card.municipalities svg { width: auto !important; height: 540px !important; }
 </style></head>
 <body>
-<div class="brand">${LOGO}<span class="brand-name">äänestykset.fi</span></div>
+<div class="brand">${LOGO}<span class="brand-name">Vahti</span></div>
 ${figures.map((f, i) => `<div class="card ${['hall', 'municipalities'][i]}">${f}</div>`).join('\n')}
 </body></html>`;
 

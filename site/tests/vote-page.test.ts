@@ -135,7 +135,7 @@ describe('vote pages', () => {
     assert.doesNotMatch(page, /side-parties|side-badge/);
     assert.match(page, /<div class="vote-side won">[\s\S]*?<div class="seat-squares" aria-hidden="true"><span class="seat-block" style="--cols:\d+"><i[^>]* style="background:#[0-9a-f]{6}"/);
     assert.match(page, /<\/figure>\n[\s\S]*?class="sortable compact ballot-table">/);
-    assert.match(page, /<div class="page-end-tools">\n<button type="button" class="share-open" hidden data-share-open>[\s\S]*<\/dialog>\n<a class="page-end-button report-button"[^>]*>[\s\S]*?<\/a>\n<a class="page-end-button" href="\/kokoukset\/5\/#v2"><svg[\s\S]*?<\/svg><span>Koko kokous äänestykset\.fi:ssä<\/span><\/a>\n<a class="page-end-button" href="https:\/\/example\.org\/vote\/55560" target="_blank" rel="external"><svg[\s\S]*?<\/svg><span>Äänestys eduskunnan sivuilla<\/span>/);
+    assert.match(page, /<div class="page-end-tools">\n<button type="button" class="share-open" hidden data-share-open>[\s\S]*<\/dialog>\n<a class="page-end-button report-button"[^>]*>[\s\S]*?<\/a>\n<a class="page-end-button" href="\/kokoukset\/5\/#v2"><svg[\s\S]*?<\/svg><span>Koko kokous Vahdissa<\/span><\/a>\n<a class="page-end-button" href="https:\/\/example\.org\/vote\/55560" target="_blank" rel="external"><svg[\s\S]*?<\/svg><span>Äänestys eduskunnan sivuilla<\/span>/);
     assert.match(page, new RegExp(`https://xn--nestykset-u2aa.fi/aanestykset/${UUID}/`));
     assert.match(page, /data:text\/csv/);
   });
@@ -194,7 +194,7 @@ describe('vote pages', () => {
     );
     assert.equal(
       cites['APA 7'].__html.replace(/<[^>]+>/g, ''),
-      `Eduskunta. (2025). HE 1/2025 vp, äänestys 2 [Äänestys, täysistunto 4.11.2025]. äänestykset.fi. Haettu 7.12.2026 osoitteesta https://xn--nestykset-u2aa.fi/aanestykset/${UUID}/`,
+      `Eduskunta. (2025). HE 1/2025 vp, äänestys 2 [Äänestys, täysistunto 4.11.2025]. Vahti. Haettu 7.12.2026 osoitteesta https://xn--nestykset-u2aa.fi/aanestykset/${UUID}/`,
     );
     assert.match(cites.BibTeX.__html, /urldate {6}= \{<span data-today-iso="2026-12-07">2026-12-07<\/span>\}/);
   });

@@ -1,13 +1,13 @@
-# äänestykset.fi
+# Vahti
 
-How do your representatives vote? **[äänestykset.fi](https://äänestykset.fi)**
-collects the votes of Finland's elected bodies and publishes them in
+How do your representatives vote? Vahti collects the votes of Finland's
+elected bodies and publishes them at **[äänestykset.fi](https://äänestykset.fi)** in
 Finnish, Swedish and English: every vote with its counts and named ballots,
 linked to the source minutes, with pages per representative and per party,
 a search over every vote, and open data to download.
 
 <a href="https://äänestykset.fi/">
-  <img alt="äänestykset.fi: Eduskunta's seats by party, and the largest party of each municipality on a map" src="site/static/og/levels.png">
+  <img alt="Vahti: Eduskunta's seats by party, and the largest party of each municipality on a map" src="site/static/og/levels.png">
 </a>
 
 | Level | Bodies | Where the votes come from |
@@ -164,10 +164,10 @@ out and the adapter finds the body by name on the site's list of bodies.
 
 ## License
 
-The code is under the [GNU AGPL 3.0 or later](LICENSE). The data äänestykset.fi
+The code is under the [GNU AGPL 3.0 or later](LICENSE). The data Vahti
 publishes, including the open data files on
 [äänestykset.fi/data/](https://äänestykset.fi/data/), is under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): credit
-"äänestykset.fi". Party logos, the font and the author's photo keep their own
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): credit "Vahti
+(äänestykset.fi)". Party logos, the font and the author's photo keep their own
 terms. [NOTICE.md](NOTICE.md) has the details and the sources' licenses,
 and [CONTRIBUTING.md](CONTRIBUTING.md) the terms for contributions.

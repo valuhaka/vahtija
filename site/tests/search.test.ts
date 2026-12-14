@@ -294,7 +294,7 @@ describe('search page', () => {
     // The link's preview picture, from the site itself.
     assert.match(page, /<a class="share-preview"[^>]*><img src="\/assets\/og\/levels.png"/);
     // Citations name the search and follow it; the files are named for it.
-    assert.match(page, /äänestykset\.fi\. \(<span data-today-year="\d{4}">\d{4}<\/span>\)\. <i><span data-live-name>Hakutulokset<\/span><\/i> \[Tietokantahaku\]/);
+    assert.match(page, /Vahti\. \(<span data-today-year="\d{4}">\d{4}<\/span>\)\. <i><span data-live-name>Hakutulokset<\/span><\/i> \[Tietokantahaku\]/);
     assert.match(page, /download="vahti-search.bib" data-cite-file="5"/);
     // One embed view, the search's results.
     assert.match(page, /data-embed-url="https:\/\/[^"]*\/upota\/haku\/"[^>]*data-embed-height="480"/);
@@ -320,9 +320,9 @@ describe('search page', () => {
   it('names a shared search in its link preview', () => {
     const page = renderSearchPage('fi', {});
     const named = withSearchTitle(page, 'fi', 'sote "uudistus"', 'https://xn--nestykset-u2aa.fi/haku/?q=sote');
-    assert.match(named, /<title>Hakutulokset: sote &quot;uudistus&quot; · äänestykset.fi<\/title>/);
-    assert.match(named, /<meta property="og:title" content="Hakutulokset: sote &quot;uudistus&quot; · äänestykset.fi">/);
-    assert.match(named, /<meta name="twitter:title" content="Hakutulokset: sote &quot;uudistus&quot; · äänestykset.fi">/);
+    assert.match(named, /<title>Hakutulokset: sote &quot;uudistus&quot; · Vahti<\/title>/);
+    assert.match(named, /<meta property="og:title" content="Hakutulokset: sote &quot;uudistus&quot; · Vahti">/);
+    assert.match(named, /<meta name="twitter:title" content="Hakutulokset: sote &quot;uudistus&quot; · Vahti">/);
     assert.match(named, /<meta property="og:url" content="https:\/\/xn--nestykset-u2aa.fi\/haku\/\?q=sote">/);
     assert.equal(withSearchTitle(page, 'fi', '  ', 'x'), page);
     assert.equal(searchPageLocale('/sv/haku/'), 'sv');
