@@ -1,7 +1,6 @@
 # TODO
 
-- [ ] Regenerate the link preview image with the manatee: `just site og` (static/og/levels.png still shows the bulldog).
-- [ ] Decide the site's name: Mandaatti or Manaatti (currently Vahti).
+- [ ] Regenerate the link preview image once the site is live as äänestykset.fi: `just site og` (static/og/levels.png still shows the bulldog and the name Vahti).
 - [ ] Apply the migration `supabase/migrations/20261213150000_region_error_reports.sql` before deploying, or error reports from region pages (kind `region`) are refused by the database.
 - [ ] Move to äänestykset.fi, in this order (docs/deploy.md, "The domain" and "Other domains"):
   - [ ] Register äänestykset.fi (punycode `xn--nestykset-u2aa.fi`), aanestykset.fi and votes.fi at a `.fi` registrar, domain only.
@@ -12,4 +11,3 @@
   - [ ] Turn havain.org into a 301 redirect (proxied `AAAA @ 100::`, redirect rule); keep it registered for at least a year.
   - [ ] Google Search Console: add the new domain and use Change of address from havain.org.
   - [ ] Decide whether the contact address `luka@havain.org` moves to the new domain (About page, `site/src/i18n/*.ts`).
-
