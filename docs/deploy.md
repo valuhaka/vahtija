@@ -28,7 +28,12 @@ just site publish ─────────┘            │                 
   never reachable from the public site. `wrangler.jsonc` sets the
   `assets_navigation_has_no_effect` compatibility flag: without it a
   browser opening such a page (a navigation request) skips the Worker and
-  gets the 404 page, though `curl` gets the page.
+  gets the 404 page, though `curl` gets the page. Its `run_worker_first`
+  list must name every address the Worker answers
+  (`site/src/worker-first.ts`): with a list, any other address that has no
+  file gets the 404 page without the Worker running. That is how every
+  meeting, person and vote page 404'd from 10 to 14 December 2026, when the
+  list named only the search page.
 - **GitHub Actions** builds and deploys (`.github/workflows/deploy.yml`):
   after a site change on `master`, after a pipeline run, once a day, and on
   demand with `just site publish`. A build that cannot reach the database,
